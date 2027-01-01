@@ -11809,6 +11809,11 @@ const PSTATUS = { 'جاري التنفيذ': '#BDD7EE', 'تم التحميل': '
 const CUR_AR = 'ج.م', CUR_EN = 'EGP';
 const isBaseCur = (c) => { const s = String(c == null ? '' : c).trim(); return !s || s === BASE_CUR || s === 'ج.م' || /^EGP$/i.test(s) || /^LE$/i.test(s); };
 const curLabel = (c) => isBaseCur(c) ? ((typeof L10N !== 'undefined' && L10N.lang === 'en') ? CUR_EN : CUR_AR) : String(c == null ? '' : c).trim();
+// PRICE-DIVERGENCE (١ يناير ٢٠٢٧): سعر مكتوب بإيد مختلف عن سعر العرض المقبول — العرض هو الساري.
+//   المستوى من السيرفر: 'تنبيه محاسب' (أحمر) لغيره 'تحذير' (أصفر).
+function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !d.message) return null;
+  const red = String(d.level || '') === 'تنبيه محاسب';
+  return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + String(d.message)); }
 const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + '\u00A0' + curLabel(cur);   // المبلغ بعملته (الجنيه مختصر)
 // DEF-020: قيمة الكارت المالي = رقم في وحدة مش بتتكسر + عملة في وحدة تانية — الكسر بينهم بس،
 // فمستحيل يطلع «E 70,745.55 GP» زي ما كان بيحصل مع overflow-wrap:anywhere على .card .n.
@@ -12530,7 +12535,7 @@ function portalHome() {
       h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + (ACC_BG[accOf(x)] || PSTATUS[x.status] || '#eee') }, accLabel(x) || x.status), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null, x.pod === false && x.stage === 3 && !x.cancelled ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'ناقص إثبات التسليم') : null, x.can_decide ? h('span', { class: 'badge', style: 'background:#FFE699' }, x.client_ok === 'مرفوض' ? 'رفضت السيارة' : 'مستنية موافقتك على السيارة') : null),
       h('div', { class: 'muted' }, [x.code, fmtDate(x.start_date), x.plate ? trf('شاحنة {plate}', { plate: x.plate }) : '', x.driver_name || '', x.cargo || ''].filter(Boolean).join(' • ')),
       (accPending(x) ? null : stepper(x, P_STAGES)),
-      'price' in x ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر: ', h('b', {}, x.price == null ? '—' : pMoney(x.price, x.currency))), x.settle_status && x.settle_status !== 'معتمد للصرف' ? h('span', { class: 'muted' }, x.settle_status) : h('span', {}, 'المتبقي: ', h('b', { style: x.remaining > 0 ? 'color:#b3261e' : '' }, pMoney(x.remaining, x.currency))), h('span', { class: 'badge' }, x.pay_status)) : null)) : [h('div', { class: 'panel muted' }, hm.shipments.length ? 'لا توجد رحلات بهذا البحث.' : hm.requests ? 'لسه مفيش رحلات. ابعت أول طلب نقل وهنرد عليك بالسعر.' : 'لسه مفيش رحلات مسجّلة.')]));
+      'price' in x ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر: ', h('b', {}, x.price == null ? '—' : pMoney(x.price, x.currency)), dzPriceDiv(x)), x.settle_status && x.settle_status !== 'معتمد للصرف' ? h('span', { class: 'muted' }, x.settle_status) : h('span', {}, 'المتبقي: ', h('b', { style: x.remaining > 0 ? 'color:#b3261e' : '' }, pMoney(x.remaining, x.currency))), h('span', { class: 'badge' }, x.pay_status)) : null)) : [h('div', { class: 'panel muted' }, hm.shipments.length ? 'لا توجد رحلات بهذا البحث.' : hm.requests ? 'لسه مفيش رحلات. ابعت أول طلب نقل وهنرد عليك بالسعر.' : 'لسه مفيش رحلات مسجّلة.')]));
   };
   const chip = (k, l, n) => h('button', { class: 'chip' + (PORTAL.filter === k ? ' on' : ''), 'data-k': k, onclick: (e) => { PORTAL.filter = k; for (const b of e.currentTarget.parentNode.children) b.classList.toggle('on', b.getAttribute('data-k') === k); draw(); } }, l, h('small', {}, n));   // تغيير الفلتر يعيد رسم القائمة فقط، والخريطة وتحديثها يفضلوا شغالين
   const cl = hm.kind === 'client'; const anyLive = hm.perms.map && hm.shipments.some(x => x.live); const mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapNote = h('div', { class: 'muted dz-mapnote' });
@@ -12716,7 +12721,7 @@ function portalTrips() {   // إدارة الرحلات: الشحنات الجا
       h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + (ACC_BG[accOf(x)] || PSTATUS[x.status] || '#eee') }, accLabel(x) || x.status), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null, x.pod === false && x.stage === 3 && !x.cancelled ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'ناقص إثبات التسليم') : null, x.can_decide ? h('span', { class: 'badge', style: 'background:#FFE699' }, x.client_ok === 'مرفوض' ? 'رفضت السيارة' : 'مستنية موافقتك على السيارة') : null),
       h('div', { class: 'muted' }, [x.code, fmtDate(x.start_date), x.plate ? trf('شاحنة {plate}', { plate: x.plate }) : '', x.driver_name || '', x.cargo || ''].filter(Boolean).join(' • ')),
       (accPending(x) ? null : stepper(x, P_STAGES)),
-      'price' in x ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر: ', h('b', {}, x.price == null ? '—' : pMoney(x.price, x.currency))), x.settle_status && x.settle_status !== 'معتمد للصرف' ? h('span', { class: 'muted' }, x.settle_status) : h('span', {}, 'المتبقي: ', h('b', { style: x.remaining > 0 ? 'color:#b3261e' : '' }, pMoney(x.remaining, x.currency))), h('span', { class: 'badge' }, x.pay_status)) : null)) : [h('div', { class: 'panel muted' }, hm.shipments.length ? 'لا توجد رحلات بهذا البحث.' : 'لسه مفيش رحلات. أول ما طلبك يتنفّذ هتلاقيه هنا.')]));
+      'price' in x ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر: ', h('b', {}, x.price == null ? '—' : pMoney(x.price, x.currency)), dzPriceDiv(x)), x.settle_status && x.settle_status !== 'معتمد للصرف' ? h('span', { class: 'muted' }, x.settle_status) : h('span', {}, 'المتبقي: ', h('b', { style: x.remaining > 0 ? 'color:#b3261e' : '' }, pMoney(x.remaining, x.currency))), h('span', { class: 'badge' }, x.pay_status)) : null)) : [h('div', { class: 'panel muted' }, hm.shipments.length ? 'لا توجد رحلات بهذا البحث.' : 'لسه مفيش رحلات. أول ما طلبك يتنفّذ هتلاقيه هنا.')]));
   };
   const chip = (k, l, n) => h('button', { class: 'chip' + (PORTAL.filter === k ? ' on' : ''), 'data-k': k, onclick: (e) => { PORTAL.filter = k; for (const b of e.currentTarget.parentNode.children) b.classList.toggle('on', b.getAttribute('data-k') === k); draw(); } }, l, h('small', {}, n));
   const anyLive = hm.perms.map && hm.shipments.some(x => x.live); const mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapNote = h('div', { class: 'muted dz-mapnote' });
@@ -13901,6 +13906,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const pmWarn = pmOpts.length ? null : h('div', { class: 'err', role: 'alert', style: 'margin:4px 0' }, 'وسائل الدفع مش واصلة من السيرفر — أعد تحميل الصفحة، ولو المشكلة فضلت كلّم الدعم.');
   const ttOpts = TRUCK_TYPES();
   const w = {}, err = h('div', { class: 'err' });
+  const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
+  const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
   //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
@@ -14575,8 +14582,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid g2' }, fld('unit_price', '11. سعر الوحدة', unitPriceIn)),
     h('label', { class: 'dz-price-ack', style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-weight:600' }, priceAckBox, h('span', {}, priceAckText())),
     dimsWrap);
-  const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
-  const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   const accAppt = dzAcc('1', 'الميعاد', true, secAppt);
   const accCar = dzAcc('2', 'العربية والمكان', true, secTruck);
   const accGoods = dzAcc('3', 'البضاعة والوزن والأبعاد', true, secGoods);
@@ -14995,7 +15000,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', { dir: 'auto' }, tr(k) + ': '), h('b', { dir: 'auto' }, valEn(v)))),
       termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
-    { const _ta = termsAckNode(); rows.push(['__ack', _ta]); }
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
   const syncDates = () => { wiz1Read(); try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
