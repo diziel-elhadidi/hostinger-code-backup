@@ -67,32 +67,44 @@ const mkFetchCapped = (fetchStub) => new Function('AbortController', 'fetch', 's
   // ---- ٥) الفحص الآلي: كل fetch خام لازم يبقى معروف ----
   // مسموح: جوه الدوال المسقّفة نفسها. والباقي مسجّل بقائمة صريحة (سبب لكل واحد) —
   // أي fetch جديد مش في القايمة بيسقّط الفحص.
-  // مسجّل بقايمة صريحة — كل واحد قراءة/إرسال خلفي مش ورا زرار بيقفل، والسبب مكتوب جانبه.
-  // أي fetch جديد مش هنا ⇒ الفحص بيسقط (كده اللي بيتضاف بعد كده بيتكشف).
+  // مسجّل بقايمة صريحة — و**كل استثناء لازم يكون جنبه سبب مكتوب**.
+  // استثناء من غير سبب = فشل (كده اللي بيتضاف بعد كده لازم يقرر ليه مش مسقّف).
   const ALLOWED = [
-    "'/api/' + path",          // apiRawCore — مسقّفة فوق بـAbortController + clearTimeout
-    "'/api/' + p",             // api/apiGet في صفحة مستقلة (20738+)
-    '/api/client-errors',      // إرسال أخطاء خلفي (fire-and-forget)
-    '/api/backup-x',           // نسخة احتياطية — ليها شريط تقدم وإلغاء
-    '/api/notify/count',       // polling كل دقيقة — بيتخطى لو الصفحة مخفية
-    '/api/taskstats', '/api/tasks?page=0', '/tasks?embed=1',
-    '/api/invite-campaigns', '/api/invite-links', '/api/open-items',
-    '/api/bol/', '/api/pod-reports/', '/api/portal/bols/',   // طباعة HTML
-    '/api/geo/', '/api/version', '/api/public', '/api/public/ads', '/api/site-event',
-    '/api/pricing/options', '/api/meta', '/api/pay/review', '/api/secrets', '/api/notify',
+    { p: "'/api/' + path", why: 'apiRawCore — مسقّفة فوق بـAbortController + سقف + clearTimeout' },
+    { p: '/api/client-errors', why: 'إرسال أخطاء خلفي (fire-and-forget) — مش ورا زرار' },
+    { p: '/api/backup-x', why: 'نسخة احتياطية streaming — سقف عليها بيقطع نسخة شغالة' },
+    { p: '/api/notify/count', why: 'polling كل دقيقة، بيتخطى لو الصفحة مخفية' },
+    { p: '/api/taskstats', why: 'قراءة خلفية لعرض عدّاد — مش ورا زرار' },
+    { p: '/tasks?embed=1', why: 'تحميل iframe مرة واحدة — مش ورا زرار' },
+    { p: '/api/tasks?page=0', why: 'قراءة قايمة خلفية — مش ورا زرار' },
+    { p: '/api/invite-campaigns', why: 'قراءة/تحديث حملات خلفي — الشاشة بتعرض رسالة فشل' },
+    { p: '/api/invite-links', why: 'تسجيل إرسال دعوة خلفي بعد المشاركة' },
+    { p: '/api/open-items', why: 'قراءة خلفية لقايمة البنود' },
+    { p: '/api/bol/', why: 'طباعة HTML — streaming، سقف عليها بيقطع المستند' },
+    { p: '/api/pod-reports/', why: 'طباعة HTML — streaming' },
+    { p: '/api/portal/bols/', why: 'طباعة HTML للعميل — streaming' },
+    { p: '/api/geo/', why: 'بحث/عكس جغرافي أثناء الكتابة — كل ضغطة طلب' },
+    { p: '/api/version', why: 'فحص نسخة خفيف' },
+    { p: '/api/public', why: 'بيانات عامة للصفحة' },
+    { p: '/api/public/ads', why: 'إعلانات الصفحة العامة' },
+    { p: '/api/site-event', why: 'تحليلات fire-and-forget' },
+    { p: '/api/pricing/options', why: 'قراءة خيارات التسعير' },
+    { p: '/api/meta', why: 'قراءة الميتا' },
+    { p: '/api/pay/review', why: 'قراءة مراجعة الدفع' },
   ];
+  ok(ALLOWED.every((a) => a && a.p && a.why && String(a.why).trim().length >= 8), '٥) كل استثناء مكتوب جنبه سبب (استثناء من غير سبب = فشل)', ALLOWED.filter((a) => !(a && a.why && String(a.why).trim().length >= 8)));
   const scan = (src, file) => {
     const out = [];
     src.split('\n').forEach((ln, i) => {
       if (!/[^.a-zA-Z]fetch\(/.test(ln)) return;
-      if (/fetchCapped\(/.test(ln)) return;            // الدالة المسقّفة نفسها
-      if (/await fetch\(url, Object\.assign/.test(ln)) return;   // جسم fetchCapped
+      if (/fetchCapped\(|chatFetch\(/.test(ln)) return;            // الدوال المسقّفة نفسها
+      if (/await fetch\(url, Object\.assign|var pr = fetch\(url, Object\.assign/.test(ln)) return;   // جسم fetchCapped / chatFetch
       out.push({ file, line: i + 1, txt: ln.trim(), show: ln.trim().slice(0, 110) });
     });
     return out;
   };
   const raw = scan(APP, 'app.js').concat(scan(CHAT, 'chat.js'));
-  const unknown = raw.filter((r) => !ALLOWED.some((a) => r.txt.includes(a)));
+  const unknown = raw.filter((r) => !ALLOWED.some((a) => a.why && r.txt.includes(a.p)));
   ok(unknown.length === 0, '٥) مفيش fetch خام جديد من غير سقف أو من غير تسجيل في القايمة', unknown.map((u) => u.file + ':' + u.line + ' · ' + u.show));
   console.log('   (fetch خام مسجّل بقايمة: ' + raw.length + ' · جديد: ' + unknown.length + ')');
 

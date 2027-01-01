@@ -20768,11 +20768,11 @@ async function portalFuel() {
 (function () {
   if (window.__dzBackupNow) return; window.__dzBackupNow = 1;
   const H = (t, a, ...c) => { const e = document.createElement(t); if (a) for (const k in a) { if (k === 'style') e.style.cssText = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } c.flat().forEach(x => { if (x == null) return; e.append(x.nodeType ? x : document.createTextNode(x)); }); return e; };
-  const api = async (p, body) => { const r = await fetch('/api/' + p, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
+  const api = async (p, body) => { const r = await fetchCapped('/api/' + p, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
   // 2026-12-21 (UJ-ADMIN-07 · UJ-AR-04 · UJ-IT-3): قراءة الحالة بـGET مش POST.
   // POST كان بيعدي على بوابة «التعديل مقفول» (428: لازم مهمة مفتوحة) فالشاشة كانت بتقول
   // «تعذر قراءة الحالة» حتى للمالك — قراءة مش تعديل ومش محتاجة مهمة.
-  const apiGet = async (p) => { const r = await fetch('/api/' + p, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
+  const apiGet = async (p) => { const r = await fetchCapped('/api/' + p, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
   const kb = n => n == null ? '—' : (n >= 1048576 ? (n / 1048576).toFixed(1) + ' م.ب' : Math.max(1, Math.round(n / 1024)) + ' ك.ب');
   let last = '';
   function render() {

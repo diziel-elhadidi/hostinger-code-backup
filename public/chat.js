@@ -57,6 +57,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   // FETCH-CAP (١ يناير ٢٠٢٧): fetch من غير سقف ممكن يعلّق للأبد، وأي زرار مستنيه بيفضل مقفول.
   var CHAT_FETCH_CAP_MS = 20000;
+  function chatFetch(url, opt) {
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tid = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, CHAT_FETCH_CAP_MS) : 0;
+    var o = opt || {};
+    var pr = fetch(url, Object.assign({}, o, ac ? { signal: ac.signal } : {}));
+    return pr.then(function (v) { clearTimeout(tid); return v; }, function (e) { clearTimeout(tid); if (e && e.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.'); throw e; });
+  }
   function api(path, opt) {
     opt = opt || {};
     var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -748,7 +755,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       function resetBtn() { btn.disabled = false; }
       Notification.requestPermission().then(function (p) {
         if (p !== 'granted') { btn.disabled = false; show('الإشعارات مقفولة من إعدادات المتصفح. افتح إعدادات الموقع في المتصفح وفعّل الإشعارات وجرب تاني.'); return; }
-        fetch('/api/notify', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'x-app-area': 'chat' } })
+        chatFetch('/api/notify', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'x-app-area': 'chat' } })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             if (!j || !j.push_key) throw new Error('مفيش مفتاح إشعارات على السيرفر');
@@ -758,7 +765,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
                 return ex || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(j.push_key) });
               });
             }).then(function (sub) {
-              return fetch('/api/notify/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' }, body: JSON.stringify(sub.toJSON()) })
+              return chatFetch('/api/notify/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' }, body: JSON.stringify(sub.toJSON()) })
                 .then(function (r) { return r.json(); });
             });
           })
