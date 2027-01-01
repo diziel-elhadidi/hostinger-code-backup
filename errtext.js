@@ -4,6 +4,15 @@
 // إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
+"تعديل حد الائتمان لمدير النظام فقط":"Only the system admin can change a credit limit",
+"حدد العميل":"Choose the client",
+"الحد لازم يكون رقم صفر أو أكبر":"The limit must be zero or a larger number",
+"أيام السماح للسداد لازم تكون رقم صفر أو أكبر":"Payment grace days must be zero or a larger number",
+"تعديل الحد بـPOST":"Changing the limit must be sent as POST",
+"لازم تسجيل دخول":"You need to sign in",
+"القايمة للقراءة فقط — تعديل الحد من زر «عدّل الحد» في نفس الشاشة":"The list is read-only — change the limit with the edit button on the same screen",
+"قايمة حدود الائتمان لمدير النظام أو المدير المالي بس":"Credit limits are for the system admin or the finance manager only",
+
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الرحلة غير موجودة":"Trip not found",
