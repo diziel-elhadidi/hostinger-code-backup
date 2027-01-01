@@ -52,7 +52,7 @@ function grant({ actor, username, reason, until }) {
   const un = norm(username);
   if (!un) throw bad('اسم الحساب مطلوب — الصلاحية بتتمنح لشخص بالاسم.');
   const why = String(reason == null ? '' : reason).trim();
-  if (why.length < MIN_REASON) throw bad('سبب المنح لازم يكون مكتوب (' + MIN_REASON + ' حروف على الأقل).');
+  if (why.length < MIN_REASON) throw bad('يجب أن كتابة سبب المنح (' + MIN_REASON + ' حروف على الأقل).');
   let exists = null;
   try { exists = D.db.prepare('SELECT username FROM users WHERE lower(username)=? LIMIT 1').get(un); } catch (e) { exists = null; }
   if (!exists) throw bad('الحساب ' + un + ' مش موجود — الصلاحية بتتمنح لحساب مسجّل.');
@@ -69,7 +69,7 @@ function revoke({ actor, username, reason }) {
   const un = norm(username);
   if (!un) throw bad('اسم الحساب مطلوب.');
   const why = String(reason == null ? '' : reason).trim();
-  if (why.length < MIN_REASON) throw bad('سبب السحب لازم يكون مكتوب (' + MIN_REASON + ' حروف على الأقل).');
+  if (why.length < MIN_REASON) throw bad('يجب أن كتابة سبب السحب (' + MIN_REASON + ' حروف على الأقل).');
   const changed = require('./caps').revoke({ subject: un, cap: CAP, by: (actor && actor.username) || null, reason: why.slice(0, 300) });
   try { D.audit((actor && actor.username) || 'system', 'gate_override_revoke', 'caps', un, { reason: why.slice(0, 300), changed: Number(changed) || 0 }); } catch (e) { }
   return { ok: true, username: un, changed: Number(changed) || 0 };

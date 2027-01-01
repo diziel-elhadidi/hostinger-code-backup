@@ -175,7 +175,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!/^0?1\d{9}$/.test(phone)) throw bad('رقم الهاتف يجب أن يكون ١١ رقمًا ويبدأ بـ 01');
       const ph = phone.startsWith('0') ? phone : '0' + phone;
       const c = K.computeAll();
-      if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
+      if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('يوجد سائق مسجّل بنفس رقم الموبايل');
       const nd = { name, phone: ph, license_no: String(b.license_no || '').trim().slice(0, 40) || null, license_exp: /^\d{4}-\d{2}-\d{2}$/.test(b.license_exp || '') ? b.license_exp : null,
         national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الموافقة', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
       let code = null;

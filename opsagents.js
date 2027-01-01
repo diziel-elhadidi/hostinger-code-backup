@@ -797,7 +797,7 @@ async function route(ctx) {
     const id = Math.trunc(+b.id || 0);
     if (!id) throw bad('رقم الاقتراح مطلوب');
     const act = String(b.action || '');
-    if (!['accept', 'reject'].includes(act)) throw bad('القرار لازم accept أو reject');
+    if (!['accept', 'reject'].includes(act)) throw bad('يجب أن يكون القرار accept أو reject');
     return send(res, 200, Object.assign({ ok: true }, decide(id, act, u, b.note)));
   }
   throw nf();

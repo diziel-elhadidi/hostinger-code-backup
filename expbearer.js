@@ -131,7 +131,7 @@ function request(u, expense, to, reason, operation) {
   const st = String(ex.status || '');
   if (DEAD.includes(st)) throw err('المصروف ' + ex.code + ' حالته «' + st + '» — مايتحولش');
   const target = String(to == null ? '' : to).trim();
-  if (!BEARERS.includes(target)) throw err('التحويل لازم يكون لواحد من: ' + BEARERS.join(' · '));
+  if (!BEARERS.includes(target)) throw err('يجب أن يكون التحويل لواحد من: ' + BEARERS.join(' · '));
   const from = String(ex.bearer || '') || defaultFor(ex.category);
   if (target === from) throw err('المصروف متحمل بالفعل «' + from + '» — مفيش تحويل لنفس الطرف');
   if (openTransferOf(ex.code)) throw err('فيه طلب تحويل مفتوح على المصروف ' + ex.code + ' — استنى الموافقة أو الرفض');
