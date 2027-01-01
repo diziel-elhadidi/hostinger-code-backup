@@ -17,18 +17,44 @@ let _dir = process.env.DATA_DIR || path.join(__dirname, 'data');
 
 function _logFile() { return path.join(_dir, 'api-errors.log'); }
 
+// ١ يناير ٢٠٢٧ (SILENT-CATCH-4784): التسجيل نفسه ممنوع يرمي.
+//   قبل كده `String(e.message)` كان بينفّذ getter بيترمي، و`Object.assign(..., extra)` +
+//   JSON.stringify كانوا بيرموا على كائن دائري — يعني الـcatch اللي بيحمي الشغل كان بيولّد عطل جديد.
+//   دلوقتي كل قراءة معزولة، وأي فشل بيرجع سطر بديل بدل ما يطلع استثناء.
+function _safeStr(v, max) {
+  try { const t = String(v == null ? '' : v); return max ? t.slice(0, max) : t; } catch (e) { return '<unreadable>'; }
+}
+function _safeJson(o) {
+  try { return JSON.stringify(o); }
+  catch (e) {
+    // كائن دائري أو getter بيرمي: بنسقط على المفاتيح المسطّحة بس
+    try {
+      const flat = {};
+      for (const k of Object.keys(o || {})) { try { const v = o[k]; flat[k] = (v && typeof v === 'object') ? '[object]' : v; } catch (e2) { flat[k] = '<unreadable>'; } }
+      return JSON.stringify(flat);
+    } catch (e3) { return '{"note":"unserializable"}'; }
+  }
+}
+
 function _line(kind, err, extra) {
-  const e = (err && typeof err === 'object') ? err : { message: String(err) };
-  return JSON.stringify(Object.assign({
-    at: new Date().toISOString(),
-    kind,
-    pid: process.pid,
-    uptime_s: Math.round(process.uptime()),
-    node: process.version,
-    message: String(e.message === undefined ? e : e.message).slice(0, 500),
-    code: e.code || null,
-    stack: String(e.stack || '').split('\n').slice(0, 12).join('\n').slice(0, 4000)
-  }, extra || {}));
+  try {
+    const e = (err && typeof err === 'object') ? err : { message: _safeStr(err) };
+    const base = {
+      at: new Date().toISOString(),
+      kind,
+      pid: process.pid,
+      uptime_s: Math.round(process.uptime()),
+      node: process.version,
+      message: _safeStr(e.message === undefined ? e : e.message, 500),
+      code: (() => { try { return e.code || null; } catch (e2) { return null; } })(),
+      stack: (() => { try { return _safeStr(e.stack).split('\n').slice(0, 12).join('\n').slice(0, 4000); } catch (e2) { return ''; } })()
+    };
+    let merged = base;
+    try { merged = Object.assign(base, extra || {}); } catch (e2) { merged = base; }
+    return _safeJson(merged);
+  } catch (e) {
+    return '{"kind":"' + _safeStr(kind, 60) + '","message":"procsafe._line failed","at":"' + new Date().toISOString() + '"}';
+  }
 }
 
 function _write(text) {
@@ -46,7 +72,7 @@ function _write(text) {
 function fatal(kind, err, extra) {
   const text = _line(kind, err, extra);
   _write(text);
-  try { console.error('[procsafe] ' + kind + ': ' + String((err && err.message) || err)); } catch (e) { }
+  try { console.error('[procsafe] ' + kind + ': ' + _safeStr((err && err.message) || err, 300)); } catch (e) { }
   return text;
 }
 

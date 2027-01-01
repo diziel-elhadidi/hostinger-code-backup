@@ -58,16 +58,21 @@ function blocks(s) {
 }
 
 function lineOf(s, i) { return s.split('\n').length && s.slice(0, i).split('\n').length; }
+// ١ يناير ٢٠٢٧ (SILENT-CATCH-GUARD): التعليق مش تسجيل — catch فيه تعليق بس يتحسب فاضي.
+//   قبل كده العدّاد كان بيعتبر `catch (e) { /* شرح */ }` مسجّل، وهو بيبلع الخطأ بالحرف.
+function stripComments(t) { return t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); }
 
-function scan() {
+// ١ يناير ٢٠٢٧ (SILENT-CATCH-GUARD): الحارس بقى قابل للنداء من تيست تاني — عشان نثبت إنه **بيbite**
+// على شجرة مؤقتة فيها catch فاضي مزروع، من غير ما نلوّث الريبو.
+function scanAt(root) {
   const keys = [];
   let empty = 0;   // كل catch فاضي في الشجرة — مش راوت ولا قراءة، أي حاجة
-  for (const file of walk(ROOT, [])) {
+  for (const file of walk(root, [])) {
     let s = '';
     try { s = fs.readFileSync(file, 'utf8'); } catch (e) { continue; }
     for (const b of blocks(s)) {
       const inner = b.body.slice(1, -1);
-      if (!inner.trim()) empty++;                           // catch {} فاضي تمامًا
+      if (!stripComments(inner).trim()) empty++;            // catch {} فاضي (والتعليق مش تسجيل)
       if (LOUD.test(inner)) continue;                       // مش صامت
       const ctx = s.slice(Math.max(0, b.at - 4000), b.at + 400);
       if (!/send\s*\(\s*res|res\.(end|write|json)\s*\(/.test(ctx)) continue;   // مش راوت
@@ -80,13 +85,14 @@ function scan() {
         if (back.slice(0, p).replace(/\s+$/, '').endsWith('try')) guarded = back.slice(p, e + 1);
       }
       if (!/\bSELECT\b|\.all\s*\(|\.get\s*\(/.test(guarded)) continue;        // مش قراءة
-      keys.push(path.relative(ROOT, file).split(path.sep).join('/') + ':' + lineOf(s, b.at));
+      keys.push(path.relative(root, file).split(path.sep).join('/') + ':' + lineOf(s, b.at));
     }
   }
   return { keys: Array.from(new Set(keys)).sort(), empty };
 }
 
-const cur = scan();
+if (require.main !== module) { module.exports = { scanAt, blocks, walk, LOUD, lineOf }; return; }
+const cur = scanAt(ROOT);
 const current = cur.keys;
 
 let base = null;

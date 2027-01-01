@@ -18,7 +18,7 @@ const fmt = (v) => Number(v || 0).toLocaleString('en-US');
 
 function mode() {
   let v = '';
-  try { v = String((require('./db').getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  try { v = String((require('./db').getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'delivergate.js:21' }); v = ''; }
   if (!MODES.includes(v)) v = String(process.env.DELIVER_PAY_GATE_MODE || '').trim().toLowerCase();
   return MODES.includes(v) ? v : DEF_MODE;
 }
@@ -61,7 +61,7 @@ function check(opCode, comp, deps) {
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }
   let paid = null;
-  try { const p = paidOf(comp, opCode, deps); paid = r2(p && p.collected); } catch (e) { paid = null; }
+  try { const p = paidOf(comp, opCode, deps); paid = r2(p && p.collected); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'delivergate.js:64' }); paid = null; }
   if (paid == null || !Number.isFinite(paid)) { out.ok = false; out.why = 'PAID_UNKNOWN'; out.message = 'مش قادر أحدد المتحصّل من العميل على النقلة — بوابة التسليم مقفولة.'; return out; }
   out.collected = paid;
   out.missing = r2(Math.max(0, due - paid));
@@ -79,7 +79,7 @@ function guard(opCode, u, input, deps) {
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   let comp;
-  try { comp = compOf(deps); } catch (e) { comp = null; }
+  try { comp = compOf(deps); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'delivergate.js:82' }); comp = null; }
   if (!comp) {
     if (m === 'warn') return { ok: true, warn: true, why: 'COMPUTE_FAILED', mode: m };
     const e = new Error('حساب النقلة وقع — بوابة التسليم مقفولة لحد ما الحساب يرجع.');
@@ -91,13 +91,13 @@ function guard(opCode, u, input, deps) {
   const who = (u && (u.name || u.username)) || 'system';
   const why = String((input && (input.deliver_override || input.override_reason)) || '').trim().slice(0, 300);
   let boss = false;
-  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'delivergate.js:94' }); boss = false; }
   if (boss && why.length >= 5) {
-    try { require('./db').audit(who, 'deliver_pay_gate_override', 'operations', opCode, { due: r.due, collected: r.collected, missing: r.missing, cur: r.cur, reason: why }); } catch (e) { }
+    try { require('./db').audit(who, 'deliver_pay_gate_override', 'operations', opCode, { due: r.due, collected: r.collected, missing: r.missing, cur: r.cur, reason: why }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'delivergate.js:96' }); }
     return Object.assign({ mode: m, override: true }, r);
   }
   if (m === 'warn') {
-    try { require('./db').audit(who, 'deliver_pay_gate_warn', 'operations', opCode, { due: r.due, collected: r.collected, missing: r.missing, cur: r.cur, why: r.why, role: (u && u.role) || null }); } catch (e) { }
+    try { require('./db').audit(who, 'deliver_pay_gate_warn', 'operations', opCode, { due: r.due, collected: r.collected, missing: r.missing, cur: r.cur, why: r.why, role: (u && u.role) || null }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'delivergate.js:100' }); }
     return Object.assign({ mode: m, warn: true }, r);
   }
   const e = new Error(r.message + ' سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.');

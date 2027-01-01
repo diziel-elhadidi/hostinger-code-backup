@@ -3,7 +3,7 @@
 // قيمة الطلب = سعر الشاحنة الواحدة (من offer-cost.pricePerTruck) × عدد الشاحنات — بيغطي التسعير بالطن والمقطوع
 const D = require('./db');
 const K = require('./compute');
-let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
+let OC = null; try { OC = require('./offer-cost'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:6' }); OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
@@ -38,14 +38,14 @@ const r2 = (v) => Math.round(v * 100) / 100;
 //   • حد العميل (credit_limit) مابقاش بوابة الآجل — بيتحسب ويتعرض للمعلومة بس (limit/open/after).
 //   • شروط السداد غير محددة (pay_terms فاضي) ⇒ مسار الحد القديم زي ما هو لحد ما محمد يحددها.
 // ============================================================================
-let CA = null; try { CA = require('./creditapproval'); } catch (e) { CA = null; }
+let CA = null; try { CA = require('./creditapproval'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:41' }); CA = null; }
 let _caReady = false;
 function approvalRec(offerCode) {
   if (!CA) return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'موديول موافقة الآجل مش محمّل' };
   try { if (!_caReady) { CA.ensure(D.db); _caReady = true; } }
-  catch (e) { _caReady = false; return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'تهيئة جدول موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:46' }); _caReady = false; return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'تهيئة جدول موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
   try { return { ok: true, rec: CA.activeFor(D.db, offerCode) }; }
-  catch (e) { return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'قراءة موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:48' }); return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'قراءة موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
 }
 // القرار على عرض آجل. md = وضع البوابة (block/warn/off) — في warn بنسجّل ونعدّي، زي مسار الحد.
 function approvalGate(o, md) {
@@ -78,13 +78,13 @@ function check(offerCode) {
   //   كل تخطي بيتكتب في التدقيق بـskipAudit — نفس شكل تجاوزات بوابات الصرف التانية (مين · امتى · العميل · المبلغ · السبب).
   if (gateOff()) {
     let _o = null;
-    try { _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); } catch (e) { _o = null; }
+    try { _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:81' }); _o = null; }
     skipAudit({ operation: 'offer_accept', client: _o && _o.client, amount: _o ? orderValue(_o) : null, reason: 'credit_gate_off=on من إعدادات النظام', source: 'credit-gate.check' });
     return { ok: true, blocked: false, over: false, mode: 'off', gate_off: true, skipped: true, code: 'CREDIT_GATE_OFF' };
   }
   let o = null;
   try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
-  catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:87' }); return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
   if (!o) return { ok: false, blocked: false, over: false, code: 'OFFER_NOT_FOUND', message: 'العرض ' + String(offerCode || '') + ' غير موجود' };
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٩:٣٤م، سياسة محمد: «كاش الأول، والآجل بموافقة أو حد»):
   // عرض مكتوبش فيه شروط سداد = **كاش** — مايتحسبش آجل ولا بيتقفل بحد ائتمان.
@@ -144,7 +144,7 @@ function tripValue(op, offerRow) {
   const c = N(op && (op.c_rate || op.client_price));
   const v = c > 0 ? c : (offerRow ? r2(N(offerRow.price) * (N(offerRow.trucks_needed) > 0 ? N(offerRow.trucks_needed) : 1)) : 0);
   let wq = 0;
-  try { const cc = K.computeAll(); const R = cc.R || cc; const fo = (R.offers || []).find((x) => x.code === (offerRow && offerRow.code)); if (fo) wq = N(fo.wo_quote); } catch (e) {}
+  try { const cc = K.computeAll(); const R = cc.R || cc; const fo = (R.offers || []).find((x) => x.code === (offerRow && offerRow.code)); if (fo) wq = N(fo.wo_quote); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:147' });}
   return r2(Math.max(0, v - wq));   // العرض المقبول محسوب أصلاً في open_wo_value — منحسبش قيمته مرتين
 }
 // الإعداد credit_balance_from_receipts: off افتراضي — الرصيد الدائن من الإيصالات قاعدة جديدة،
@@ -154,7 +154,7 @@ function prepaidOn() {
     const D = require('./db'); const s = D.getSettings() || {};
     const v = String(s.credit_balance_from_receipts == null ? 'off' : s.credit_balance_from_receipts).trim().toLowerCase();
     return v === 'on' || v === 'true' || v === '1' || v === 'yes';
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:157' }); return false; }
 }
 
 // إجمالي الدفعات المقدمة المعتمدة (إيصالات بلا نقلة) — قراءة فقط من payment_receipts
@@ -163,13 +163,13 @@ function prepaidOf(clientCode) {
     const D = require('./db');
     const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM payment_receipts WHERE client_id=? AND status='approved' AND (operation IS NULL OR operation='')").get(String(clientCode || ''));
     return r ? Number(r.s) || 0 : 0;
-  } catch (e) { return 0; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:166' }); return 0; }
 }
 
 // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
 function evaluate(clientCode, value, opts) {
   let R;
-  try { const c = K.computeAll(); R = c.R || c; } catch (e) { return null; }
+  try { const c = K.computeAll(); R = c.R || c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:172' }); return null; }
   let p = (R.parties || []).find((x) => x.code === clientCode);
   // ٢٥ ديسمبر ٢٠٢٦: الجدارة الائتمانية بيتقرا من صف الطرف نفسه لو الطرف مش داخل في المحسوب
   // (الطرف اللي لسه مالوش فواتير/التزامات مش بيظهر في R.parties — فالبوابة كانت بتشوف null
@@ -182,9 +182,9 @@ function evaluate(clientCode, value, opts) {
       const r = D.db.prepare('SELECT code, name, credit_limit, credit_days FROM parties WHERE code=?').get(String(clientCode || ''));
       if (!r) return null;
       let _bal = 0, _cst = null;
-      try { const _st = K.statement(String(clientCode), null); if (_st && _st.party) { _bal = N(_st.party.balance); _cst = _st.party.credit_status || null; } } catch (e) { _bal = 0; _cst = null; }
+      try { const _st = K.statement(String(clientCode), null); if (_st && _st.party) { _bal = N(_st.party.balance); _cst = _st.party.credit_status || null; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:185' }); _bal = 0; _cst = null; }
       p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: _cst, balance: _bal, open_wo_value: 0 };
-    } catch (e) { return null; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:187' }); return null; }
   }
   const limit = N(p.credit_limit);
   const open = r2(N(p.balance) + N(p.open_wo_value) + holdValue(R, clientCode));
@@ -249,7 +249,7 @@ function gateOff() {
     const s = D.getSettings() || {};
     const v = String(s[GATE_FLAG] == null ? 'off' : s[GATE_FLAG]).trim().toLowerCase();
     return GATE_TRUE.includes(v);
-  } catch (e) { return false; }   // قاعدة مش مقروءة = البوابة شغالة، مش مطفية بالغلط
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:252' }); return false; }   // قاعدة مش مقروءة = البوابة شغالة، مش مطفية بالغلط
 }
 // سطر تدقيق لكل تخطي — مين وامتى والنقلة والمبلغ والسبب
 function skipAudit(o) {
@@ -264,13 +264,13 @@ function skipAudit(o) {
         reason: String(x.reason || 'credit_gate_off=on من إعدادات النظام').slice(0, 300),
         source: x.source || 'credit-gate.check',
       });
-  } catch (e) { /* التدقيق مايوقفش العملية */ }
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'credit-gate.js:267' }); /* التدقيق مايوقفش العملية */ }
 }
 function setGateOff(on, user) {
   const before = gateOff() ? 'on' : 'off';
   const v = on ? 'on' : 'off';
   D.setSetting(GATE_FLAG, v, user);   // setSetting بيسجل setting_update لوحده
-  try { D.audit(String(user || 'system'), on ? 'credit_gate_disabled' : 'credit_gate_enabled', 'settings', GATE_FLAG, { before, after: v }); } catch (e) { /* التدقيق مايوقفش الحفظ */ }
+  try { D.audit(String(user || 'system'), on ? 'credit_gate_disabled' : 'credit_gate_enabled', 'settings', GATE_FLAG, { before, after: v }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'credit-gate.js:273' }); /* التدقيق مايوقفش الحفظ */ }
   return { ok: true, credit_gate_off: v };
 }
 
