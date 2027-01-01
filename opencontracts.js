@@ -179,7 +179,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   if ((method === 'PUT' || method === 'POST') && code && !p[2]) {
     need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const b = await readBody(req);
-    if (String(b.status || '') === CLOSED || String(b.status || '') === 'مقفل بإخطار') throw bad('الإغلاق بإخطار بس: ابعت POST /api/open-contracts/' + r.code + '/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«' + LABEL[CLOSED] + '» من مسار التعديل.');
+    if (String(b.status || '') === CLOSED || String(b.status || '') === 'مقفل بإخطار') throw bad('الإغلاق بإخطار فقط: ابعت POST /api/open-contracts/' + r.code + '/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«' + LABEL[CLOSED] + '» من مسار التعديل.');
     const out = {
       client: b.client != null ? clip(b.client, 40) : r.client,
       start_date: b.start_date != null ? clip(b.start_date, 10) : r.start_date,

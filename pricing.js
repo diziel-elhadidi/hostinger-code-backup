@@ -627,7 +627,7 @@ function quote(cfg, input, bad) {
   const tons = posNum(input.tons, 'الوزن بالطن', 1000);
   let kmIn, exact = true, auto = false, from, to;
   if (input.km !== undefined && input.km !== null && input.km !== '') kmIn = posNum(input.km, 'المسافة بالكيلومتر', 10000);
-  else { const d = distance(cfg, input.from, input.to); if (!d) throw bad(String(input.from || '').trim() && String(input.to || '').trim() ? placeError(cfg, input.from, input.to) : 'اكتب المسافة بالكيلومتر، أو اختر مكان التحميل ومكان التسليم من القائمة'); if (!(d.km > 0)) throw bad('مكان التحميل ومكان التسليم لازم يكونوا مختلفين'); kmIn = d.km; exact = d.exact; auto = true; from = d.from; to = d.to; }
+  else { const d = distance(cfg, input.from, input.to); if (!d) throw bad(String(input.from || '').trim() && String(input.to || '').trim() ? placeError(cfg, input.from, input.to) : 'اكتب المسافة بالكيلومتر، أو اختر مكان التحميل ومكان التسليم من القائمة'); if (!(d.km > 0)) throw bad('مكان التحميل ومكان التسليم يجب أن يكونوا مختلفين'); kmIn = d.km; exact = d.exact; auto = true; from = d.from; to = d.to; }
   const km = Math.max(kmIn, cfg.min_km || 0); const lines = [];
   // الاختيارات (نوع الشاحنة...): بعضها له طريقة حساب خاصة (القلاب بالمتر المكعب) أو سعره بعد المعاينة
   const choices = input.choices && typeof input.choices === 'object' ? input.choices : {};

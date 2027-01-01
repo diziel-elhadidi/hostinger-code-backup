@@ -117,7 +117,7 @@ function cleanItem(b) {
   if (!FREQS.includes(o.freq)) return { error: 'التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة' };
   if (!o.title) return { error: 'اكتب اسم البند' };
   if (!(o.amount > 0)) return { error: 'المبلغ لازم يكون أكبر من صفر' };
-  if (!isMonth(o.start_month)) return { error: 'شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)' };
+  if (!isMonth(o.start_month)) return { error: 'شهر البداية يجب أن يكون بصيغة سنة-شهر (2026-12)' };
   if (o.end_month && !isMonth(o.end_month)) return { error: 'شهر النهاية يجب أن يكون بصيغة سنة-شهر' };
   if (o.end_month && o.end_month < o.start_month) return { error: 'شهر النهاية قبل شهر البداية' };
   if (o.freq === 'once') o.end_month = o.start_month;

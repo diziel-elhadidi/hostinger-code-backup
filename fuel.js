@@ -221,7 +221,7 @@ function addFill(ctx, u, party, kind, c, b) {
 
 function addTopup(ctx, u, party, kind, c, b) {
   ensureTables();
-  if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.');
+  if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة تحتاج صلاحية محفظة الوقود.');
   if (b.bank_confirmed !== true) throw ctx.bad('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.');
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw ctx.bad('اكتب مبلغ شحن صحيح');
