@@ -1201,6 +1201,18 @@ function agentTermsOf(partyCode) {
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1134' }); return null; }
 }
+
+// PORTAL-REQ-DEBUG (١ يناير ٢٠٢٧، أمر main): سطر لوج واحد بيحسم ليه الطلب ظاهر في القاعدة وضايع في البوابة.
+//   مقفول افتراضيًا — بيتفتح بـsettings.portal_req_debug=true أو PORTAL_REQ_DEBUG=1. بيكتب على /tmp بس.
+function _reqDbg(tag, o) {
+  try {
+    const S = (D.getSettings && D.getSettings()) || {};
+    const on = String(process.env.PORTAL_REQ_DEBUG || '') === '1' || S.portal_req_debug === true || String(S.portal_req_debug) === '1';
+    if (!on) return;
+    require('node:fs').appendFileSync('/tmp/portal-req-debug.log', new Date().toISOString() + ' ' + tag + ' ' + JSON.stringify(o) + '\n');
+  } catch (e) { /* اللوج عمره ما يكسر طلب */ }
+}
+
 function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1136' });} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
   // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
@@ -1406,10 +1418,12 @@ function home(u, q) {
     for (const r of dbRows) { const k = String(r.code); if (!byCode.has(k)) byCode.set(k, r); }
     return [...byCode.values()];
   })();
+  if (kind === 'client') { _reqDbg('home', { kind, p_code: p.code, r_offers: (c.R.offers || []).length, my: _myOffers.length }); }
   if (kind === 'client') out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || D.isTestEnv())   /* TEST-FILTER-FIX (١ يناير ٢٠٢٧): وسم الطرف مش داخل في القرار — عرض تيست يبان في بيئة تيست ويتخفي في برود، مش يختفي على صاحبه */   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
     out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || D.isTestEnv())   /* TEST-FILTER-FIX (١ يناير ٢٠٢٧): وسم الطرف مش داخل في القرار — عرض تيست يبان في بيئة تيست ويتخفي في برود، مش يختفي على صاحبه */).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+  if (kind === 'client') { try { _reqDbg('home2', { p_code: p.code, my: _myOffers.length, kept: (out.requests || []).length }); } catch (e) {} }
     out.summary.requests_active = (out.requests || []).filter(r => !r.is_addon && !['مرفوض', 'ملغي'].includes(r.state)).length;   // بند ٢٦٦٥: الإضافة مش طلب جديد
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
@@ -2170,12 +2184,14 @@ async function route(ctx) {
         try { f = D.db.prepare('SELECT * FROM offers WHERE UPPER(COALESCE(code,\'\'))=UPPER(?)').get(rq) || null; }
         catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:req-get-raw' }); f = null; }
       }
+      _reqDbg('detail', { code: rq, found: !!f, client: f && f.client, from_cache_or_raw: f ? 'yes' : 'no' });
       if (!f) throw nf('الطلب غير موجود');
       // MULTI-ROLE-READS-OWN (١ يناير ٢٠٢٧، قرار main): الطلب ملك الشخص مش ملك الدور النشط.
       //   عميل عنده دورين وبدّل الدور مايفقدش رؤية طلباته — f.client يكفي يكون أي طرف من أطراف المستخدم.
       const _myParties = (() => { const set = new Set([String(xq.p.code).toUpperCase()]); try { for (const r of require('./partyroles').listFor(u)) if (r && r.party) set.add(String(r.party).toUpperCase()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2099' }); } const up = String(u.party || '').toUpperCase(); if (up) set.add(up); return set; })();
       if (!_myParties.has(String(f.client || '').toUpperCase())) {
         try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2073' });}
+        _reqDbg('detail_denied', { code: rq, client: f && f.client, my_parties: [..._myParties], p_code: xq.p.code });
         throw nf('الطلب غير موجود');   // 2026-12-14 (قرار محمد): طلب ليس لك = نفس رد الطلب غير الموجود — لا فرق يكشف لأحد أن هذا الكود موجود
       }
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
