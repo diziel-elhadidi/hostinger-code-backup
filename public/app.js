@@ -553,8 +553,12 @@ function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); l
     // TOAST-NEVER-DISMISSES (١ يناير ٢٠٢٧): ٤ توستات متطابقة فضلت دقايق ومغطّية الشاشة. بقى: واحد بس في المرة،
     //   المتطابق بيتشال الأول (مش بيتراكم)، وبينتهي بعد ٦ ثواني — والرسالة نفسها بتتكتب جنب الحقل كمان.
     const _txt = String(msg || '').trim();
-    for (const n of [..._c.children]) { if (n.classList && n.classList.contains('e') && String(n.textContent || '').replace('×', '').trim() === _txt) n.remove(); }
-    const errs = [..._c.children].filter((n) => n.classList && n.classList.contains('e'));
+    // TOAST-ERROR-NEVER-SHOWN (٢ يناير ٢٠٢٧): التوست الجديد بيتضاف قبل البلوك ده (`_c.append(t)` فوق)،
+    //   والتنضيف كان بيشيل **كل** رسائل الخطأ — بما فيها اللي لسه اتضافت — فكل رفض من السيرفر كان
+    //   بيتبلع: الشاشة تفضل زي ما هي والمستخدم مش شايف أي سبب (ده اللي خلّى «إلغاء طلب الفك» يبان ميت).
+    //   التنضيف بقى بيستثني التوست الجديد: واحد بس ظاهر، وهو نفسه اللي بيفضل.
+    for (const n of [..._c.children]) { if (n !== t && n.classList && n.classList.contains('e') && String(n.textContent || '').replace('×', '').trim() === _txt) n.remove(); }
+    const errs = [..._c.children].filter((n) => n !== t && n.classList && n.classList.contains('e'));
     while (errs.length >= 1) { const old = errs.shift(); if (old && old.parentNode === _c) old.remove(); }
     setTimeout(() => { try { if (t.parentNode === _c) t.remove(); } catch (e) { } }, 6000);
     return;
