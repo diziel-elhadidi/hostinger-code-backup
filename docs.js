@@ -9,7 +9,7 @@
 //   GET /api/portal/docs/:id/file  و  /api/driver/docs/:id/file   الملف نفسه بعد التحقق من الصلاحية
 const D = require('./db'); const K = require('./compute'); const DQ = require('./docreqs'); const AP = require('./approve'); const EX = require('./extras');
 
-const KIND = { license: 'ترخيص', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
+const KIND = { license: 'رخصة عربية', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
 const SHIPMENT_KINDS = [KIND.waybill, KIND.pod, KIND.photo, KIND.road];    // مستندات الشحنة التي تظهر لأطراف الرحلة (من غير فواتير الأسعار)
 const VEHICLE_KINDS = [KIND.license, KIND.photo];                          // العربية والمقطورة للعميل والسواق
 const SENSITIVE_DRIVER = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];   // مستندات السواق الحساسة: للسواق نفسه وللإدارة فقط، لا لصاحب العربية ولا العميل

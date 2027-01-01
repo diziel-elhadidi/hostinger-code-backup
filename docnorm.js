@@ -3,18 +3,26 @@
 //   فالمستند مش بيتحسب. الموديول ده بيوحّد النص العربي ويحوّله لنوع قياسي واحد، وبيقول النوع محتاج تاريخ انتهاء ولا لأ.
 const T = {
   DL: 'رخصة قيادة',
-  VEH: 'ترخيص',
+  VEH: 'رخصة عربية',
   ID: 'بطاقة / سجل تجاري',
-  INS: 'تأمين',
+  INS: 'التأمين',
   WAY: 'بوليصة شحن',
   POD: 'إثبات تسليم (POD)',
   ROAD: 'مصروفات طريق',
-  OTHER: 'أخرى'
+  OTHER: 'أخرى',
+  NID: 'بطاقة الرقم القومي',
+  TAX: 'بطاقة ضريبية',
+  CRIM: 'صحيفة الحالة الجنائية',
+  INV: 'إيصال / فاتورة'
 };
 const ALIASES = [
-  [T.DL, ['رخصه قياده', 'رخصه سواقه', 'رخصة سواقه', 'رخصه السواق', 'driving license', 'dl']],
+  [T.DL, ['رخصه قياده', 'رخصه سواقه', 'رخصة سواقه', 'رخصه السواق', 'رخصه سواق', 'رخصه القياده', 'driving license', 'dl']],
   [T.VEH, ['ترخيص', 'رخصه', 'رخصه عربيه', 'ترخيص عربيه', 'ترخيص المركبه', 'رخصه المركبه', 'vehicle license']],
-  [T.ID, ['بطاقه', 'بطاقه الرقم القومي', 'سجل تجاري', 'البطاقه الضريبيه', 'national id']],
+  [T.ID, ['سجل تجاري', 'بطاقة / سجل تجاري', 'commercial register']],
+  [T.NID, ['بطاقه', 'بطاقه الرقم القومي', 'بطاقة الرقم القومي', 'national id']],
+  [T.TAX, ['البطاقه الضريبيه', 'بطاقه ضريبيه', 'بطاقة ضريبية', 'tax card']],
+  [T.CRIM, ['صحيفه الحاله الجنائيه', 'صحيفة الحالة الجنائية', 'فيش', 'فيش جنائي', 'criminal record']],
+  [T.INV, ['فاتوره', 'فاتورة', 'ايصال', 'invoice', 'receipt']],
   [T.INS, ['تامين', 'وثيقه تامين', 'بوليصة تامين', 'insurance']],
   [T.WAY, ['بوليصه', 'بوليصة شحن', 'waybill', 'bol']],
   [T.POD, ['اثبات تسليم', 'ايصال استلام', 'pod', 'proof of delivery']],
@@ -26,7 +34,8 @@ function normAr(v) {
     .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim().toLowerCase();
+    .trim().toLowerCase()
+    .split(' ').map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w)).join(' ');
 }
 function canon() {
   const parts = [...arguments].map(normAr).filter(Boolean);
@@ -40,6 +49,6 @@ function canon() {
   for (const [canonical, needle] of flat) if (needle && hay.includes(needle)) return canonical;
   return null;
 }
-const NEEDS_EXPIRY = [T.DL, T.VEH, T.INS, T.ID];
+const NEEDS_EXPIRY = [T.DL, T.VEH, T.INS, T.ID, T.NID, T.TAX];
 const expiryRequired = (kind) => NEEDS_EXPIRY.includes(canon(kind) || kind);
 module.exports = { T, normAr, canon, expiryRequired, NEEDS_EXPIRY };
