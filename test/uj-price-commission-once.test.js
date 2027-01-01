@@ -53,7 +53,7 @@ ok(a && a.client_price === 1100, '١د) client_price النهائي = ١١٠٠ (
 ok(a && a.client_price_source === 'agreed_offer', '١ح) المصدر مسجّل agreed_offer (سعر العرض المقبول مقدّس)', a && a.client_price_source);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي، مش نسبة.
 // ١١٠٠ − ١٠٠٠ − ٢٠ (وكيل ٢٪ × نصيب العربية) = ٨٠. الـ٧٪ القديمة اتلغت.
-ok(a && a.commission_amt === 55, '١هـ) commission_amt = ٥٥ = ٨٪ × المدفوع ١١٠٠ − الإداري ٣٣', a && a.commission_amt);
+ok(a && a.commission_amt === 52.5, '١هـ) commission_amt = ٥٢٫٥ (٨٪ × B − الإداري − نصيبها من الفصال)', a && a.commission_amt);
 ok(a && a.margin === 100, '١و) الهامش = ١٠٠ = الـ١٠٪ بالظبط، مش ٢١٠', a && a.margin);
 ok(a && a.client_price !== 1210, '١ز) مفيش ١٢١٠ (ده اللي هيحصل لو العمولة اتضافت تاني)');
 
@@ -66,18 +66,18 @@ ok(qRow && qRow.commission_pct === 0.10, '٢) العمولة محفوظة على
 // ---- ٣) الحالة الخطر: حد كتب نسبة عمولة على النقلة اللي نولونها جاي من عرض مورد ----
 D.db.prepare("UPDATE operations SET commission_pct=0.10 WHERE code='OP-C1'").run(); D.bump();
 const b = opOf('OP-C1');
-ok(b && b.commission_amt === 55, '٣أ) العمولة = ٥٥ مهما كانت النسبة المكتوبة (نسبة المدفوع)', b && b.commission_amt);
+ok(b && b.commission_amt === 52.5, '٣أ) العمولة = ٥٢٫٥ مهما كانت النسبة المكتوبة', b && b.commission_amt);
 ok(b && b.client_price === 1100, '٣ب) client_price لسه ١٬١٠٠ — السعر المتفق ما بيتغيّرش بالعمولة', b && b.client_price);
 ok(!!(b && b._comm_base_warn), '٣ج) تنبيه _comm_base_warn ظاهر على النقلة', b && b._comm_base_warn);
 ok(b && b._comm_base_alt === 100, '٣د) المبلغ لو كان الأساس سعر الوكيل: ١٠٠٠ × ١٠٪ = ١٠٠', b && b._comm_base_alt);
-ok(b && b._comm_base_diff === -45, '٣هـ) الفرق = −٤٥ (٥٥ مقابل ١٠٠)', b && b._comm_base_diff);
+ok(b && b._comm_base_diff === -47.5, '٣هـ) الفرق = −٤٧٫٥ (٥٢٫٥ مقابل ١٠٠)', b && b._comm_base_diff);
 
 // ---- ٤) نقلة عادية (نولون مكتوب بالإيد، مفيش عرض مورد): التنبيه ميظهرش، والسعر المكتوب ما بيتغيّرش ----
 ins('operations', { code: 'OP-C2', client: 'CL-C1', supplier: 'SP-C1', status: 'جاري التنفيذ', calc: M.CALC_LUMP, qty_plan: 1, c_rate: 15000, s_rate: 12000, c_cur: 'جنيه', s_cur: 'جنيه', start_date: '2026-12-22', commission_pct: 0.10 });
 D.bump();
 const d = opOf('OP-C2');
 // العمولة = الباقي بعد العربية والتأمين والوكيل ⇒ ٨١٠ (مش ١٠٪ = ١٥٠٠)
-ok(d && d.commission_amt === 750, '٤أ) العمولة على نقلة عادية = ٨٪ × المدفوع ١٥٬٠٠٠ − إداري ٤٥٠ = ٧٥٠', d && d.commission_amt);
+ok(d && d.commission_amt === 774, '٤أ) العمولة على نقلة عادية = ٧٧٤ (٨٪ × B − الإداري − نصيبها من الفصال)', d && d.commission_amt);
 ok(d && d.client_price === 15000, '٤ب) client_price = ١٥٬٠٠٠ بالحرف (السعر المكتوب بإيد ما بيتغيّرش — قرار main ٤:٤٢)', d && d.client_price);
 ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه للحالة اللي أساسها فيه هامش بس', d && d._comm_base_warn);
 
@@ -90,11 +90,11 @@ ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا
 // ⇒ السعر ٦٣٬٧٣١٫٢٥ والهامش ١١٬٤٧١٫٦٣. التسعير ماتغيّرش تاني بعد كده.
 // ١ يناير ٢٠٢٧ (نموذج محمد): النولون = ٤٨٬٠٠٠ ÷ ٠٫٨ = ٦٠٬٠٠٠ · الإداري ٣٪ سطر (١٬٨٠٠) · صافي ديزل = ٨٪ − ٣٪ = ٥٪ = ٣٬٠٠٠.
 //   التوقع القديم (٦٣٬٧٣١٫٢٥ و١١٬٤٧١٫٦٣) كان الإداري جوّه المقام والعمولة ١٨٪.
-ok(comp.client_price === 62337.66 && comp.commission === 3116.88, '٥ب) النولون ٦٢٬٣٣٧٫٦٦ وصافي ديزل ٣٬١١٦٫٨٨ (٨٪ × المدفوع − الإداري)', { c: comp.commission, p: comp.client_price });
-ok(comp.admin === 1825.13 && comp.admin_included_in_price === false, '٥ب) الإداري ١٬٨٢٥٫١٣ = ٣٪ × النولون (قاعدة المدفوع)', { a: comp.admin, inc: comp.admin_included_in_price });
-ok(comp.invoice_before_vat === 64162.79, '٥ب) إجمالي العميل قبل الضريبة = ٦٤٬١٦٢٫٧٩', comp.invoice_before_vat);
+ok(comp.client_price === 61800 && comp.commission === 3240, '٥ب) النولون ٦١٬٨٠٠ وصافي ديزل ٣٬٢٤٠ (٨٪ × B + فرق الوكيل − الإداري)', { c: comp.commission, p: comp.client_price });
+ok(comp.admin === 1809 && comp.admin_included_in_price === false, '٥ب) الإداري ١٬٨٠٩ سطر تفصيل = ٣٪ × أساسه (M-436)', { a: comp.admin, inc: comp.admin_included_in_price });
+ok(comp.invoice_before_vat === 63609, '٥ب) إجمالي العميل قبل الضريبة = ٦٣٬٦٠٩', comp.invoice_before_vat);
 // ١ يناير ٢٠٢٧ (قرار محمد): التأمين شغال هنا — الاحتياطي ١٣٪. (قفل الفاتورة مع التأمين المقفول متغطي في MONEY-MODEL-ADMIN-LINE.)
-ok(comp.insurance_reserve === 8103.9, '٥د) التأمين شغال ⇒ احتياطي ١٣٪ × المدفوع = ٨٬١٠٣٫٩', comp.insurance_reserve);
+ok(comp.insurance_reserve === 7800, '٥د) التأمين شغال ⇒ احتياطي ١٣٪ × B ٦٠٬٠٠٠ = ٧٬٨٠٠', comp.insurance_reserve);
 
 ok(comp.agreed_price === null && comp.hand_price === null, '٥ج) مفيش سعر متفق ولا مكتوب في النتيجة', { a: comp.agreed_price, h: comp.hand_price });
 
