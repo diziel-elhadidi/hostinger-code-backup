@@ -188,7 +188,11 @@ selfCheck();
 function getUser(req, area) {
   // ٢١ ديسمبر ٢٠٢٦: الطلب الواحد بيسأل عن المستخدم ٣ مرات (api، حارس idor، perm-shadow) — كل مرة كانت بتعمل استعلامي جلسة.
   // النتيجة بتتخزن على الطلب نفسه، والاستعلامات بتتشارك: من ١٢ استعلام لـ٤ لكل طلب API.
+  // SESSION-MIX-META-35 (١ يناير ٢٠٢٧): أول نداء لـgetUser في الطلب كان من غير area، فالنتيجة (جلسة الستاف) كانت
+  //   بتتخزن على الطلب وكل النداءات بعده — بما فيها اللي بتمرّر area — بتاخد الكاش. فـ/api/meta كان بيرجّع حساب
+  //   الستاف لمستخدم البوابة لما الكوكيتين (sid وcsid) موجودين. الحل: لو مفيش area صريحة، نقراها من الهيدر هنا.
   if (req && req._dzUser !== undefined) return req._dzUser;
+  if (area === undefined && req) { try { area = String(req.headers['x-app-area'] || '').toLowerCase(); } catch (e) { area = ''; } }
   const ck = parseCookies(req.headers.cookie);
   const _bt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();   // 2026-12-13: توكن وصول للموبايل (auth/refresh)
   const _sess = (t) => { if (!t) return null; if (!req._dzSess) req._dzSess = Object.create(null); if (t in req._dzSess) return req._dzSess[t]; return (req._dzSess[t] = sessUser(t)); };

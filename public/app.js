@@ -42,6 +42,10 @@ const PLACE_AR = new Map();   // اسم المكان بالإنجليزي (صغ�
 const placeAr = (v) => PLACE_AR.get(String(v || '').trim().toLowerCase()) || v;
 const placeOpts = (list) => (list || []).map(x => { const t = tr(x); if (t !== x) PLACE_AR.set(String(t).trim().toLowerCase(), x); return h('option', { value: t }); });
 const DZ_DEDUPE = new Map();   // D22: ضمانة عامة ضد الضغط المكرر — أي POST/PUT متطابق (نفس المسار ونفس الجسم) بيتنفذ مرة واحدة
+// SESSION-MIX-META-35 (١ يناير ٢٠٢٧): على الموقع الرئيسي (/) كان APP فاضي فالهيدر X-App-Area بيتبعت فاضي،
+//   والسيرفر بياخد جلسة الستاف (sid) قبل جلسة البوابة (csid) — فمستخدم البوابة كان بياخد /api/meta بحساب ستاف
+//   ويتحوّل على /app/staff/. الهيدر بقى يقول المنطقة الحقيقية اللي الصفحة بتخدمها.
+function dzArea(){ try{ if(typeof APP!=='undefined' && APP) return APP; return window.__dzArea||''; }catch(e){ return ''; } }
 async function apiRaw(path, o = {}) {
   const m = String((o && o.method) || 'GET').toUpperCase();
   if (m !== 'POST' && m !== 'PUT') return apiRawCore(path, o);
@@ -92,7 +96,7 @@ function dzLogFault(d) {
     const det = d || {}; const sig = [det.kind || 'api', det.screen || '', det.action || '', det.status || '', String(det.message || '').slice(0, 80)].join('|');
     const now = Date.now(); if (__dzFaultSeen.get(sig) && now - __dzFaultSeen.get(sig) < 60000) return; __dzFaultSeen.set(sig, now);
     fetch('/api/client-errors', { method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' },
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': dzArea() },
       body: JSON.stringify({ kind: det.kind || 'api', screen: det.screen || (location.hash || '#/'), action: det.action || '', status: det.status || 0, message: String(det.message || '').slice(0, 300), ua: navigator.userAgent }) }).catch(() => {});
   } catch (e) {}
 }
@@ -113,7 +117,7 @@ async function apiRawCore(path, o = {}) {
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
   if ((window.__dzShowTest || __dzDemoOn) && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
   const _isWrite = !!(o.method && o.method !== 'GET');
-  const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' };
+  const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': dzArea() };
   if (_isWrite && o.editReason) { try { _hdr['X-Edit-Reason'] = unescape(encodeURIComponent(String(o.editReason).slice(0, 300))); } catch (e) {} }   // UX-F1: سبب تعديل مبلغ بعد الاعتماد — السيرفر بيقراه من X-Edit-Reason (UTF-8 كـlatin1)
   if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
   const _to = apiTimeoutFor(path, o); const _ac = new AbortController();
@@ -3287,6 +3291,10 @@ async function loadPills(force) {
 window.addEventListener('hashchange', route);
 window.addEventListener('hashchange', () => { if (S.meta && S.meta.driver) { try { driverApp(); } catch (e) {} } });   // drv-pod-ui
 async function boot() {
+  // SESSION-MIX-META-35: قبل أول /api/meta نعرف إحنا مين من /api/me (المسار ده بيتحل بجلسة البوابة دائمًا)
+  try { if (!window.__dzArea) { const _r0 = await fetch('/api/me', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' });
+    if (_r0.ok) { const _j0 = await _r0.json(); const _rl = _j0 && _j0.user && _j0.user.role;
+      window.__dzArea = _rl === 'portal' ? 'client' : (_rl === 'driver' ? 'driver' : (_rl === 'agent' ? 'agent' : '')); } } } catch (e) {}
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
@@ -8674,7 +8682,7 @@ async function bolPrintPreview(bolNo, copy) {
     for (const [k, b] of Object.entries(tabs)) b.className = 'btn sm ' + (k === ck ? 'gold' : 'ghost');
     frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">…</p>';
     try {
-      const r = await fetch('/api/bol/' + encodeURIComponent(bolNo) + '/print/' + ck + '?preview=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' } });
+      const r = await fetch('/api/bol/' + encodeURIComponent(bolNo) + '/print/' + ck + '?preview=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': dzArea() } });
       if (!r.ok) throw new Error('تعذر تحميل البوليصة (' + r.status + ')');
       frame.srcdoc = await r.text();
     } catch (e) { frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">تعذر تحميل البوليصة.</p>'; toast(tr(e.message), true); }
@@ -8963,7 +8971,7 @@ async function pageBol(main, bolNo) {
     for (const [k2, b2] of Object.entries(tabBtns)) b2.className = 'btn sm ' + (k2 === ck ? 'gold' : 'ghost');
     frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">…</p>';
     try {
-      const r = await fetch('/api/bol/' + encodeURIComponent(bolNo) + '/print/' + ck + '?preview=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' } });
+      const r = await fetch('/api/bol/' + encodeURIComponent(bolNo) + '/print/' + ck + '?preview=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': dzArea() } });
       if (!r.ok) throw new Error('bad');
       frame.srcdoc = await r.text();
     } catch { frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">تعذر تحميل المعاينة.</p>'; }
