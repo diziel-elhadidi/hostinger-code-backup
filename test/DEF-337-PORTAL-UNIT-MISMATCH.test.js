@@ -72,8 +72,8 @@ try {
 
   // ---------- ٦) قايمة الوحدة = price_units ----------
   const UF = M.entities.offers.fields.find((f) => f.k === 'unit');
-  const PU = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.price_units) || [];
-  ok(!!UF && Array.isArray(UF.opts) && PU.every((x) => UF.opts.indexOf(x) > -1) && UF.opts.length === PU.length, '١٣) قايمة وحدة الحساب في الميتا = price_units بالحرف', UF && UF.opts);
+  const PU = (M.DEFAULT_LISTS && (M.DEFAULT_LISTS.price_units_selectable || M.DEFAULT_LISTS.price_units)) || [];   // UNIT-DEAD-OPTIONS-01: قايمة الاختيار بقت المنقّاة
+  ok(!!UF && Array.isArray(UF.opts) && PU.every((x) => UF.opts.indexOf(x) > -1) && UF.opts.length === PU.length, '١٣) قايمة وحدة الحساب في الميتا = الوحدات القابلة للاختيار بالحرف', UF && UF.opts);
   ok(!!UF && ['بالته', 'شحنه', 'حاوية 20', 'جامبو صغير', '1000 طوب', 'عدد'].every((badU) => UF.opts.indexOf(badU) < 0), '١٤) القيم اللي مالهاش أساس في القايمة مش موجودة');
 
   // ---------- ٧) كل وحدة ليها طريقة حساب تقبلها (وإلا تبقى وحدة ميتة في الشاشة) ----------

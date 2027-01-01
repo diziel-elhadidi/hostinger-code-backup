@@ -553,7 +553,12 @@ function prepare(e, input, u, existing, opts = {}) {
   // UJ-UNIT-01: قيمة «وحدة الحساب» الجاية من الفورم (طريقة حساب) بتتحوّل لوحدة قياس صحيحة، مش ٤٠٠ على كل طلب.
   if (e === 'offers' && input && input.unit != null && String(input.unit).trim() !== '') {
     const _uf = def.fields.find((f) => f.k === 'unit');
-    const _allowed = _uf ? optsOf(_uf) : [];
+    // UNIT-DEAD-OPTIONS-01 (قرار main ١ يناير ٢٠٢٧): قايمة **التحقق** لازم تفضل كاملة (price_units)
+    //   حتى بعد ما شيلنا الوحدات الميتة من قايمة الاختيار — وإلا «بالتة» تبقى «وحدة مش معروفة»
+    //   وتتحوّل صامتًا (اللي اتمنع) بدل ما تترفض ٤٠٠ زي أي وحدة معروفة مش متوافقة.
+    const _allowed = (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) && M.DEFAULT_LISTS.price_units.length)
+      ? M.DEFAULT_LISTS.price_units.slice()
+      : (_uf ? optsOf(_uf) : []);
     const _uv = String(input.unit).trim();
     if (_allowed.length && !_allowed.includes(_uv)) {
       // DEF-337: «بالته» (ه) من قايمة الشاشة مقابل «بالتة» (ة) في price_units — نفس الوحدة بحرف مختلف.
