@@ -71,6 +71,16 @@ function el(tag, attrs, ...kids) {
   };
   e.setAttribute = function (k, v) { this.attrs[k] = v; };
   e.getAttribute = function (k) { return this.attrs[k]; };
+  // LIST-ROW-CLICKABLE: الصف بقى `rowlink` مش `onclick`. هنا بنحاكي نفس مكوّن `h()`
+  // (app.js: `else if (k === 'rowlink')`) — الصف بياخد مستمع ضغط، و`click()` بتبعت ضغطة حقيقية،
+  // فالفحص بيقيس «الصف بيتفتح» مش «الخاصية موجودة».
+  e._listeners = {};
+  e.addEventListener = function (k, f) { (this._listeners[k] = this._listeners[k] || []).push(f); };
+  e.click = async function () {
+    const ev = { target: e, key: '', preventDefault() { }, stopPropagation() { } };
+    for (const f of (this._listeners.click || [])) await f(ev);
+  };
+  if (attrs && typeof attrs.rowlink === 'function') e.addEventListener('click', attrs.rowlink);
   if (kids.length) e.append(...kids);
   return e;
 }
@@ -157,7 +167,8 @@ async function runClient(role, apiMap, req) {
   ok(hasText(rq.main, 'OF-9'), 'الطلب صاحب التعديل ظاهر');
   ok(hasText(rq.main, 'بانتظار القرار'), 'العدّاد ظاهر');
   const row = walk(rq.main).find(n => n.tag === 'tr' && textOf(n).includes('OF-9'));
-  await row.attrs.onclick();
+  ok(!!row && (row._listeners.click || []).length > 0, 'الصف مربوط بضغطة (rowlink) مش نص بس');
+  await row.click();
   ok(hasText(rq.main, 'قبل') && hasText(rq.main, 'بعد'), 'تفاصيل التعديل قبل/بعد ظاهرة');
   const appr = findBtn(rq.main, 'وافق على التعديل');
   ok(!!appr, 'زرار الموافقة ظاهر لدور تشغيل');
@@ -165,7 +176,7 @@ async function runClient(role, apiMap, req) {
 
   const rq2 = await runClient('accountant', q, null);
   const row2 = walk(rq2.main).find(n => n.tag === 'tr' && textOf(n).includes('OF-9'));
-  await row2.attrs.onclick();
+  await row2.click();
   ok(!findBtn(rq2.main, 'وافق على التعديل'), 'دور مش من أدوار القرار مايشوفش زرار الموافقة');
 
   console.log(fails ? '\nFAILED 414 — ' + fails + ' فحص فشل' : '\nOK 414 — كل الفحوصات نجحت');
