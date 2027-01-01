@@ -21,5 +21,5 @@ ok(!!e2, '٥) النوع المكتوب وغير المسعّر لسه بيتر�
 const r3 = (() => { try { return PR.quote(cfg, Object.assign({}, base, { truck_type: 'تريلا' })); } catch (e) { return null; } })();
 ok(r3 && !r3.need_truck_type, '٦) النوع المسعّر مابيطلبش تحديد', r3 && r3.need_truck_type);
 console.log('RESULT OFFERS-TRUCK-TYPE-EMPTY pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

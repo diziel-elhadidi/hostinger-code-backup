@@ -55,5 +55,5 @@ const rsrc = require('node:fs').readFileSync(path.join(ROOT, 'roadexp.js'), 'utf
 ok(/on_truck_expenses/.test(rsrc), '٩هـ) تقرير العربية الشهري بيعرض مصاريف العربية', null);
 
 console.log('RESULT EXPENSES-ON-TRUCK pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

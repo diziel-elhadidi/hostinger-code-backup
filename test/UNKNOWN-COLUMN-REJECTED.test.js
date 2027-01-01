@@ -33,5 +33,5 @@ const row2 = D.db.prepare('SELECT price FROM offers WHERE code=?').get('OF-UNK2'
 ok(row2.price === 101, '٧) والقيمة اتكتبت', row2);
 
 console.log('RESULT UNKNOWN-COLUMN-REJECTED pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

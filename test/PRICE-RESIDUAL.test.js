@@ -18,5 +18,5 @@ ok(r.diesel === Math.round((r.commission_net + r.admin) * 100) / 100, '٤) إج�
 ok(r.admin === Math.round(r.admin_base * cfg.admin * 100) / 100, '٥) الإداري = نسبته × أساسه', { a: r.admin, base: r.admin_base });
 ok(r.owner === Math.round(10300 * 0.80 * 100) / 100, '٦) نصيب المالك = ٨٠٪ × سعر العميل', r.owner);
 console.log('RESULT PRICE-RESIDUAL pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

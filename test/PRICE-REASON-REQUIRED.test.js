@@ -20,13 +20,13 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
   ok(row1.price === 10000, '٢) والسعر ماتغيّرش في القاعدة', row1);
   // ٢) الحارس موجود في المصدر على مسار التعديل العام
   const srv = require('node:fs').readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-  ok(/if \(priceChanged && !reason\) throw bad\('تغيير سعر العرض لازم يكون معاه سبب/.test(srv), '٣) الحارس في server.js على مسار تعديل العرض', null);
+  ok(/if \(existing && priceChanged && !reason\) throw bad\('تغيير سعر العرض لازم يكون معاه سبب/.test(srv), '٣) الحارس في server.js على مسار تعديل عرض موجود (مش على إنشاء عرض)', null);
   // ٣) ومسار التسعير (orderflow) بيطلب سبب مكتوب ٥ حروف على الأقل
   const of = require('node:fs').readFileSync(path.join(ROOT, 'orderflow.js'), 'utf8');
   ok(/reason\.length < 5/.test(of), '٤) مسار التسعير بيطلب سبب مكتوب', null);
   // ٤) رسالة الرفض واضحة للعميل
   ok(/لازم يكون معاه سبب/.test(String(r1.body || '')), '٥) رسالة الرفض بتقول السبب', String(r1.body || '').slice(0, 80));
   console.log('RESULT PRICE-REASON-REQUIRED pass=' + pass + ' fail=' + fail);
-  try { H.done(); } catch (e) { }
+  try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
   process.exit(fail ? 1 : 0);
 })();

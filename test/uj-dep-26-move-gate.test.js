@@ -79,7 +79,10 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
   ok(c.missing === 100 && c.deposit_pct === 10, '٥) الناقص ١٠٠ والنسبة ١٠٪', JSON.stringify({ m: c.missing, p: c.deposit_pct }));
   SET = { load_pay_gate_mode: 'block', move_pay_gate_mode: 'block' };
   const g = PG.check('OP-1', COMP);
-  ok(g.required === 250, '٥) بوابة التحميل لسه بتطلب ٢٥٪ (١٠٠ + ١٥٠)', String(g.required));
+  // ١ يناير ٢٠٢٧ (قرار محمد — تأكيد main): قاعدة السداد المثبتة ١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ.
+  //   المطلوب قبل التحميل = العربون بس (١٠٠)، والـ٥٠٪ موعدها **بعد** التحميل مش قبله.
+  //   الكود بيمشي على القاعدة دي (paygate.js:117 LOAD-GATE-DEPOSIT-ONLY)، والتوقع القديم (٢٥٠) كان قديم.
+  ok(g.required === 100, '٥) بوابة التحميل بتطلب العربون بس (١٠٠ = ١٠٪) — قرار محمد ١٠/٥٠/٤٠', String(g.required));
   SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' };
   ok(PG.check('OP-1', COMP).why === 'OFF', '٥) بوابة التحميل off مابتطلبش حاجة'); }
 

@@ -26,6 +26,6 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
   const PA = require(path.join(ROOT, 'priceapprove.js'));
   ok(typeof PA.requireApproved === 'function', '٤) requireApproved موجودة ومصدّرة', typeof PA.requireApproved);
   console.log('RESULT PRICE-APPROVAL-GATE pass=' + pass + ' fail=' + fail);
-  try { H.done(); } catch (e) { }
+  try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
   process.exit(fail ? 1 : 0);
 })();

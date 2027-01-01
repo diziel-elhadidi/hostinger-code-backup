@@ -18,4 +18,4 @@ ok(/FROM offers WHERE exec_code LIKE/.test(src), '٥) المولّد بيقرا 
 const ap=require('node:fs').readFileSync(path.join(ROOT,'approve.js'),'utf8');
 ok(/exec_code/.test(ap), '٦) الاعتماد هو اللي بيحجز الرقم على العرض', null);
 console.log('RESULT OFFER-EXEC-CODE-RESERVED pass='+pass+' fail='+fail);
-try{H.done();}catch(e){} process.exit(fail?1:0);
+try{H.done(null,{pass:pass,fail:fail});}catch(e){} process.exit(fail?1:0);

@@ -22,5 +22,5 @@ ok(cfg2 && cfg2.spread === 0, '٣) صفر مسموح لو حد ظبطه بنفس
 const src = require('node:fs').readFileSync(path.join(ROOT, 'pricing.js'), 'utf8');
 ok(/reftariff_spread/.test(src), '٤) المفتاح متقرأ من الإعدادات', null);
 console.log('RESULT UI-075 pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

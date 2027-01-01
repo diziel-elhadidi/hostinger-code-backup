@@ -65,5 +65,5 @@ t = D.db.prepare('SELECT supplier, owner1, owner2 FROM trucks WHERE code=?').get
 ok(t.owner2 === 'P-OW5' && t.supplier === 'P-OW4' && t.owner1 === 'P-OW4', '٤) owner2 مستقل — مالوش علاقة بتزامن المالك الأساسي', t);
 
 console.log('RESULT OWNER-ONE-FIELD pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

@@ -1000,7 +1000,18 @@ function cancelRule(o) {
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
 }
 const REQ_STATE = { 'ناقص بيانات': 'ناقص بيانات', 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
-// أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
+
+// UJ-PRICE-03 (١ يناير ٢٠٢٧): فحص «ناقص بيانات» كان بيدوّر على نص البضاعة العربي، والبضاعة بتتخزن كود
+// (STEEL) — فشرط أبعاد الحديد ما كانش بيتفعّل أبدًا. الفحص بقى بالكود + اسمه العربي.
+function cargoArFor(v) { try { const r = require('./cargotypes').resolve(v); return (String((r && r.ar) || '') + ' ' + String(v == null ? '' : v)).trim(); } catch (e) { return String(v == null ? '' : v); } }
+function missingFor(o) {
+  const unit = String((o && o.calc) || '').trim(); const isTon = /طن/.test(unit);
+  const wt = Number(o && o.weight_kg), tn = Number(o && o.tons);
+  const miss = [];
+  if (isTon && !(wt > 0) && !(tn > 0)) miss.push('الوزن بالطن');   // 2026-12-07: العدد إثبات تسليم وليس أساس حساب — ولم يعد إجباريًا
+  if (/حديد|مهيات/.test(cargoArFor(o && o.cargo)) && !(Number(o && o.cargo_l) > 0 && Number(o && o.cargo_w) > 0 && Number(o && o.cargo_h) > 0)) miss.push('أبعاد البضاعة (طول × عرض × ارتفاع)');
+  return miss;
+}// أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
 // ORDER-BOLS-SCREEN (٢٩ ديسمبر ٢٠٢٦): شاشة الطلب بكل بوالصه.
 //   الطلب رقم واحد جوّاه نقلة أو أكتر، وكل نقلة ليها بوليصة واحدة.
 //   الشاشة بتعرض أرقام البوالص وحالة كل واحدة، وحالة الطلب بتتجمّع منهم.
@@ -2958,11 +2969,8 @@ async function route(ctx) {
         }
         {   // 2026-12-07 (قرار محمد): العدد إجباري حسب وحدة الحساب، والوزن إجباري بس لو الوحدة طن. الناقص ميمنعش الطلب — حالة «ناقص بيانات» + مهمة لمسؤول التشغيل
           const unit = String(out.calc || '').trim(); const isTon = /طن/.test(unit);
-          const wt = Number(out.weight_kg), pc = Number(out.pieces), tn = Number(out.tons);
-          const miss = [];
-          if (isTon && !(wt > 0) && !(tn > 0)) miss.push('الوزن بالطن');   // 2026-12-07: العدد إثبات تسليم وليس أساس حساب — ولم يعد إجباريًا
-          const cg = String(out.cargo || '');
-          if (/حديد|مهيات/.test(cg) && !(Number(out.cargo_l) > 0 && Number(out.cargo_w) > 0 && Number(out.cargo_h) > 0)) miss.push('أبعاد البضاعة (طول × عرض × ارتفاع)');
+          const wt = Number(out.weight_kg), tn = Number(out.tons);
+          const miss = missingFor(out);
           if (isTon && !(wt > 0) && tn > 0) out.weight_kg = Math.round(tn * 1000);
           if (!isTon && !(wt > 0)) delete out.weight_kg;
           if (miss.length) { out.status = 'ناقص بيانات'; out.missing_data = miss.join('، ').slice(0, 200); }
@@ -3104,6 +3112,11 @@ async function route(ctx) {
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('لا يوجد أي تعديل في الطلب');
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
+        {   // UJ-PRICE-03 (١ يناير ٢٠٢٧): التصحيح بيرفع «ناقص بيانات» — قبل كده الطلب كان بيفضل معلَّم ناقص للأبد
+          if (String(cur.status || '').trim() === 'ناقص بيانات' && !missingFor(Object.assign({}, cur, out)).length) {
+            D.tx(() => { D.db.prepare("UPDATE offers SET missing_data=NULL, status='جديد' WHERE code=?").run(cur.code); D.audit(u.username, 'request_data_completed', 'offers', cur.code, { was: 'ناقص بيانات' }); });
+          }
+        }
         try { const NT3 = require('./notify'); _notifyTyped(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3072' });}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
       }

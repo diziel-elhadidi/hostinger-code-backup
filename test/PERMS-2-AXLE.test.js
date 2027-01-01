@@ -40,5 +40,5 @@ const cfgWith = (maxTons, policy) => Object.assign({}, PR.defaults(), {
   ok(!PR.shape || (shaped && shaped.limit_unknown === true), '٩) التنبيه بيفضل في الرد الموجّه', shaped && shaped.limit_unknown); }
 
 console.log('RESULT PERMS-2-AXLE pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) {}
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) {}
 process.exit(fail ? 1 : 0);

@@ -16,4 +16,4 @@ ok(b.market_factor===1.1, '٤) المعامل ظاهر في النتيجة', b.m
 const c=PR.quote(cfg1,Object.assign({},base,{truck_type:'جامبو'}));
 ok(!c.market_factor || c.market_factor===1, '٥) نوع تاني من غير معامل مابيتأثرش', c.market_factor);
 console.log('RESULT PRICING-MARKET-PER-TRUCK pass='+pass+' fail='+fail);
-try{H.done();}catch(e){} process.exit(fail?1:0);
+try{H.done(null,{pass:pass,fail:fail});}catch(e){} process.exit(fail?1:0);

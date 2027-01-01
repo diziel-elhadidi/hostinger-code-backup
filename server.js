@@ -979,7 +979,8 @@ function prepare(e, input, u, existing, opts = {}) {
     const priceChanged = existing ? ('price' in out && !sameNum(out.price, existing.price)) : nz(out.price);
     // PRICE-REASON-NOT-SAVED (أمر محمد ١ يناير ٢٠٢٧): تغيير سعر من غير سبب كان بيتحفظ بـnull في صمت.
     //   دلوقتي التغيير من غير سبب يترفض برسالة — السبب هو اللي بيشرح للعميل والمراجع ليه الرقم اتغيّر.
-    if (priceChanged && !reason) throw bad('تغيير سعر العرض لازم يكون معاه سبب — اكتب «سبب تعديل السعر».');
+    // ١ يناير ٢٠٢٧ (تصحيح): الشرط على **تغيير** سعر عرض موجود — أول سعر على عرض جديد مش «تغيير» ومابيتطلبش سبب.
+    if (existing && priceChanged && !reason) throw bad('تغيير سعر العرض لازم يكون معاه سبب — اكتب «سبب تعديل السعر».');
     // بند 408 (الموانع — شرط ثابت): أول سعر يتبعته الستاف للعميل («عرض السعر») مينفعش قبل ما العميل يأكّد
     // بيانات طلبه بنفسه (data_confirmed_at — portal.js: requests/:code/confirm-data). اختياري بإعداد
     // data_confirm_enforce (افتراضيًا false) عشان الطلبات الشغالة دلوقتي ما تتوقفش فجأة.

@@ -19,5 +19,5 @@ const src = require('node:fs').readFileSync(path.join(ROOT, 'pricing.js'), 'utf8
 ok(/min_trip_price/.test(src), '٣) المفتاح متقرأ من الإعدادات', null);
 ok(/cfg\.min_price > 0 && price < cfg\.min_price/.test(src), '٤) الحد بيتطبق على السعر في التسعير', null);
 console.log('RESULT DEC-MIN-TRIP-PRICE pass=' + pass + ' fail=' + fail);
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);
