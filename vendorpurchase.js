@@ -61,7 +61,11 @@ function truckExists(code) {
 
 function create(body, u) {
   const mine = partyOf(u);
-  const party = mine || clip(body && body.party, 40);
+  // SEC-VENDOR-PURCHASE-SCOPE (١ يناير ٢٠٢٧): الفلتر ما يسقطش على ?party= / body.party لو الطالب مش موظف.
+  // partyOf بترمي لغير الموظفين أصلًا؛ الشرط ده فشل مقفول لو الدالة اتغيّرت يوم.
+  const isStaff = !!u && STAFF.includes(u.role);
+  const party = isStaff ? clip(body && body.party, 40) : mine;
+  if (!isStaff && !party) throw forbid('طلبات الشراء للموظفين أو المزود');
   if (!party) throw err('كود المزود مطلوب');
   const item = clip(body && body.item, 120);
   if (!item) throw err('البند مطلوب');
@@ -102,7 +106,10 @@ function decide(body, u) {
 
 function list(q, u) {
   const mine = partyOf(u);
-  const party = mine || clip(q && q.party, 40);
+  // SEC-VENDOR-PURCHASE-SCOPE: نفس القاعدة في القراءة — مفيش سقوط على ?party= لغير الموظفين.
+  const isStaff = !!u && STAFF.includes(u.role);
+  const party = isStaff ? clip(q && q.party, 40) : mine;
+  if (!isStaff && !party) throw forbid('طلبات الشراء للموظفين أو المزود');
   const truck = clip(q && q.truck, 40);
   const status = clip(q && q.status, 20);
   let sql = 'SELECT * FROM vendor_purchase_requests WHERE 1=1'; const a = [];
@@ -116,6 +123,7 @@ function list(q, u) {
 
 function report(q, u) {
   const mine = partyOf(u);
+  if (mine == null && !(u && STAFF.includes(u.role))) throw forbid('طلبات الشراء للموظفين أو المزود');   // SEC-VENDOR-PURCHASE-SCOPE: التقرير الكلي للموظفين بس
   const rows = D.db.prepare('SELECT kind,status,COUNT(*) n,COALESCE(SUM(price),0) v FROM vendor_purchase_requests' + (mine ? ' WHERE party=?' : '') + ' GROUP BY kind,status').all(...(mine ? [mine] : []));
   return { by_kind: KINDS.map((k) => ({ kind: k, rows: rows.filter((r) => r.kind === k) })), total: rows.reduce((s, r) => s + N(r.n), 0) };
 }

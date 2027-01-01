@@ -87,18 +87,31 @@ function verify({ ref, user, code, ip }) {
   return { ok: true, ref: r, approved_at: at, signed: false, note: 'الموافقة اتأكدت بالكود. توقيع الاتفاق نفسه بيتم في مساره المخصص.' };
 }
 
-function status(ref) {
+// SEC-AGREEMENT-STATUS-SCOPE (١ يناير ٢٠٢٧): الحالة كانت بترجع لكل زائر بمجرد ما يعرف الـref
+// (مين وافق وامتى وعلى أي قناة). القاعدة الجديدة: لازم جلسة، والتفاصيل لصاحب الموافقة أو للستاف بس؛
+// أي حد تاني على اتفاق متوافق عليه ⇒ ٤٠٣. اتفاق لسه مش متوافق عليه ⇒ approved:false من غير أي بيانات.
+const DASH_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'data', 'reviewer', 'fleet_mgr', 'privacy_officer'];
+function status(ref, user) {
   const r = String(ref || '').trim();
   if (!REF_RE.test(r)) return { ref: r, approved: false, invalid_ref: true };
   const a = (() => { try { return D.db.prepare('SELECT ref,user_id,username,approved_at,channel FROM agreement_approvals WHERE ref=? ORDER BY id DESC LIMIT 1').get(r); } catch (e) { return null; } })();
-  return { ref: r, approved: !!a, approval: a || null };
+  if (!a) return { ref: r, approved: false, approval: null };
+  const mine = !!user && Number(user.id) === Number(a.user_id);
+  const staff = !!user && DASH_ROLES.includes(String(user.role || ''));
+  if (mine || staff) return { ref: r, approved: true, approval: a };
+  if (!user) { const e = new Error('سجّل الدخول'); e.status = 401; throw e; }
+  const e = new Error('الاتفاق مش بتاعك'); e.status = 403; throw e;
 }
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf, ip }) {
   if (p[0] !== 'agreements') return false;
   if (method === 'POST' && p[1] === 'code') { const b = await readBody(req); send(res, 200, await issue({ ref: b.ref, user: u, ip })); return true; }
   if (method === 'POST' && p[1] === 'verify') { const b = await readBody(req); send(res, 200, verify({ ref: b.ref, user: u, code: b.code, ip })); return true; }
-  if (method === 'GET' && p[1] === 'status') { send(res, 200, status(p[2] || (req && req.__q && req.__q.ref) || '')); return true; }
+  if (method === 'GET' && p[1] === 'status') {
+    if (!u) throw Object.assign(new Error('سجّل الدخول'), { status: 401 });   // SEC-AGREEMENT-STATUS-SCOPE: مفيش حالة اتفاق لمجهول
+    send(res, 200, status(p[2] || (req && req.__q && req.__q.ref) || '', u));
+    return true;
+  }
   throw nf();
 }
 

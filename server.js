@@ -5644,7 +5644,10 @@ function serveStatic(req, res, url) {
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
-  { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
+  // PRIVACY-TRAILING-SLASH-DEAD-KEY (١ يناير ٢٠٢٧): المفتاح كان '/privacy/' والـlookup بيشيل السلاشات
+  // (pth.replace(/\/+$/,'')) فالمفتاح ده مستحيل يتطابق — كود ميت. المفتاح بقى '/privacy' وده اللي
+  // /privacy/ بيتطبّع له في trailingslash.normalize قبل الوصول هنا.
+  { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
       // LEGAL-SINGLE-SOURCE (٣١ ديسمبر ٢٠٢٦): القوالب القانونية بتتخدم من مكان واحد بس (templates/legal).
     //   الرجوع لـpublic/ اتشال: كان بيخلي أي نسخة قديمة بنفس الاسم في public/ تبقى لايف بصمت
@@ -6293,8 +6296,12 @@ async function handle(req, res) {
       }
       // SEO-DIR-INDEX (2026-12-30): صفحات ثابتة جوه مجلدات (public/<path>/index.html) — /ar/ · /ar/about/ · /trucks/ …
       // بيدوّر على index.html للمسار اللي بينتهي بـ/ بس، وبيمنع أي خروج برّه public (.. أو رموز غريبة).
+      // LEGAL-NOT-FROM-PUBLIC-DIRINDEX (١ يناير ٢٠٢٧): المسارات القانونية مستثناة — الفرع ده كان بيخدم
+      // public/privacy/index.html القديمة خام على /privacy/ و/privacy/en/ (Cache-Control 300) ويتخطى
+      // templates/legal خالص. القوالب القانونية مصدرها الوحيد templates/legal (LEGAL-SINGLE-SOURCE).
       const _seoP = url.pathname;
-      if ((req.method === 'GET' || req.method === 'HEAD') && _seoP.length > 1 && /\/$/.test(_seoP) && !/\.\.|\/\/|[^A-Za-z0-9_\-\/]/.test(_seoP)) {
+      const _legalP = /^\/(privacy|terms|account-deletion|en\/privacy|en\/account-deletion)(\/|$)/.test(_seoP);
+      if ((req.method === 'GET' || req.method === 'HEAD') && !_legalP && _seoP.length > 1 && /\/$/.test(_seoP) && !/\.\.|\/\/|[^A-Za-z0-9_\-\/]/.test(_seoP)) {
         const _di = path.join(PUB, _seoP, 'index.html');
         if (_di.indexOf(PUB + path.sep) === 0 && fs.existsSync(_di)) {
           let _body = null; try { _body = fs.readFileSync(_di, 'utf8'); } catch (e) { _body = null; }

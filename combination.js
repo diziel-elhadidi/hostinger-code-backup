@@ -20,6 +20,11 @@ function ensure() {
   ]) { try { D.db.exec(s); } catch (e) {} }
   ready = true;
 }
+// SEC-COMBINATION-ANON (١ يناير ٢٠٢٧): قايمة أدوار شاشات الداشبورد — نفس قايمة _DASH_ROLES في server.js:3168.
+// الغرض: التشكيلة تتقرا بالستاف أو بصاحب الرحلة (السواق) أو مالك/مدير القاطرة — مش أي حد داخل.
+const DASH_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'data', 'reviewer', 'fleet_mgr', 'privacy_officer'];
+const isDashStaff = (u) => !!u && DASH_ROLES.includes(String(u.role || ''));
+
 const now = () => (typeof D.now === 'function' ? D.now() : new Date().toISOString());
 const bad = (m, s) => Object.assign(new Error(m), { status: s || 400 });
 
@@ -89,10 +94,15 @@ async function route({ req, res, p, method, send, readBody, u, ip }) {
     if (!trip) throw Object.assign(new Error('حدد الرحلة'), { status: 400 });
     const t = tripOf(trip); if (!t) throw nf('الرحلة غير موجودة');
     // السائق يرى تشكيلة رحلته فقط — لا أي رحلة
+    // SEC-COMBINATION-ANON (١ يناير ٢٠٢٧): الشرط القديم كان `dc && ...` فالمجهول (dc = null) بيعدّي
+    // وبياخد التشكيلة كاملة بكود الرحلة بس. القاعدة الجديدة مقفولة افتراضيًا: ستاف أو سواق الرحلة
+    // نفسها أو مالك/مدير القاطرة — وأي حد تاني ٤٠٣ (والمجهول ٤٠١).
+    if (!u) throw Object.assign(new Error('سجّل الدخول'), { status: 401 });
     const dc = driverCodeOf(u);
     const LK = require('./linking');
     const isMgr = LK.isRealOwner(t.truck || '', u) || LK.canManage(t.truck || '', u, 'trips');
-    if (dc && String(t.driver || '') !== dc && !isMgr) throw Object.assign(new Error('ليست رحلتك'), { status: 403 });
+    const isDriverOfTrip = !!dc && String(t.driver || '') === dc;
+    if (!isDashStaff(u) && !isMgr && !isDriverOfTrip) throw Object.assign(new Error('ليست رحلتك'), { status: 403 });
     return send(res, 200, { trip, current: current(trip), history: history(trip), can_attach: canAttach(t.truck || '', u).ok }), true;
   }
   if (method === 'POST' && p[2] === 'attach') {
