@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94908,
+   "ui": 94966,
    "enum": 1
   },
   "counts": {
-   "total": 20506,
+   "total": 20564,
    "error": 2099,
-   "ui": 17728,
+   "ui": 17786,
    "enum": 181
   }
  },
@@ -102425,6 +102425,296 @@
   "ui.94906": {
    "ar": "إصدار الإقرار: {d}",
    "en": "Acknowledgement issued: {d}",
+   "src": "ui"
+  },
+  "ui.94908": {
+   "ar": "أبعاد البضاعة (طول × عرض × ارتفاع)",
+   "en": "Cargo dimensions (length × width × height)",
+   "src": "ui"
+  },
+  "ui.94909": {
+   "ar": "أماكني للعملاء وأصحاب العربيات فقط",
+   "en": "My places is for clients and truck owners only",
+   "src": "ui"
+  },
+  "ui.94910": {
+   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات فقط",
+   "en": "Saved cargo types are for clients and truck owners only",
+   "src": "ui"
+  },
+  "ui.94911": {
+   "ar": "إدارة الرحلة محتاجة تفويض «إدارة رحلة» من صاحب الحساب.",
+   "en": "Managing a trip needs the “manage trip” permission from the account owner.",
+   "src": "ui"
+  },
+  "ui.94912": {
+   "ar": "إدارة فريق المشروع لصاحب الحساب أو مدير الفريق اللي عيّنه",
+   "en": "Project team management is for the account owner or the team manager they appointed",
+   "src": "ui"
+  },
+  "ui.94913": {
+   "ar": "إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه",
+   "en": "Company staff management is for the account owner or the team manager they appointed",
+   "src": "ui"
+  },
+  "ui.94914": {
+   "ar": "إرسال أوراق التفريغ",
+   "en": "Send unload papers",
+   "src": "ui"
+  },
+  "ui.94915": {
+   "ar": "إقرار العهدة من حساب العميل بس",
+   "en": "Custody acknowledgement is from the client account only",
+   "src": "ui"
+  },
+  "ui.94916": {
+   "ar": "إكرامية (محصّلة من العميل)",
+   "en": "Tip (collected from the client)",
+   "src": "ui"
+  },
+  "ui.94917": {
+   "ar": "إن أوقفت نوعًا فلن يصلك أي إشعار منه، لا في التطبيق ولا على الموبايل.",
+   "en": "If you turn a type off, you will not receive any notification of it, in the app or on the phone.",
+   "src": "ui"
+  },
+  "ui.94918": {
+   "ar": "إنشاء النقلة من حساب المالك فقط في المسار ده",
+   "en": "Creating the trip is from the owner account only on this path",
+   "src": "ui"
+  },
+  "ui.94919": {
+   "ar": "إنشاء مناقصة من حساب العميل بس.",
+   "en": "Creating a tender is from the client account only.",
+   "src": "ui"
+  },
+  "ui.94920": {
+   "ar": "إيصال تحويل رفعه العميل من بوابته",
+   "en": "A transfer receipt uploaded by the client from their portal",
+   "src": "ui"
+  },
+  "ui.94921": {
+   "ar": "إيصالات التحويل من حساب العميل فقط",
+   "en": "Transfer receipts are from the client account only",
+   "src": "ui"
+  },
+  "ui.94922": {
+   "ar": "إيقاف من التطبيق",
+   "en": "Turned off from the app",
+   "src": "ui"
+  },
+  "ui.94923": {
+   "ar": "ابعت الدعوة تاني للسائق لو مكّنش رد",
+   "en": "Send the invitation again if the driver could not reply",
+   "src": "ui"
+  },
+  "ui.94924": {
+   "ar": "استخدم POST لإرسال طلب الربط.",
+   "en": "Use POST to send the linking request.",
+   "src": "ui"
+  },
+  "ui.94925": {
+   "ar": "اكتب إجمالي الأطنان المتفق عليها",
+   "en": "Enter the agreed total tonnage",
+   "src": "ui"
+  },
+  "ui.94926": {
+   "ar": "اكتب عدد النقلات المتفق عليها",
+   "en": "Enter the agreed number of trips",
+   "src": "ui"
+  },
+  "ui.94927": {
+   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
+   "en": "Enter your company code, the mobile number you use with Diziel, or a short note, so we can find your account.",
+   "src": "ui"
+  },
+  "ui.94928": {
+   "ar": "الإسناد من حساب المورد أو المالك فقط",
+   "en": "Assignment is from the supplier or owner account only",
+   "src": "ui"
+  },
+  "ui.94929": {
+   "ar": "الإيصال مش مربوط بنقلة — صف التحويل محتاج نقلة عشان الحسابات تأكّده",
+   "en": "The receipt is not linked to a trip — a transfer row needs a trip for accounting to confirm it",
+   "src": "ui"
+  },
+  "ui.94930": {
+   "ar": "الاستيراد من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Import is from the client, agent or owner account only",
+   "src": "ui"
+  },
+  "ui.94931": {
+   "ar": "البوابة (مالك سايق)",
+   "en": "Portal (owner who drives)",
+   "src": "ui"
+  },
+  "ui.94932": {
+   "ar": "البوليصة غير جاهزة",
+   "en": "The bill of lading is not ready",
+   "src": "ui"
+  },
+  "ui.94933": {
+   "ar": "البوليصة غير جاهزة للطباعة الآن — تواصل مع ديزل.",
+   "en": "The bill of lading is not ready to print now — contact Diziel.",
+   "src": "ui"
+  },
+  "ui.94934": {
+   "ar": "التجديد مش تلقائي: النظام بيقول اللي داخل على الانتهاء قبلها، والتجديد بيتطلب من ديزل ويتسجل من التشغيل.",
+   "en": "Renewal is not automatic: the system flags what is about to expire, and renewal is requested from Diziel and recorded by operations.",
+   "src": "ui"
+  },
+  "ui.94935": {
+   "ar": "التواصل مع السائق من حساب العميل فقط",
+   "en": "Contacting the driver is from the client account only",
+   "src": "ui"
+  },
+  "ui.94936": {
+   "ar": "الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.",
+   "en": "The credit limit is set without a payment term — contact the company first.",
+   "src": "ui"
+  },
+  "ui.94937": {
+   "ar": "الحذف متوقف مؤقتًا.",
+   "en": "Deletion is temporarily stopped.",
+   "src": "ui"
+  },
+  "ui.94938": {
+   "ar": "الحساب مش مربوط بطرف",
+   "en": "The account is not linked to a party",
+   "src": "ui"
+  },
+  "ui.94939": {
+   "ar": "الدفع أونلاين للعملاء فقط",
+   "en": "Online payment is for clients only",
+   "src": "ui"
+  },
+  "ui.94940": {
+   "ar": "الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.",
+   "en": "Radar opens inside a new request only — start a request first and set the route.",
+   "src": "ui"
+  },
+  "ui.94941": {
+   "ar": "الرادار لحساب العميل فقط",
+   "en": "Radar is for the client account only",
+   "src": "ui"
+  },
+  "ui.94942": {
+   "ar": "الرحلة مش على حسابك",
+   "en": "The trip is not on your account",
+   "src": "ui"
+  },
+  "ui.94943": {
+   "ar": "السائق مربوط بشاحنة أخرى الآن. يجب فكه أولًا.",
+   "en": "The driver is linked to another truck now. Unlink that first.",
+   "src": "ui"
+  },
+  "ui.94944": {
+   "ar": "السواق رفض الرحلة",
+   "en": "The driver rejected the trip",
+   "src": "ui"
+  },
+  "ui.94945": {
+   "ar": "السواق قبل الرحلة",
+   "en": "The driver accepted the trip",
+   "src": "ui"
+  },
+  "ui.94946": {
+   "ar": "العربية أُخذت بسائق آخر",
+   "en": "The truck was taken by another driver",
+   "src": "ui"
+  },
+  "ui.94947": {
+   "ar": "العربية دي مش على حسابك — مصروفها لصاحبها.",
+   "en": "This truck is not on your account — its expenses belong to its owner.",
+   "src": "ui"
+  },
+  "ui.94948": {
+   "ar": "العربية دي مش على حسابك — مصروفها وسقفها لصاحبها.",
+   "en": "This truck is not on your account — its expenses and limit belong to its owner.",
+   "src": "ui"
+  },
+  "ui.94949": {
+   "ar": "العقود للعملاء فقط",
+   "en": "Contracts are for clients only",
+   "src": "ui"
+  },
+  "ui.94950": {
+   "ar": "العميل ألغى خلال فترة السماح",
+   "en": "The client cancelled within the grace period",
+   "src": "ui"
+  },
+  "ui.94951": {
+   "ar": "العميل رفض التسوية",
+   "en": "The client rejected the settlement",
+   "src": "ui"
+  },
+  "ui.94952": {
+   "ar": "العميل رفض العطلة",
+   "en": "The client rejected the detention",
+   "src": "ui"
+  },
+  "ui.94953": {
+   "ar": "العميل قدّم اعتراض على بوليصة",
+   "en": "The client raised an objection to a bill of lading",
+   "src": "ui"
+  },
+  "ui.94954": {
+   "ar": "العميل وافق على التسوية",
+   "en": "The client approved the settlement",
+   "src": "ui"
+  },
+  "ui.94955": {
+   "ar": "العميل وافق على العطلة",
+   "en": "The client approved the detention",
+   "src": "ui"
+  },
+  "ui.94956": {
+   "ar": "العميل وافق على بوليصة",
+   "en": "The client approved a bill of lading",
+   "src": "ui"
+  },
+  "ui.94957": {
+   "ar": "الكود غلط أو منتهي.",
+   "en": "The code is wrong or expired.",
+   "src": "ui"
+  },
+  "ui.94958": {
+   "ar": "المالك رفض الرحلة",
+   "en": "The owner rejected the trip",
+   "src": "ui"
+  },
+  "ui.94959": {
+   "ar": "المالك وافق على الرحلة",
+   "en": "The owner approved the trip",
+   "src": "ui"
+  },
+  "ui.94960": {
+   "ar": "المشروع ده مش ضمن مشاريعك",
+   "en": "This project is not among your projects",
+   "src": "ui"
+  },
+  "ui.94961": {
+   "ar": "المشروع مش موجود على حسابك",
+   "en": "The project is not on your account",
+   "src": "ui"
+  },
+  "ui.94962": {
+   "ar": "المطالبة غير موجودة",
+   "en": "The claim does not exist",
+   "src": "ui"
+  },
+  "ui.94963": {
+   "ar": "المناقصات من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Tenders are from the client, agent or owner account only",
+   "src": "ui"
+  },
+  "ui.94964": {
+   "ar": "المناقصة غير موجودة",
+   "en": "The tender does not exist",
+   "src": "ui"
+  },
+  "ui.94965": {
+   "ar": "الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.",
+   "en": "The agent requests on their terms: commission on completed trips, and no credit on their request.",
    "src": "ui"
   }
  }
