@@ -1176,6 +1176,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // لحظة القفل المالي — ٥٪ من صافي ديزل. الحركة واحدة لكل (نقلة + مستفيد)، فإعادة النداء أو إعادة فتح
     // النقلة وقفلها تاني مش بتضاعف. أي فشل بيتسجل ومابيوقفش القفل (القفل مالوش علاقة بالعائد).
     if (String(full.status || '') === 'مقفلة مالياً' && (!existing || String(existing.status || '') !== 'مقفلة مالياً')) {
+      // CLOSEDOCS-WIRED (١ يناير ٢٠٢٧، أمر main): closedocs.assertClose كان مبني ومصدّر وليه **صفر نداءات**،
+      //   فنقلة بناقص مستند إجباري كانت بتتقفل من غير ما حد يسأل. البوابة warn افتراضيًا (قرار محمد ٢٥ ديسمبر،
+      //   warngate.js:19) فالتوصيل بيسجّل الحالة؛ وبتمنع فعلاً لما closedocs_gate_mode = block.
+      if (existing) { const _cd = require('./closedocs').assertClose(String(existing.code || '')); if (_cd && _cd.would_block) require('./procsafe').note('closedocs_would_block', new Error(String(_cd.why || 'مستندات ناقصة')), { where: 'server.js:close-operation', op: String(existing.code || '') }); }
       const _prvPR = after;
       after = (code) => { if (_prvPR) _prvPR(code); try { require('./partnerreturn').post(code, { by: u && u.username }); } catch (e2) { try { require('./procsafe').note('swallowed_write', e2, { where: 'server.js:partnerreturn' }); } catch (e3) { require('./procsafe').note('swallowed_read', e3, { where: 'server.js:1119' }); } } };
     }
