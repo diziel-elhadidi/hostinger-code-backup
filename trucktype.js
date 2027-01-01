@@ -6,8 +6,24 @@
 // والمعامل مش موجود، ورفضها بيمنع تعديل ١٦٠ عرض بلا مقابل. وأي نص تاني = رفض برسالة تسمّي القيم.
 const TC = require('./typecode');
 
-function allowedCodes() { return Object.keys(TC.LABELS); }
-function allowedLabels() { return allowedCodes().map((c) => TC.LABELS[c]); }
+// TRUCK-TYPE-ONE-LIST (قرار محمد ١ يناير ٢٠٢٧ — رسالة 334071084 عبر main):
+//   القايمة المعلنة للعميل = القايمة المسعّرة في الإعدادات (pricing.factors → معامل truck) — مصدر واحد.
+//   «تريلا» عيلة مش نوع، و«فرداني»/«ديل» مرفوضين — فمابيظهروش في أي قايمة اختيار.
+//   ملاحظة: check() لسه بيقبل أي كود معروف عشان العروض القديمة تفضل قابلة للتعديل (مفيش كسر بيانات).
+function pricedLabels() {
+  try {
+    const cfg = require('./pricing').get();
+    const f = (cfg.factors || []).find((x) => x.id === 'truck');
+    return ((f && f.options) || []).map((o) => String((o && o.label) || '').trim()).filter(Boolean);
+  } catch (e) { return []; }
+}
+function allowedCodes() {
+  const labels = pricedLabels();
+  if (!labels.length) return Object.keys(TC.LABELS);
+  const codes = labels.map((l) => TC.codeOf(l)).filter(Boolean);
+  return codes.length ? [...new Set(codes)] : Object.keys(TC.LABELS);
+}
+function allowedLabels() { const labels = pricedLabels(); return labels.length ? labels.slice() : allowedCodes().map((c) => TC.LABELS[c]); }
 
 // بيرجّع { ok, why, code, canonical, message } — فاضي مسموح (مش محدد)
 function check(value) {
