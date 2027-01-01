@@ -352,24 +352,28 @@ function acctArea(u) {
   if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const k = pa ? PT.kindOf(pa) : 'client';
     // 2026-12-15 (عطل حقيقي): حساب طرف نوعه «مورد» وله سجل وكيل كان يُحسب supplier فقط، فكان يأخذ 403 على /api/agent/*
     let isAg = false; try { isAg = !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { isAg = false; }
-    if (isAg) return { home: 'agent', ok: ['agent', 'supplier'] };
+    if (isAg) return { home: 'agent', ok: ['agent', 'supplier', 'partner'] };
     // ١ يناير ٢٠٢٧ (OWNER-HAS-NO-APP-AREA): المالك منطقة مستقلة — بيدخل تطبيق الشريك، مش بوابة المورد.
     // ok فيها supplier كمان: تطبيق الشريك بيبعت المنطقة دي للمالكين الحاليين — مانكسرش اللي شغال.
-    if (k === 'owner') return { home: 'owner', ok: ['owner', 'supplier'] };
+    if (k === 'owner') return { home: 'owner', ok: ['owner', 'supplier', 'partner'] };
     return { home: k !== 'client' ? 'supplier' : 'client', ok: [k !== 'client' ? 'supplier' : 'client'] }; }
-  if (u.role === DR.ROLE) return { home: 'partner', ok: ['partner', 'driver'] };
-  if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return k === 'driver' ? { home: 'partner', ok: ['partner', 'driver'] } : { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
+  if (u.role === DR.ROLE) return { home: 'partner', ok: ['partner', 'driver', 'supplier'] };
+  if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return k === 'driver' ? { home: 'partner', ok: ['partner', 'driver', 'supplier'] } : { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
   if (u.role === AG.ROLE) return { home: 'agent', ok: ['agent', 'staff'] };
   // APP-AREA-MISMATCH-04 (١ يناير ٢٠٢٧): حساب دوره مش من أدوار التطبيقات الخارجية، لكن نوعه المعلن على الحساب
   //   (perms.kind) سائق/وكيل/مورد/عميل — كان بيتحسب «موظف» فياخد ٤٠٣ على تطبيقه الصح («app»:"staff").
   //   النوع المعلن بيحكم قبل السقوط لـstaff. حساب الموظف الحقيقي perms.kind فاضي ⇒ زي ما هو.
   const _k = OB.kindOfUser(u);
-  if (['driver', 'agent', 'supplier', 'client'].includes(_k)) return _k === 'driver' ? { home: 'partner', ok: ['partner', 'driver'] } : { home: _k, ok: _k === 'agent' ? ['agent', 'supplier'] : [_k] };
+  if (['driver', 'agent', 'supplier', 'client'].includes(_k)) return _k === 'driver' ? { home: 'partner', ok: ['partner', 'driver', 'supplier'] } : { home: _k, ok: _k === 'agent' ? ['agent', 'supplier'] : [_k] };
   return { home: 'staff', ok: ['staff', 'agent'] };
 }
 function wrongApp(req, u) {
   const area = String(req.headers['x-app-area'] || '').toLowerCase(); if (!KNOWN_AREAS.includes(area)) return null;
-  const a = acctArea(u); return a.ok.includes(area) ? null : { error: 'هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.', wrong_app: true, app: a.home };
+  // AREA-DEFAULT-SUPPLIER-14 (١ يناير ٢٠٢٧، أمر محمد): تطبيق الشريك بيبعت supplier افتراضيًا — supplier و partner نفس التطبيق (٤ أدوار جوّاه)
+  const ok = new Set(acctArea(u).ok);
+  if (area === 'supplier') ok.add('partner');
+  if (area === 'partner') ok.add('supplier');
+  const a = acctArea(u); return ok.has(area) ? null : { error: 'هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.', wrong_app: true, app: a.home };
 }
 function metaFor(u) {
   const mapCfg = (S0) => ({ tile_url: S0.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: S0.tile_attribution || '© OpenStreetMap', tile_max_zoom: +S0.tile_max_zoom || 19 });   // p54h46
