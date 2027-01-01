@@ -26,7 +26,12 @@ ok(run.status === 0, 'المولّد اشتغل', (run.stderr || '').slice(0, 20
 let gen = '';
 try { gen = fs.readFileSync(path.join(tmp, 'how-we-work.html'), 'utf8'); } catch (e) {}
 ok(gen.length > 0, 'المولّد بيطلع how-we-work.html');
-ok(gen === html, 'الملف المرفوع مطابق للمولّد (مفيش تعديل بالإيد)');
+// 2027-01-01 (أمر main): مقارنة المولّد بالملف المرفوع بتتجاهل **سطر سنة الفوتر** بس.
+// السبب: المولّد بياخد السنة من التاريخ الحالي، فأول يناير كل صفحة مولّدة بتختلف سطر واحد
+// (© 2026 ⇒ © 2027) والتيست بيقع لوحده من غير ما يكون فيه عيب. القرار: التيست يحمي المحتوى،
+// وسنة الفوتر تتجدّد في نشرة (قرار محمد) — مش تعديل بالإيد. أي فرق تاني في الصفحة لسه بيفشّل.
+const stripYear = (x) => String(x || '').replace(/©\s*\d{4}/g, '© YYYY');
+ok(stripYear(gen) === stripYear(html), 'الملف المرفوع مطابق للمولّد (مفيش تعديل بالإيد) — سنة الفوتر مستثناة', (() => { const a = stripYear(gen), b = stripYear(html); if (a === b) return ''; let i = 0; while (i < a.length && a[i] === b[i]) i++; return 'أول فرق عند حرف ' + i + ': ' + JSON.stringify(b.slice(i, i + 60)) + ' ≠ ' + JSON.stringify(a.slice(i, i + 60)); })());
 
 ok(/<h1>[^<]*كيف نعمل معك/.test(html), 'عنوان الصفحة «كيف نعمل معك»');
 ok((html.match(/class="sp-card"/g) || []).length >= 4, 'أربع خطوات');
