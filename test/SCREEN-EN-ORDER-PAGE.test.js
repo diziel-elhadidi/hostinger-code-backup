@@ -35,7 +35,8 @@ const EN = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public', 'i18n-en.js'), 'utf8'), { window: window });
 Object.assign(EN, window.I18N_EN || {});
 const LANG = { v: 'ar' };
-const tr = (s) => { const k = String(s == null ? '' : s); if (LANG.v === 'en' && EN[k] != null) return String(EN[k]); return k; };
+// HARNESS-TR-NORMALIZE: التطبيق بيطبّع المسافات قبل البحث — الهارنس كان بيدور بالخام
+const tr = (s) => { const raw = String(s == null ? '' : s); const k = raw.replace(/\s+/g, ' ').trim(); if (LANG.v === 'en' && EN[k] != null) return String(EN[k]); return raw; };
 // ترجمة القالب الأول زي trf الحقيقية في app.js (كانت بتستبدل بس، فالقالب بيفضل عربي)
 const trf = (s, o) => tr(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? String(o[k]) : m));
 function h(tag, attrs, ...kids) {

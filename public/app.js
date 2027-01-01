@@ -12493,7 +12493,7 @@ async function portalCreditAckPage() {
   const info = h('div', { class: 'panel' },
     h('div', {}, trf('الجدارة الائتمانية الحالية: {n} جنيه', { n: Number(m.limit_egp || 0) })),
     h('div', {}, trf('مدة السداد: {n} يوم', { n: Number(m.days || 0) })),
-    h('div', {}, 'إصدار الإقرار: ' + '2026-12-19'));
+    h('div', {}, trf('إصدار الإقرار: {d}', { d: '2026-12-19' })));
   const text = h('div', { class: 'panel', style: 'white-space:pre-wrap;line-height:1.9' },
     'أقر بأنني اطلعت على الجدارة الائتمانية الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.');
   const btn = h('button', { class: 'dz-btn', onclick: async () => {
