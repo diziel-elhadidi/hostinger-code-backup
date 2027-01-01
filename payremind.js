@@ -78,7 +78,7 @@ const TEMPLATES = {
     en: 'Dear {client}, a balance of EGP {amount} for {doc} was due on {due} and is now {days} days overdue. Kindly review and settle at your earliest convenience. Thank you for working with Diziel.'
   },
   7: {
-    ar: 'الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو فيه استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.',
+    ar: 'الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو يوجد استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.',
     en: 'Dear {client}, second reminder: EGP {amount} for {doc} has been due since {due} ({days} days). If there is a query or a document issue, please contact us to agree a payment date. Diziel.'
   },
   15: {

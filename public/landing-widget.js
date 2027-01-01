@@ -263,7 +263,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     paintHost();
     msgs.textContent = '';
     if (!S.thread.length) {
-      var g = { who: 'bot', text: 'أهلاً بيك في ديزل.\nأنا المساعد الآلي لديزل، برد فورًا وبوصل سؤالك لفريق المبيعات. اسأل براحتك.\nولو محتاج حد من الفريق، سيب رقمك وأقرب وقت يناسبك.' };
+      var g = { who: 'bot', text: 'أهلاً بيك في ديزل.\nأنا المساعد الآلي لديزل، برد فورًا وبوصل سؤالك لفريق المبيعات. اسأل براحتك.\nولو يحتاج حد من الفريق، سيب رقمك وأقرب وقت يناسبك.' };
       msgs.appendChild(bubble(g));
     }
     for (var i = 0; i < S.thread.length; i++) msgs.appendChild(bubble(S.thread[i]));

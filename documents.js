@@ -522,7 +522,7 @@ const isSlowRead = (d) => d.kind === 'pdf' && !String(docText(d) || '').trim();
 
 // ---------- الرفع ----------
 function errTooBig(ext) {
-  return { tooBig: true, error: `حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب تاني.` };
+  return { tooBig: true, error: `حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب مرة أخرى.` };
 }
 function receiveToFile(req, limit) {
   return new Promise((resolve, reject) => {

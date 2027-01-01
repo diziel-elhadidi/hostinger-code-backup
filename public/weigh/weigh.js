@@ -133,7 +133,7 @@
       if (t.can.save) box.append(sideForm('load', 'وزن التحميل', t), sideForm('unload', 'وزن التفريغ', t));
       const btn = h('button', { class: 'btn', id: 'btn-request' }, 'اطلب تأكيد العميل');
       btn.disabled = !(t.load_photo && t.unload_photo && t.load_weight != null && t.unload_weight != null) || !t.can.request;
-      box.append(btn, h('div', { class: 'hint' }, 'لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.'));
+      box.append(btn, h('div', { class: 'hint' }, 'لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكثر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.'));
     } else if (t.role === 'client') {
       box.append(h('div', { class: 'sect' }, 'تأكيد الكميتين'));
       const note = h('textarea', { id: 'cli-note', rows: 2, placeholder: 'ملاحظة (اختياري — إجبارية لو بتعترض)' });

@@ -34,7 +34,7 @@ function validateNew(row, u) {
   const day = String((row && row.date) || D.now().slice(0, 10));
   const spent = (() => { try { return +D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND category=? AND date=? AND COALESCE(requested_by,'')=? AND COALESCE(status,'')<>'ملغى'").get(c.petty, day, who).s || 0; } catch (e) { return 0; } })();
   const total = Math.round((spent + (+row.amount || 0)) * 100) / 100;
-  if (total > c.cap) throw err(`سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف محتاج موافقة مسبقة من مدير الحسابات، وأي حال لازم المحاسب يعتمده.`);
+  if (total > c.cap) throw err(`سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن المحاسب يعتمده.`);
   return true;
 }
 
