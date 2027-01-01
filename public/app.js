@@ -2896,7 +2896,7 @@ async function pageOwnerAccounts(main) {
           try { await api('owner-accounts', { method: 'POST', body }); toast(String((S.me && S.me.role) || '') === 'portal' ? 'اتسجل الحساب — مستني اعتماد الإدارة عشان يتفعّل' : 'اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
         } }, 'أضف (موافقة أولى)')),
-      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.'),
+      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص آخر يوافق — والاتنين بيتسجلوا في سجل النشاط.'),
       h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'الموافقة التانية: المالك نفسه بسبب مكتوب بيتسجل، أو حد مصرّح له بالاسم على صلاحية owneracct:approve2. اللي سجّل الحساب ومش مالك ماينفعش يوافق.')));
   }
   await load();
@@ -4436,7 +4436,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const loadErrNode = pageData.err ? h('div', { class: 'err', style: 'padding:14px 8px;line-height:1.9' },
       h('div', {}, 'تعذر تحميل البيانات — ' + (pageData.err.message || '')),
       h('button', { class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => reload() }, 'إعادة المحاولة')) : null;
-    const emptyNote = h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.');
+    const emptyNote = h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا توجد أي سجل بها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.');
     // h58: على الموبايل الجدول بيتحول كروت — 4 بيانات في الكارت والباقي لما يتفتح
     const mobile = (() => { try { return window.matchMedia('(max-width:720px)').matches; } catch { return false; } })();
     if (mobile) {
@@ -6601,7 +6601,7 @@ function bkWizard(d, ap, redraw) {
   const draw = async () => {
     root.textContent = ''; root.append(h('b', {}, 'حفظ نسخة احتياطية: خطوة بخطوة'), head(), pathLine());
     if (st.step === 1) {
-      root.append(h('p', {}, 'النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل فيه واختر المكان الذي تُحفظ فيه.'));
+      root.append(h('p', {}, 'النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل يوجد واختر المكان الذي تُحفظ يوجد.'));
       if (st.mode === 'folder') {
         root.append(h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: pick }, st.dir ? 'تغيير فولدر المشروع' : 'اختيار فولدر المشروع'), h('button', { class: 'btn ghost sm', onclick: () => { st.mode = 'download'; st.dir = null; draw(); } }, 'استخدام التنزيل العادي بدلًا من ذلك')));
         if (st.dir) {
@@ -6709,7 +6709,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
   const prow = d.rows.filter(r => r.plan_id === cur.id), rows = d.rows;   // القايمة التفاعلية بتعرض كل بنود النظام، والفلاتر بتفصل
   const decLabel = (x) => `#${x.id} · ${x.decided_on} · ${x.msg_no || ''} · ${x.title}`.slice(0, 160);
   const decSelect = (cur0) => { const q = h('input', { type: 'search', placeholder: 'بحث في القرارات (رقم الرسالة أو النص)' }), sel = h('select', { size: 6, style: 'width:100%' }); const fill = () => { const t = q.value.trim(); sel.textContent = ''; decs.filter(x => !t || decLabel(x).includes(t)).slice(0, 80).forEach(x => sel.append(h('option', { value: x.id, selected: String(cur0) === String(x.id) ? '' : null }, decLabel(x)))); }; q.oninput = fill; fill(); return { q, sel, el: h('div', {}, q, sel) }; };
-  const askDec = (why) => new Promise((res) => { if (!decs.length) { toast('سجل القرارات فاضي: سجّل القرار الأول من #/sysdec'); return res(null); } const ds = decSelect(ui.plLastDec); let done = false; const ok = h('button', { class: 'btn', onclick: () => { if (!ds.sel.value) return toast('اختار القرار المرجعي'); done = true; ui.plLastDec = ds.sel.value; closeModal(); res(ds.sel.value); } }, 'تأكيد القرار المرجعي'); modal(trf('القرار المرجعي (إجباري): {v}', { v: why }), h('div', { class: 'form' }, h('p', { class: 'muted' }, 'أي تعديل في الخطة لازم يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.'), ds.el), [ok], 760); });
+  const askDec = (why) => new Promise((res) => { if (!decs.length) { toast('سجل القرارات فاضي: سجّل القرار الأول من #/sysdec'); return res(null); } const ds = decSelect(ui.plLastDec); let done = false; const ok = h('button', { class: 'btn', onclick: () => { if (!ds.sel.value) return toast('اختار القرار المرجعي'); done = true; ui.plLastDec = ds.sel.value; closeModal(); res(ds.sel.value); } }, 'تأكيد القرار المرجعي'); modal(trf('القرار المرجعي (إجباري): {v}', { v: why }), h('div', { class: 'form' }, h('p', { class: 'muted' }, 'أي تعديل في الخطة يجب أن يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.'), ds.el), [ok], 760); });
   const apiD = async (path, opts, why) => { opts = opts || {}; const o = Object.assign({}, opts); const given = o.body && o.body.decision_id; const id = given || await askDec(why || 'سبب التعديل'); if (!id) throw new Error('أُلغي: لا يوجد قرار مرجعي'); if ((o.method || 'GET') === 'DELETE') path += (path.includes('?') ? '&' : '?') + 'decision_id=' + encodeURIComponent(id); else o.body = Object.assign({}, o.body, { decision_id: id }); return api(path, o); };
   const planBadge = () => cur.frozen ? h('div', { class: 'err', style: 'margin:6px 0' }, `❄ الخطة مجمّدة ${cur.frozen_ver} · ${String(cur.frozen_at || '').slice(0, 10)} · ${cur.frozen_by || ''} · ${cur.freeze_mode === 'full' ? 'تجميد كامل' : 'تجميد النطاق: العناوين والمراحل والاعتماديات والإضافة والحذف والنقل مقفولة، والحالة والنسبة والإثباتات متاحة'}`) : null;
   const freezeUI = () => { const f = decSelect(ui.plLastDec), rs = h('input', { placeholder: 'سبب التجميد/فك التجميد (إجباري)' }), md = h('select', {}, h('option', { value: 'scope' }, 'تجميد النطاق فقط (الحالة والنسبة والإثباتات متاحة)'), h('option', { value: 'full' }, 'تجميد كامل')); if (cur.frozen) md.value = cur.freeze_mode || 'scope';
@@ -7485,7 +7485,7 @@ function wipeOpsPanel() {
   const out = h('div', { class: 'muted' });
   const go = async () => {
     err.textContent = ''; out.textContent = '';
-    if (!await askConfirm('تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. فيه نسخة احتياطية وتصدير قبل المسح. متأكد؟')) return;
+    if (!await askConfirm('تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. توجد نسخة احتياطية وتصدير قبل المسح. متأكد؟')) return;
     try { const r = await api('wipe-ops', { method: 'POST', body: { confirm: inp.value.trim() } }); out.textContent = 'تم: ' + JSON.stringify(r.result || r); }
     catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
@@ -7670,7 +7670,7 @@ function backupPanel() {
     h('p', { class: 'muted', style: 'margin:8px 0 4px' }, 'ينشئ النظام نسخة يومية على السيرفر نفسه. وهذه النسخة إضافية خارجه: سكريبت على حساب جوجل الخاص بالشركة يسحب قاعدة البيانات والمرفقات كل يوم ويحفظها في مجلد على درايف.'),
     h('ol', { class: 'bk-steps', style: 'margin:6px 18px;line-height:1.9' }, h('li', {}, 'اضغط "نسخ سكريبت درايف".'), h('li', {}, 'افتح ', h('a', { href: 'https://script.google.com/home/projects/create', target: '_blank', rel: 'noopener' }, 'script.google.com'), ' بحساب جوجل بتاع الشركة واعمل مشروع جديد، وامسح اللي فيه والصق السكريبت.'), h('li', {}, 'اختار الدالة setup من فوق واضغط Run، ووافق على الصلاحيات (مرة واحدة).'), h('li', {}, 'خلاص: كل يوم الساعة 3 الفجر النسخة بتتحفظ في فولدر "نسخ احتياطية - ديزل" على درايف، وبتفضل آخر 30 نسخة.')),
     h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:8px' }, h('button', { class: 'btn', onclick: showScript }, 'نسخ سكريبت درايف'), h('button', { class: 'btn ghost', onclick: rotate }, 'تجديد المفتاح')),
-    h('small', { class: 'muted' }, 'النسخة فيها كل بيانات الشركة: أمّن حساب جوجل بالتحقق بخطوتين. لو المفتاح اتسرّب، جدّده من هنا.'));
+    h('small', { class: 'muted' }, 'النسخة بها كل بيانات الشركة: أمّن حساب جوجل بالتحقق بخطوتين. لو المفتاح اتسرّب، جدّده من هنا.'));
   api('backup-status').then(draw).catch(() => box.replaceChildren(h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'), h('div', { class: 'muted' }, 'تعذر تحميل حالة النسخ.')));
   return box;
 }
@@ -18251,7 +18251,7 @@ function agCompanyDocs(docs) {
 // 2026-12-15 (قرار محمد): إدارة الوكيل للملاك — كل مالك بيتفتح منه عربياته وسواقينه وطلباته.
 function agOwners(ow) {
   const list = (ow && ow.owners) || [];
-  if (!list.length) return h('div', { class: 'panel ag-wide' }, h('h4', {}, 'الملاك تحت وكالتك'), h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد ملاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.'));
+  if (!list.length) return h('div', { class: 'panel ag-wide' }, h('h4', {}, 'الملاك تحت وكالتك'), h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد مُلّاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.'));
   const card = (o) => {
     const det = h('div', { class: 'muted', style: 'display:none;margin-top:6px' },
       h('div', {}, 'العربيات: ', (o.trucks || []).join(' · ') || '—'),
@@ -20380,7 +20380,7 @@ async function pagePricing(main, preset) {
   // العوامل المفتوحة
   const facBox = h('div', {});
   // بند 238 (18 ديسمبر 2026): قسم فاضي بلا كلمة بيخلّي المستخدم يفتكر إن النظام وقع — نفس نص الكيان العام بالحرف.
-  const emptyNote = () => h('div', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.');
+  const emptyNote = () => h('div', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا توجد أي سجل بها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.');
   const drawFac = () => { if (!cfg.factors.length) { facBox.replaceChildren(emptyNote()); return; } facBox.replaceChildren(cfg.factors.map((f, i) => { const one = h('div', { class: 'ed-f' });
       const drawOne = () => one.replaceChildren(h('div', { class: 'ed-fh' }, fld('اسم العامل', inp(f, 'name', { text: true, redraw: drawCalc })), chk(f, 'ask', 'العميل يختار منه في الحاسبة', drawCalc), h('span', { class: 'sp' }), rm(cfg.factors, i, () => { drawFac(); drawCalc(); }, 'حذف العامل')),
         tbl(['الاختيار', 'طريقة الحساب', 'معامل ×', 'إضافة ثابتة (جنيه)', ''], f.options.map((op, j) => h('tr', {}, h('td', {}, inp(op, 'label', { text: true, redraw: drawCalc, label: 'اسم الاختيار' })), h('td', {}, modeCell(op, drawOne)), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'mult', { label: 'المعامل' })), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'add', { label: 'الإضافة' })), h('td', {}, f.options.length > 1 ? rm(f.options, j, () => { drawOne(); drawCalc(); }, 'حذف الاختيار') : null)))),
@@ -23062,7 +23062,7 @@ async function pagePrivacyDesk(main) {
       ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الوقت', 'المستخدم', 'السجل', 'الحقل', 'السبب'].map(x => h('th', {}, x)))),
         h('tbody', {}, last.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(x.at)), h('td', { dir: 'ltr' }, x.username || ''), h('td', { dir: 'ltr' }, String(x.kind || '') + ' / ' + String(x.ref || '')), h('td', {}, (PRV_REVEAL_FIELDS.find(y => y[0] === x.field) || [x.field, x.field])[1]), h('td', {}, x.reason || ''))))))
       : h('p', { class: 'muted' }, 'مفيش عمليات كشف لسه.')),
-    h('p', { class: 'muted' }, 'الصلاحية: مسؤول الخصوصية أو المالك بس — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).'));
+    h('p', { class: 'muted' }, 'الصلاحية: مسؤول الخصوصية أو المالك فقط — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).'));
   await search();
 }
 

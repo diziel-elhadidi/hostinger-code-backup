@@ -455,7 +455,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {
-      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.');
+      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، يجب تأكيد إنك قريت التحذير وفهمت المخاطرة.');
       if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('كلمة المرور غير صحيحة'); if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
       D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id); D.audit(u.username, '2fa_disable', 'users', u.username, required ? { waived_required: true, acknowledged_risk: true } : undefined); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true }), true;
     }
