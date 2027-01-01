@@ -69,7 +69,7 @@ function setExpiry(body, u) {
   const party = clip(body && body.party, 40), doc = clip(body && body.doc, 60), date = clip(body && body.expires_at, 10);
   if (!party || !doc) throw err('party و doc مطلوبين');
   if (!vendorRow(party)) throw nf('مزود غير موجود: ' + party);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err('تاريخ الانتهاء لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err('تاريخ الانتهاء يجب أن يكون YYYY-MM-DD');
   const now = D.now();
   D.db.prepare(`INSERT INTO vendor_docs(party,doc,expires_at,set_by,set_at,updated_at) VALUES(?,?,?,?,?,?)
     ON CONFLICT(party,doc) DO UPDATE SET expires_at=excluded.expires_at, set_by=excluded.set_by, updated_at=excluded.updated_at`)

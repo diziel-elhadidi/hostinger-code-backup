@@ -17414,7 +17414,7 @@ function drvCustAckSheet(t) {
     go.disabled = true;
     try {
       const r = await api('driver/custody-confirm', { method: 'POST', body: { code: t.code, stage: 'بعد التحميل', ack_text_version: info && info.version, ack_text_hash: hash } });
-      if (r && r.custody_ack_recorded === false) { err.textContent = 'الإقرار ماتسجّلش — افتح الشاشة تاني'; return; }
+      if (r && r.custody_ack_recorded === false) { err.textContent = 'لم يُسجَّل الإقرار — افتح الشاشة مرة أخرى'; return; }
       if (fin) fin(true);
       toast('تم تسجيل إقرار استلام العهدة');
       if (typeof after === 'function') after(); else driverApp();

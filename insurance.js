@@ -68,7 +68,7 @@ function create({ op, claim_no, company, amount, cur, deadline, docs_required, n
   const o = String(op || '').trim(); if (o && !D.db.prepare('SELECT 1 FROM operations WHERE code=?').get(o)) throw err(404, 'النقلة غير موجودة');
   const cn = String(claim_no || '').trim(); if (cn.length < 2) throw err(400, 'رقم المطالبة إجباري');
   const co = String(company || '').trim(); if (co.length < 2) throw err(400, 'اسم شركة التأمين إجباري');
-  const amt = Number(amount); if (!(amt > 0)) throw err(400, 'قيمة المطالبة لازم تكون أكبر من صفر');
+  const amt = Number(amount); if (!(amt > 0)) throw err(400, 'قيمة المطالبة يجب أن تكون أكبر من صفر');
   const docs = Array.isArray(docs_required) ? docs_required.map((x) => String(x).trim()).filter(Boolean) : [];
   const code = 'IC-' + Date.now().toString(36).toUpperCase().slice(-6) + '-' + Math.floor(Math.random() * 900 + 100);
   const hist = [{ at: now(), status: 'مفتوحة', by: String((user && user.username) || ''), note: 'فتح المطالبة' }];
@@ -86,7 +86,7 @@ function update({ code, status, docs, note, amount, deadline, user, ip }) {
   const hist = parse(row.history, []); if (to !== row.status) hist.push({ at: now(), status: to, by: String((user && user.username) || ''), note: String(note || '').trim().slice(0, 300) || null });
   const dl = Array.isArray(docs) ? JSON.stringify(docs.map((d) => (typeof d === 'string' ? { name: d } : d))) : row.docs;
   const amt = amount == null || String(amount).trim() === '' ? row.amount : r2(Number(amount));
-  if (amount != null && !(Number(amount) > 0)) throw err(400, 'قيمة المطالبة لازم تكون أكبر من صفر');
+  if (amount != null && !(Number(amount) > 0)) throw err(400, 'قيمة المطالبة يجب أن تكون أكبر من صفر');
   const closed = (to === 'مصروفة' || to === 'مرفوضة') ? (row.closed_at || now()) : null;
   D.db.prepare('UPDATE ins_claims SET status=?, docs=?, note=COALESCE(?,note), amount=?, deadline=COALESCE(?,deadline), closed_at=?, closed_by=?, history=? WHERE code=?')
     .run(to, dl, String(note || '').trim().slice(0, 500) || null, amt, String(deadline || '').trim() || null, closed, closed ? String((user && user.username) || '') : null, JSON.stringify(hist), row.code);

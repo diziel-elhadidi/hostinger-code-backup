@@ -188,7 +188,7 @@ function submit(t, b, u, bad) {
   if (!items(t.code).length) throw bad('مفيش بنود تسعير — التقديم من غير تسعير مرفوض');
   const by = clip(b.by, 120) || who(u);
   const at = clip(b.at, 10) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) throw bad('تاريخ التقديم لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) throw bad('تاريخ التقديم يجب أن يكون YYYY-MM-DD');
   if (t.deadline && at > String(t.deadline).slice(0, 10)) throw bad('تاريخ التقديم بعد آخر ميعاد (' + String(t.deadline).slice(0, 10) + ') — سجّل التقديم المتأخر كملاحظة مش كتقديم');
   const method = clip(b.method, 60) || null;
   D.db.prepare('UPDATE tenders SET status=?, submitted_by=?, submitted_at=?, submission_ref=?, submission_method=?, updated_at=? WHERE code=?')

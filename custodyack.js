@@ -110,7 +110,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
   const sd = String(side || '');
   if (sd !== 'client' && sd !== 'driver') throw err(400, 'حدد الطرف: client أو driver');
-  if (sd === 'client') { if (!clientOwns(user, o)) throw err(403, 'التفويض من حق العميل صاحب النقلة بس'); }
+  if (sd === 'client') { if (!clientOwns(user, o)) throw err(403, 'التفويض من حق العميل صاحب النقلة فقط'); }
   else { const dc = driverCodeOf(user); if (!dc || String(o.driver || '') !== dc) throw err(403, 'التفويض من حق سواق النقلة بس'); }
   const nm = String(name || '').trim();
   if (nm.length < 3) throw err(400, 'اكتب اسم المفوَّض (٣ حروف على الأقل)');

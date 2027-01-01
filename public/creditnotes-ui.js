@@ -90,7 +90,7 @@
     var b = createBody(f), errs = [];
     if (!b.party) errs.push('العميل مطلوب');
     if (!b.date) errs.push('التاريخ مطلوب');
-    if (!(b.amount_before_tax > 0)) errs.push('المبلغ قبل الضريبة لازم أكبر من صفر');
+    if (!(b.amount_before_tax > 0)) errs.push('المبلغ قبل الضريبة يجب أن أكبر من صفر');
     if (b.tax_rate < 0 || b.tax_rate > 100) errs.push('نسبة الضريبة بين ٠ و١٠٠');
     if (!b.reason) errs.push('السبب مطلوب');
     return errs;

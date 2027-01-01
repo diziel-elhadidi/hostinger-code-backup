@@ -1025,8 +1025,8 @@
    "src": "error"
   },
   "err.0203": {
-   "ar": "التواصل مع السائق من حساب العميل بس",
-   "en": "Contacting the driver is only from a client account",
+   "ar": "التواصل مع السائق من حساب العميل فقط",
+   "en": "Contacting the driver is from the client account only",
    "src": "error"
   },
   "err.0204": {
@@ -1275,7 +1275,7 @@
    "src": "error"
   },
   "err.0253": {
-   "ar": "لازم تغيّر كلمة المرور المؤقتة أولاً",
+   "ar": "يجب تغيير كلمة المرور المؤقتة أولاً",
    "en": "You must change the temporary password first",
    "src": "error"
   },
@@ -1485,7 +1485,7 @@
    "src": "error"
   },
   "err.0295": {
-   "ar": "شاشة العقود المفتوحة لفريق العمل بس",
+   "ar": "شاشة العقود المفتوحة لفريق العمل فقط",
    "en": "The open contracts screen is for the staff team only",
    "src": "error"
   },
@@ -3441,7 +3441,7 @@
    "src": "ui"
   },
   "ui.0248": {
-   "ar": "دول الجوار: السعودية وليبيا والسودان",
+   "ar": "هذه الجوار: السعودية وليبيا والسودان",
    "en": "neighboring countries: Saudi Arabia, Libya, Sudan",
    "src": "ui"
   },
@@ -15564,7 +15564,7 @@
    "src": "ui"
   },
   "ui.2673": {
-   "ar": "فيه رحلة مستنية موافقتك على السيارة.",
+   "ar": "توجد رحلة مستنية موافقتك على السيارة.",
    "en": "A trip is waiting for your truck approval.",
    "src": "ui"
   },
@@ -19894,7 +19894,7 @@
    "src": "ui"
   },
   "ui.3541": {
-   "ar": "فيه {} طلبات عروض أسعار مستنية ردّك.",
+   "ar": "يوجد {} طلبات عروض أسعار مستنية ردّك.",
    "en": "{} quote requests are waiting for your reply.",
    "src": "ui"
   },
@@ -32785,7 +32785,7 @@
    "src": "error"
   },
   "err.0446": {
-   "ar": "موافقة سعر العميل لمدير الحسابات بس.",
+   "ar": "موافقة سعر العميل لمدير الحسابات فقط.",
    "en": "Client price approval is for the account manager only.",
    "src": "error"
   },
@@ -34836,7 +34836,7 @@
    "src": "error"
   },
   "err.0714": {
-   "ar": "إدخال بنود الخطة للمحاسب والأدمن بس",
+   "ar": "إدخال بنود الخطة للمحاسب والأدمن فقط",
    "en": "Entering plan items is for the accountant and the admin only",
    "src": "error"
   },
@@ -36051,7 +36051,7 @@
    "src": "error"
   },
   "err.0958": {
-   "ar": "الإجمالي لازم يساوي اللتر × السعر (",
+   "ar": "الإجمالي يجب أن يساوي اللتر × السعر (",
    "en": "The total must equal litres × price (",
    "src": "error"
   },
@@ -36076,7 +36076,7 @@
    "src": "error"
   },
   "err.0963": {
-   "ar": "الإسناد من حساب المورد أو المالك بس",
+   "ar": "الإسناد من حساب المورد أو المالك فقط",
    "en": "Assignment is from the supplier or owner account only",
    "src": "error"
   },
@@ -36916,7 +36916,7 @@
    "src": "error"
   },
   "err.1139": {
-   "ar": "السيناريو لازم يكون واقعي أو متفائل",
+   "ar": "السيناريو يجب أن يكون واقعي أو متفائل",
    "en": "The scenario must be realistic or optimistic",
    "src": "error"
   },
@@ -38791,7 +38791,7 @@
    "src": "error"
   },
   "err.1517": {
-   "ar": "حساب البوابة يرفع صور على طلباته بس",
+   "ar": "حساب البوابة يرفع صور على طلباته فقط",
    "en": "A portal account uploads photos on its own requests only",
    "src": "error"
   },
@@ -39436,7 +39436,7 @@
    "src": "error"
   },
   "err.1646": {
-   "ar": "شهر النهاية لازم يكون بصيغة سنة-شهر",
+   "ar": "شهر النهاية يجب أن يكون بصيغة سنة-شهر",
    "en": "The end month must be in year-month format",
    "src": "error"
   },
@@ -41196,7 +41196,7 @@
    "src": "error"
   },
   "err.1999": {
-   "ar": "نوع البند لازم يكون إيراد أو التزام",
+   "ar": "نوع البند يجب أن يكون إيراد أو التزام",
    "en": "The item type must be revenue or liability",
    "src": "error"
   },
@@ -48696,7 +48696,7 @@
    "src": "ui"
   },
   "ui.7600": {
-   "ar": "أسعار استرشادية. لو الحمولة أكتر من",
+   "ar": "أسعار استرشادية. لو الحمولة أكثر من",
    "en": "Indicative prices. If the load is more than",
    "src": "ui"
   },
@@ -50651,7 +50651,7 @@
    "src": "ui"
   },
   "ui.7991": {
-   "ar": "لحسابك. لو فعّلته بيأمّن حسابك أكتر",
+   "ar": "لحسابك. لو فعّلته بيأمّن حسابك أكثر",
    "en": "for your account. Enabling it makes your account more secure",
    "src": "ui"
   },
@@ -50701,7 +50701,7 @@
    "src": "ui"
   },
   "ui.8001": {
-   "ar": "مدير النظام بس يقدر يعمل إعادة ضبط.",
+   "ar": "مدير النظام فقط يقدر يعمل إعادة ضبط.",
    "en": "Only the system administrator can reset it.",
    "src": "ui"
   },
@@ -87722,7 +87722,7 @@
    "src": "ui"
   },
   "ui.91919": {
-   "ar": "المبلغ قبل الضريبة لازم أكبر من صفر",
+   "ar": "المبلغ قبل الضريبة يجب أن أكبر من صفر",
    "en": "Amount before tax must be greater than zero",
    "src": "ui"
   },
@@ -89809,7 +89809,7 @@
    "src": "ui"
   },
   "ui.92296": {
-   "ar": "التفويض من حق العميل صاحب النقلة بس",
+   "ar": "التفويض من حق العميل صاحب النقلة فقط",
    "en": "Only the trip's client may delegate",
    "src": "ui"
   },
@@ -90014,7 +90014,7 @@
    "src": "ui"
   },
   "ui.92337": {
-   "ar": "قيمة المطالبة لازم تكون أكبر من صفر",
+   "ar": "قيمة المطالبة يجب أن تكون أكبر من صفر",
    "en": "The claim value must be greater than zero",
    "src": "ui"
   },
@@ -94333,7 +94333,7 @@
    "src": "ui"
   },
   "ui.93224": {
-   "ar": "الإقرار ماتسجّلش — افتح الشاشة تاني",
+   "ar": "لم يُسجَّل الإقرار — افتح الشاشة مرة أخرى",
    "en": "The acknowledgement was not recorded — reopen the screen",
    "src": "ui"
   },
@@ -99001,7 +99001,7 @@
    "src": "ui"
   },
   "ui.94142": {
-   "ar": "التطبيقات بتتثبت من Google Play بس.",
+   "ar": "التطبيقات بتتثبت من Google Play فقط.",
    "en": "Apps install from Google Play only.",
    "src": "ui"
   },
@@ -99392,7 +99392,7 @@
    "en": "party and doc are required"
   },
   "ui.94180": {
-   "ar": "تاريخ الانتهاء لازم يكون YYYY-MM-DD",
+   "ar": "تاريخ الانتهاء يجب أن يكون YYYY-MM-DD",
    "en": "The expiry date must be YYYY-MM-DD"
   },
   "ui.94181": {

@@ -137,7 +137,7 @@ function setStatus(u, id, status, bad) {
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (p[0] !== 'followups') return false;
-  if (u && u.must_change) throw forbid('لازم تغيّر كلمة المرور المؤقتة أولاً');   // السطر في server.js قبل البوابة العامة
+  if (u && u.must_change) throw forbid('يجب تغيير كلمة المرور المؤقتة أولاً');   // السطر في server.js قبل البوابة العامة
   if (method === 'GET' && !p[1]) {
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_READ(u)) throw forbid('شاشة المتابعات لفرق التشغيل والإدارة');

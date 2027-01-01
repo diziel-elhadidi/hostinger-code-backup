@@ -162,7 +162,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const calc = money(liters * pr);
   let total = b.total == null || b.total === '' ? calc : num(b.total);
   if (!Number.isFinite(total) || total <= 0) throw ctx.bad('اكتب إجمالي صحيح');
-  if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي لازم يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
+  if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي يجب أن يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
   total = calc;
   // 2026-12-27 (FUEL-WALLET-INSUFFICIENT-GUARD): تعبئة أكبر من رصيد المحفظة كانت بتتسجل والرصيد مش بيتغطّاها.
   // القاعدة: مفيش صرف أكبر من الرصيد المتاح — مرفوض برسالة فيها المتاح والمطلوب، ومفيش صف بيتسجل.
