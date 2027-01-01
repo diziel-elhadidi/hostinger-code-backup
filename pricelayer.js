@@ -642,6 +642,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // PREMIUM-FROM-DIESEL (أمر main ١ يناير ٢٠٢٧): القسط المكتوب بيتخصم من **إجمالي ديزل**، مش بيعيد توزيع النقلة.
   //   المعادلة القديمة ((السعر + الإداري) − المالك − القسط − الوكيل) كانت بتحسب حاجة تانية خالص.
   const dieselTotal = ins > 0 ? +(+s.diesel - ins).toFixed(2) : s.diesel;
+  // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧ عبر main): لو نصيب ديزل بعد القسط المكتوب ≤ ٠ (أو مابيغطيش
+  //   سطر الإداري جوّه) ⇒ حظر صريح. الحالة اللي كشفها rates-freeze-real كانت بترجّع −١٬٤٩٦.
+  if (!(dieselTotal > 0) || dieselTotal <= +s.admin) {
+    return { ok: false, code: 'NO_DIESEL_MARGIN', case: r0.key, price: P, supplier: owner, admin: s.admin,
+      agent: s.agent, dizel_take: dieselTotal, insurance: ins,
+      message: 'النقلة دي مش بتحقق مكسب لديزل — عدّل السعر أو تكلفة المالك' };
+  }
   // ١ يناير ٢٠٢٧ (قرار main): الموديل مابيسمحش بديزل سالب. لو القسط المكتوب أكبر من سطر الـ١٣٪،
   //   الفرق بيتحمّله ديزل من نصيبها — وبيتسجل صريح (PRICE_BELOW_COST) مع المبلغ اللي بتدفعه.
   const _dizelShort = dieselTotal < 0 ? +(-dieselTotal).toFixed(2) : 0;

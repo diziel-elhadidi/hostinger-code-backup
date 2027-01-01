@@ -296,6 +296,13 @@ function split(clientPrice, ownerPrice, opts) {
         owner: 0, shortfall: r2(-owner),
         message: 'نصيب المالك بالسالب (' + owner + ') — المتفق عليه أقل من التأمين + عمولتنا + الوكيل بـ ' + r2(-owner) + ' جنيه. ده اتفاق تحت التكلفة.' };
     }
+    // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧ عبر main): نصيب ديزل الصافي ≤ ٠ ⇒ حظر صريح.
+    //   مش رقم سالب ومش صفر — النقلة ماتنفذش. PRICE_BELOW_COST تفضل تحذير لحالة «السعر أقل من التكلفة».
+    if (!(commissionNet > 0)) {
+      return { ok: false, code: 'NO_DIESEL_MARGIN', client_price: T, base_b: B, admin: admin, diesel: dieselTotal,
+        commission_net: commissionNet, insurance_reserve: _insAmt, agent: agent,
+        message: 'النقلة دي مش بتحقق مكسب لديزل — عدّل السعر أو تكلفة المالك' };
+    }
     const _sum = r2(r2(owner + _insAmt) + dieselTotal + agent);
     return { ok: true, closes: _sum === r2(T), model: 'm436', pct_basis: 'm436', truck: owner, owner,
       owner_gross: owner, owner_expenses: _ownerExp, base_b: B, client_price: T, rule_client: _sum, deviation: r2(T - _sum),
