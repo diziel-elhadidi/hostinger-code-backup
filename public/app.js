@@ -17312,13 +17312,17 @@ function drawDriver() {
             h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/pod'; } }, 'افتح شاشة إثبات التسليم')) : null,
           drvStageRefusalBox(t),
           (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); drvStageRefusal = null; toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; fail(e); driverApp(); } } }, nx[0]) : null,
+          drvSosBox(t),
           h('button', { class: 'btn ghost', onclick: async () => {   /* UI-016 (٣١ ديسمبر ٢٠٢٦): الزرار كان بينادي driver/incident وهو مسار مش موجود ⇒ ٤٠٤ والسواق فاكر البلاغ اتبعت. دلوقتي بينادي driver/sos الحقيقي، وبيبعت نص البلاغ والموقع. */
             const why = await askText('اكتب ما حدث (عطل في الشاحنة أو حادث) — سيرى التشغيل البلاغ فورًا:', '', { required: true, ok: 'أرسل البلاغ' });
             if (why === null) return;
             try {
               const g = await drvGeo();   // الموقع مع البلاغ — من غيره التشغيل مش عارف السواق فين
               const r = await api('driver/sos', { method: 'POST', body: { reason: why, lat: g ? g.lat : null, lng: g ? g.lng : null } });
-              toast('تم إرسال البلاغ' + (r && r.code ? ' — ' + r.code : ''));
+              // DRIVER-INCIDENT-NO-CONFIRM: التأكيد بقى ثابت على الشاشة برقم البلاغ ووقته (مش toast بيطير)
+              drvSosJustSent = { code: String((r && (r.code || (r.sos && r.sos.code))) || ''), at: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+              toast('تم إرسال البلاغ' + (drvSosJustSent.code ? ' — ' + drvSosJustSent.code : ''));
+              driverApp();
             } catch (e) { toast(e.message, true); }
           } }, 'بلّغ عن عطل أو حادث'),
           t.to_place ? h('a', { class: 'btn ghost', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place), target: '_blank', rel: 'noopener' }, 'افتح الوجهة في خرائط جوجل') : null)
@@ -17525,6 +17529,27 @@ function roadExpenseBox(d, t) {
 //   فمابيفتحش البوابة أبدًا: السواق يرفع صورة ويسجّل وزن والسيرفر يقول «المرحلة ما تتقفلش».
 //   الحل شاشة (قرار محمد: ممنوع نلمس بوابة السيرفر أو نخلّي صورة التحميل تعدّي كـ`weigh`):
 //   سلوتين بالاسم العربي، كل واحد بيرفع حدث مرحلة بالـslot الصح. زرار «صور التحميل» القديم باقي زي ما هو.
+// DRIVER-INCIDENT-NO-CONFIRM (٢ يناير ٢٠٢٧، عيب محمد على /driver/): «أرسل البلاغ» كان بيقفل المودال
+//   بـtoast بيطير ومفيش أي سجل بلاغات على الشاشة — فمش باين إن البلاغ وصل ولا مين استلمه.
+//   بقى: تأكيد **ثابت** برقم البلاغ ووقته بعد الإرسال، وصندوق «بلاغاتي» من `GET driver/sos`
+//   (البلاغ المفتوح + آخر المقفولة) — نفس المصدر اللي السيرفر بيرجّعه، مفيش حالة محلية مخترعة.
+let drvSosJustSent = null;
+function drvSosBox(t) {
+  if (!t || !t.code) return null;
+  const box = h('div', { class: 'panel drv-sos-log' }, h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي'), h('div', { class: 'muted' }, 'بيتحمّل…'));
+  const draw = (d) => {
+    const kids = [h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي')];
+    if (drvSosJustSent) kids.push(h('div', { class: 'asst-chk ok drv-sos-sent', role: 'status' }, 'تم إرسال البلاغ — رقم ' + (drvSosJustSent.code || '—') + ' · ' + drvSosJustSent.at + ' · التشغيل شايفه'));
+    if (d && d.open) kids.push(h('div', { class: 'asst-chk warn drv-sos-open' }, 'بلاغ مفتوح ' + String(d.open.code || '') + ' — ' + String(d.open.status_ar || d.open.status || '') + (d.open.handled_by ? ' · ' + String(d.open.handled_by) : ' · لسه محدش استلمه')));
+    const hist = (d && Array.isArray(d.history)) ? d.history : [];
+    kids.push(hist.length
+      ? h('div', {}, h('small', { class: 'muted' }, 'آخر بلاغات مقفولة'), hist.map((r) => h('div', { class: 'det-line' }, h('span', {}, String(r.code || '') + ' — ' + String(r.status_ar || r.status || '')), h('span', { class: 'muted' }, String(r.closed_at || r.device_at || '').slice(0, 16).replace('T', ' ')))))
+      : h('small', { class: 'muted' }, 'مفيش بلاغات مقفولة قبل كده.'));
+    box.replaceChildren(...kids);
+  };
+  api('driver/sos').then(draw).catch(() => box.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي'), h('div', { class: 'err' }, 'تعذر جلب البلاغات — جرّب تحديث الصفحة.')));
+  return box;
+}
 const DRV_SLOTS = [['weigh', 'إيصال الميزان'], ['receipts', 'إيصالات الطريق']];
 const drvSlotDone = {};   // code|slot ⇒ 1 بعد رفع ناجح في نفس الجلسة
 function drvPhotoSlotsBox(t) {
