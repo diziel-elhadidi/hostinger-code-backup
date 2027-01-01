@@ -10646,67 +10646,60 @@ function cashProjForm(it, done) {
 }
 
 
-// ---------- سيناريوهات محفوظة · متوقع مقابل فعلي (2026-12-09) ----------
+// ---------- مصدر كل رقم: «من إين الرقم؟» ----------
+// CASH-PROJ-SCREEN-START
+// بند CASH-PROJ-12M: كل رقم في الشاشة له مصدر ظاهر (قالب الحساب + المرجع)، والافتراضات
+// مكتوبة على الشاشة، ولو الداتا مش كفاية الشاشة بتقول كده بدل ما تعرض أرقام مخترعة.
+const CP_SRC_KIND = { auto: 'من النظام', assumption: 'افتراض مكتوب على الشاشة', manual: 'بند يدوي في الخطة', sum: 'مجموع سطور', computed: 'حساب من الأرقام اللي فوقه' };
+function cpSrcText(t) { return L10N.lang === 'en' ? (t.tpl_en || t.tpl || '') : (t.tpl || ''); }
+function cpFill(tpl, vars) { return String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m)); }
+function cpSrcModal(d, key, title, n) {
+  const t = (d.traces || {})[key];
+  modal(title || 'من إين الرقم؟', h('div', {},
+    h('p', { class: 'muted' }, 'كل رقم في الشاشة له مصدر ظاهر: الحساب مكتوب، والمرجع اللي الرقم جه منه. مفيش رقم محسوب بصمت.'),
+    !t ? h('p', { class: 'err' }, 'الرقم ده مالوش مصدر مسجل — المفروض مايظهرش على الشاشة. بلّغ عنه.')
+      : h('div', {},
+        h('div', { class: 'cp-src-val', dir: 'ltr', style: 'font-size:22px;font-weight:800' }, n(t.v)),
+        h('p', { style: 'line-height:1.8' }, cpFill(cpSrcText(t), t.vars)),
+        h('p', { class: 'muted' }, trf('المرجع: {ref}', { ref: t.ref || '—' })),
+        h('p', { class: 'muted' }, trf('نوع المصدر: {k}', { k: CP_SRC_KIND[t.kind] || t.kind || '—' })))),
+    [], 620);
+}
 
-function cpSaveScnModal(d, reload) {
-  const nm = h('input', { placeholder: 'مثال: خطة متحفظة — تحصيل 70%', value: '' }), er = h('div', { class: 'err' });
-  const go = async () => {
-    const name = String(nm.value || '').trim(); if (!name) { er.textContent = 'اكتب اسماً للسيناريو'; nm.focus(); return; }
-    try { await api('cashproj/scenarios', { method: 'POST', body: { name: name, scenario: d.scenario, collect_pct: d.collect_pct } }); closeModal(); toast('حُفظ السيناريو'); reload(); }
-    catch (e) { er.textContent = dzSilent(e) ? '' : tr(e.message); }
+// لوحة الافتراضات: الأرقام اللي الشاشة بتبني عليها، مكتوبة وقابلة للتعديل
+function cpAssumptionsPanel(d, reload) {
+  const A = {}; (d.assumptions || []).forEach((x) => { A[x.key] = x; });
+  const num = (v, ph, extra) => h('input', Object.assign({ type: 'number', min: '0', step: '1', dir: 'ltr', style: 'width:96px', value: v == null ? '' : v, placeholder: ph || '' }, extra || {}));
+  const cp = num(d.collect_pct, '', { max: '100', disabled: d.can.write ? null : '' });
+  const pd = num(d.pay_days, '0', { disabled: d.can.write ? null : '' });
+  const bl = d.baseline_detail || {};
+  const fm = num(bl.source === 'assumption' ? bl.used : '', fmtNum(bl.monthly || 0, 2), { step: '0.01', disabled: d.can.write ? null : '' });
+  const mc = num(d.min_cash, '0', { step: '0.01', disabled: d.can.write ? null : '' });
+  const save = async () => {
+    try {
+      await api('cashproj/settings', { method: 'POST', body: { collect_pct: cp.value, pay_days: pd.value, fixed_monthly: fm.value, min_cash: mc.value } });
+      toast('الافتراضات اتحفظت'); reload();
+    } catch (e) { toast(tr(e.message), true); }
   };
-  modal('حفظ السيناريو الحالي', h('div', { class: 'form' },
-    h('p', { class: 'muted' }, trf('هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%', { sc: (d.scenario === 'optimistic' ? 'متفائل' : 'واقعي'), p: d.collect_pct })),
-    h('label', {}, 'اسم السيناريو'), nm, er), [h('button', { class: 'btn', onclick: go }, 'حفظ')], 480);
+  const row = (a, input, noteTpl, noteVars) => h('tr', { style: 'cursor:default' },
+    h('td', {}, h('b', {}, a ? a.tpl : '—'), h('div', { class: 'muted', style: 'font-size:.85em;line-height:1.6' }, cpFill(noteTpl, noteVars))),
+    h('td', { class: 'num' }, input, a && a.unit ? h('span', { class: 'muted' }, ' ' + a.unit) : null),
+    h('td', { class: 'muted', style: 'font-size:.85em;line-height:1.6' },
+      a ? cpFill(cpSrcText(a.src || {}), (a.src || {}).vars) : '',
+      a && a.src && a.src.tpl ? h('div', {}, '') : null));
+  const rows = [
+    row(A.collect_pct, cp, (A.collect_pct || {}).note_tpl, Object.assign({ p: d.collect_pct }, (A.collect_pct || {}).vars)),
+    row(A.pay_days, pd, (A.pay_days || {}).note_tpl, Object.assign({ d: d.pay_days }, (A.pay_days || {}).vars)),
+    row(A.fixed_monthly, fm, (A.fixed_monthly || {}).note_tpl, Object.assign({ auto: fmtNum(bl.monthly || 0, 2), w: bl.months_div || bl.window }, (A.fixed_monthly || {}).vars)),
+    row(A.min_cash, mc, (A.min_cash || {}).note_tpl, Object.assign({ v: moneyOr(d.min_cash, d.currency) }, (A.min_cash || {}).vars)),
+  ];
+  return h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'margin-bottom:6px' },
+    h('h4', { style: 'margin:0' }, 'افتراضات الخطة (مش أرقام من النظام)'),
+    d.can.write ? h('button', { class: 'btn sm', onclick: save }, 'حفظ الافتراضات') : null),
+    h('p', { class: 'muted' }, 'الأرقام دي افتراضات بنحسب بيها، وكل واحد مكتوب جنبه من إين جاي. الأرقام الجاية من النظام مالهاش خانة هنا — بتتفتح من «من إين الرقم؟» على الجدول.'),
+    h('table', { class: 'tbl cp-tbl' }, h('thead', {}, h('tr', {}, ['الافتراض', 'القيمة', 'مصدر القيمة'].map((x) => h('th', {}, x)))), h('tbody', {}, rows)));
 }
-async function cpCompare(id, money, n) {
-  let r; try { r = await api('cashproj/compare?a=' + encodeURIComponent(id)); } catch (e) { return toast(tr(e.message), true); }
-  const cols = ['الشهر', trf('صافي: {v}', { v: r.a.name }), trf('صافي: {v}', { v: r.b.name }), trf('رصيد: {v}', { v: r.a.name }), trf('رصيد: {v}', { v: r.b.name })];
-  const rows = (r.series || []).map((x) => h('tr', { style: 'cursor:default' },
-    h('td', { dir: 'ltr' }, x.month),
-    h('td', { class: 'num' }, x.a_net == null ? '—' : n(x.a_net)), h('td', { class: 'num' }, x.b_net == null ? '—' : n(x.b_net)),
-    h('td', { class: 'num' }, x.a_balance == null ? '—' : n(x.a_balance)), h('td', { class: 'num' }, x.b_balance == null ? '—' : n(x.b_balance))));
-  modal('مقارنة سيناريو', h('div', {},
-    h('table', { class: 'mini' }, h('tbody', {},
-      h('tr', { style: 'cursor:default' }, h('td', {}, 'الاسم'), h('td', {}, r.a.name), h('td', {}, r.b.name)),
-      h('tr', { style: 'cursor:default' }, h('td', {}, 'إيرادات'), h('td', { class: 'num' }, n(r.a.totals.revenue)), h('td', { class: 'num' }, n(r.b.totals.revenue))),
-      h('tr', { style: 'cursor:default' }, h('td', {}, 'التزامات'), h('td', { class: 'num' }, n(r.a.totals.obligations)), h('td', { class: 'num' }, n(r.b.totals.obligations))),
-      h('tr', { style: 'cursor:default' }, h('td', {}, 'صافي'), h('td', { class: 'num' }, n(r.a.totals.net)), h('td', { class: 'num' }, n(r.b.totals.net))),
-      h('tr', { style: 'cursor:default' }, h('td', {}, 'أقل رصيد'), h('td', { class: 'num' }, r.a.totals.min_balance == null ? '—' : n(r.a.totals.min_balance)), h('td', { class: 'num' }, r.b.totals.min_balance == null ? '—' : n(r.b.totals.min_balance))),
-      h('tr', { style: 'cursor:default' }, h('td', {}, h('b', {}, 'الفرق (أ − ب)')), h('td', { class: 'num', colspan: 2 }, h('b', {}, trf('الصافي: {net} · أقل رصيد: {min}', { net: n(r.diff.net), min: n(r.diff.min_balance) })))))),
-    h('div', { class: 'tbl', style: 'margin-top:10px' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', {}, c)))), h('tbody', {}, rows)))), [], 760);
-}
-function cpScnPanel(d, scn, money, n, reload) {
-  const rows = scn.rows || [];
-  const save = d.can.write ? h('button', { class: 'btn sm', onclick: () => cpSaveScnModal(d, reload) }, 'احفظ السيناريو الحالي') : null;
-  const body = rows.length
-    ? h('table', { class: 'tbl cp-tbl' }, h('thead', {}, h('tr', {}, ['الاسم', 'السيناريو', 'التحصيل', 'التاريخ', ''].map((x) => h('th', {}, x)))),
-        h('tbody', {}, rows.map((x) => h('tr', { style: 'cursor:default' },
-          h('td', {}, x.name),
-          h('td', {}, (x.params || {}).scenario === 'optimistic' ? 'متفائل' : 'واقعي'),
-          h('td', { dir: 'ltr' }, ((x.params || {}).collect_pct != null ? x.params.collect_pct : '—') + '%'),
-          h('td', { dir: 'ltr', class: 'muted' }, x.created_at || ''),
-          h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => cpCompare(x.id, money, n) }, 'قارن بالخطة الحالية'),
-            (scn.can && scn.can.delete) ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm('حذف السيناريو؟')) return; try { await api('cashproj/scenarios/delete', { method: 'POST', body: { id: x.id } }); toast('اتحذف'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)))))
-    : h('p', { class: 'muted' }, 'لا توجد سيناريوهات محفوظة. احفظ واحداً لمقارنة الواقعي بالمتفائل أو نسب تحصيل مختلفة.');
-  return h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'سيناريوهات محفوظة (' + rows.length + ')'), save),
-    h('p', { class: 'muted' }, 'السيناريو المحفوظ بياخد إعدادات اللحظة (واقعي/متفائل + نسبة التحصيل) ويقدر يتقارن بالخطة الحالية.'), body);
-}
-function cpActPanel(d, act, money, n, reload) {
-  const snap = act.snapshot;
-  const saveBtn = d.can.write ? h('button', { class: 'btn sm', onclick: async () => { try { const r = await api('cashproj/snapshot', { method: 'POST', body: {} }); toast('صورة التوقعات اتحفظت (' + r.months + ' شهر)'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'احفظ صورة التوقعات الآن') : null;
-  const rows = act.rows || [];
-  const tbl = rows.length ? h('table', { class: 'tbl cp-tbl' }, h('thead', {}, h('tr', {}, ['الشهر', 'صافي متوقع', 'صافي فعلي', 'الفرق'].map((x) => h('th', {}, x)))),
-    h('tbody', {}, rows.map((x) => h('tr', { style: 'cursor:default' },
-      h('td', { dir: 'ltr' }, x.month),
-      h('td', { class: 'num' }, n(x.forecast_net)),
-      h('td', { class: 'num' }, x.actual_net == null ? '—' : n(x.actual_net)),
-      h('td', { class: 'num', style: x.diff == null ? null : (x.diff < 0 ? 'color:#B00020;font-weight:700' : 'color:#1E7B34;font-weight:700') }, x.diff == null ? '—' : n(x.diff))))))
-    : h('p', { class: 'muted' }, act.note || 'لا توجد شهور مرّت من وقت الصورة.');
-  return h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'متوقع مقابل فعلي'), saveBtn),
-    h('p', { class: 'muted' }, snap ? ('الصورة: ' + (snap.at || '') + ' · سيناريو ' + (snap.scenario === 'optimistic' ? 'متفائل' : 'واقعي') + ' · تحصيل ' + snap.collect_pct + '% — الفعلي من حركة الخزينة في كل شهر.') : 'المقارنة بتشتغل لما تحفظ صورة للتوقعات قبل بداية الشهر، وبعدها بنقارنها بحركة الخزينة الفعلية.'),
-    tbl);
-}
+function moneyOr(v, cur) { return fmtNum(v || 0, 2) + (cur ? ' ' + cur : ''); }
 
 async function pageCashProj(main) {
   const ui = S.ui.cashproj || (S.ui.cashproj = { months: 12 });
@@ -10714,42 +10707,46 @@ async function pageCashProj(main) {
   const d = await api('cashproj' + (qs ? '?' + qs : ''));
   S.meta.cashproj_cur = d.currency;
   const n = (v) => fmtNum(v || 0, 2), money = (v) => moneyC(v || 0, d.currency);
-  const card = (l, v, cls) => h('div', { class: 'card cp-kpi' + (cls ? ' ' + cls : ''), title: money(v), tabindex: 0 },
+  const reload = (patch) => { Object.assign(ui, patch || {}); route(); };
+  const enough = !(d.enough && d.enough.ok === false);
+  // كارت مؤشر: الرقم نفسه بيفتح مصدره
+  const card = (l, v, key, cls) => h('div', { class: 'card cp-kpi' + (cls ? ' ' + cls : ''), title: 'اضغط تشوف من إين الرقم', tabindex: 0, onclick: () => cpSrcModal(d, key, trf('من إين رقم «{l}»؟', { l: l }), n) },
     h('div', { class: 'n cp-n' }, cpNum(v).map((x, i) => i ? h('span', { class: 'cp-u' }, ' ' + x) : h('span', { dir: 'ltr' }, x))),
     h('div', { class: 'l' }, l, d.currency && d.currency !== BASE_CUR ? h('span', { class: 'cp-cur' }, ' · ' + d.currency) : null));
-  const reload = (patch) => { Object.assign(ui, patch || {}); route(); };
 
-  // شريط السيناريو
+  const head = h('div', { class: 'head' }, h('h2', {}, 'التوقعات النقدية'),
+    h('div', { class: 'bar' },
+      enough ? h('button', { class: 'btn ghost', onclick: () => cpExport(d, n) }, 'تصدير CSV') : null,
+      d.can.write ? h('button', { class: 'btn', onclick: () => cashProjForm(null, () => route()) }, '+ بند جديد') : null));
+  const intro = h('p', { class: 'muted', style: 'margin-top:-4px' },
+    trf('خطة {m} شهر من {d} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. العملة: {c}. كل رقم بيتفتح على مصدره بالضغط عليه.', { m: d.months, d: fmtDate(d.today), c: d.currency }));
   const segBtn = (v, l) => h('button', { class: 'btn sm' + (d.scenario === v ? '' : ' ghost'), onclick: () => { if (d.can.write) reload({ scenario: v }); } }, l);
-  const pct = h('input', { type: 'number', min: '0', max: '100', step: '1', value: d.collect_pct, dir: 'ltr', style: 'width:74px', disabled: d.can.write ? null : '' });
-  const savePct = h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('cashproj/settings', { method: 'POST', body: { collect_pct: pct.value, scenario: d.scenario } }); toast('نسبة التحصيل اتظبطت'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'حفظ النسبة');
+  const scenBar = h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'السيناريو:'), segBtn('realistic', 'واقعي'), segBtn('optimistic', 'متفائل'),
+    h('span', { class: 'muted' }, trf('التحصيل المستخدم: {p}%', { p: d.collect_pct })));
+
+  // ---- حالة «مفيش بيانات كفاية للتوقع»: مفيش أرقام مخترعة ----
+  if (!enough) {
+    const box = h('div', { class: 'panel', style: 'border:1px solid #F5C2C0;background:#FDECEA' },
+      h('h3', { style: 'margin:0 0 6px;color:#B00020' }, 'مفيش بيانات كفاية للتوقع'),
+      h('p', { style: 'margin:4px 0' }, 'الشاشة مابتعرضش أرقام مخترعة. اللي ناقص:'),
+      h('ul', { style: 'margin:4px 18px 8px' }, ((d.enough && d.enough.reasons) || []).map((r) => h('li', { style: 'margin:4px 0' },
+        cpFill(cpSrcText(r), r.vars), r.ref ? h('span', { class: 'muted' }, ' · ' + trf('المرجع: {ref}', { ref: r.ref })) : null))),
+      h('p', { class: 'muted' }, 'الحل: سجّل المصروفات المعتمدة، أو اكتب المصروفات الثابتة الشهرية كافتراض تحت، أو أضف بند إيراد/التزام في الخطة — وبعدها الشاشة هتحسب لوحدها.'));
+    main.replaceChildren(head, intro, scenBar, box, cpAssumptionsPanel(d, reload));
+    return;
+  }
 
   const cols = [['month', 'الشهر'], ['revenue', 'إيرادات متوقعة'], ['obligations', 'التزامات'], ['fixed', 'منها مصروفات ثابتة'], ['net', 'الصافي'], ['balance', 'الرصيد التراكمي']];
-  const detail = (r) => modal(trf('تفاصيل {label}', { label: r.label }), h('div', {},
-    h('p', { class: 'muted' }, 'كل رقم هنا مجموع بنوده. المصروفات الثابتة (إيجار/مرتبات/اشتراكات/تأمينات) مكتوبة لوحدها.'),
-    h('h4', {}, trf('إيرادات متوقعة: {v}', { v: money(r.revenue) })),
-    h('table', { class: 'mini' }, h('tbody', {}, (r.income_lines || []).length ? r.income_lines.map((l) => h('tr', { style: 'cursor:default' }, h('td', {}, l.label), h('td', { class: 'num' }, n(l.amount)))) : [h('tr', {}, h('td', { class: 'muted' }, 'لا يوجد إيراد متوقع في هذا الشهر'))])),
-    h('h4', { style: 'margin-top:12px' }, trf('التزامات: {v}', { v: money(r.obligations) })),
-    h('table', { class: 'mini' }, h('tbody', {}, (r.obligation_lines || []).length ? r.obligation_lines.map((l) => h('tr', { style: 'cursor:default' }, h('td', {}, l.label), h('td', { class: 'num' }, n(l.amount)))) : [h('tr', {}, h('td', { class: 'muted' }, 'لا توجد التزامات في هذا الشهر'))])),
-    h('p', { style: 'margin-top:10px' }, h('b', {}, trf('الصافي: {net} · الرصيد بعد الشهر: {bal}', { net: money(r.net), bal: money(r.balance) })))), [], 640);
-
-  const rows = (d.rows || []).map((r) => h('tr', { style: 'cursor:pointer', title: 'اضغط للتفاصيل', rowlink: () => detail(r) },
-    h('td', { dir: 'ltr' }, r.month), h('td', { class: 'num' }, n(r.revenue)), h('td', { class: 'num' }, n(r.obligations)),
-    h('td', { class: 'num muted' }, n(r.fixed)),
-    h('td', { class: 'num', style: r.net < 0 ? 'color:#B00020;font-weight:700' : 'color:#1E7B34;font-weight:700' }, n(r.net)),
-    h('td', { class: 'num', style: r.balance < 0 ? 'color:#B00020;font-weight:700' : null }, n(r.balance))));
+  const cell = (r, key, label, cls, style) => h('td', { class: 'num' + (cls ? ' ' + cls : ''), style: style || null, title: 'من إين الرقم؟', rowlink: () => cpSrcModal(d, 'row.' + r.month + '.' + key, trf('من إين رقم {l} — {m}؟', { l: label, m: r.label }), n) }, n(r[key]));
+  const rows = (d.rows || []).map((r) => h('tr', { style: 'cursor:pointer' },
+    h('td', { dir: 'ltr' }, r.month),
+    cell(r, 'revenue', 'إيرادات متوقعة'),
+    cell(r, 'obligations', 'التزامات'),
+    cell(r, 'fixed', 'منها مصروفات ثابتة', 'muted'),
+    cell(r, 'net', 'الصافي', '', r.net < 0 ? 'color:#B00020;font-weight:700' : 'color:#1E7B34;font-weight:700'),
+    cell(r, 'balance', 'الرصيد التراكمي', '', r.balance < 0 ? 'color:#B00020;font-weight:700' : null)));
   const tbl = h('div', { class: 'tbl cp-tbl' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', {}, c[1])))),
     h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: cols.length, class: 'muted' }, 'لا توجد شهور.'))])));
-  // الشهور الفاضية بالكامل: سطر تحت الجدول يقول ليه فاضية وإيه اللي يتعمل — الجدول الفاضي من غير تفسير بيبان مكسور
-  const emptyRows = (d.rows || []).filter((r) => !(+r.revenue) && !(+r.obligations));
-  const eIdx = emptyRows.map((r) => (d.rows || []).indexOf(r));
-  const eContig = eIdx.every((v, k) => k === 0 || v === eIdx[k - 1] + 1);
-  const eWhich = (eContig && emptyRows.length > 4)
-    ? '(' + (emptyRows[0].label || emptyRows[0].month) + ' لحد ' + (emptyRows[emptyRows.length - 1].label || emptyRows[emptyRows.length - 1].month) + ')'
-    : '(' + emptyRows.map((r) => r.label || r.month).join(' · ') + ')';
-  const emptyNote = emptyRows.length ? h('div', { class: 'muted', style: 'margin:8px 2px 16px;line-height:1.75' },
-    h('b', { style: 'color:var(--txt)' }, emptyRows.length === 1 ? 'مفيش التزامات ولا إيرادات مسجلة في الشهر ده' : 'مفيش التزامات ولا إيرادات مسجلة في ' + emptyRows.length + ' شهور'),
-    ' — أضف بنداً يدوياً إن وُجد متوقع. ', h('span', { style: 'opacity:.75' }, eWhich)) : null;
 
   // البنود اليدوية
   const items = d.items || [];
@@ -10761,65 +10758,56 @@ async function pageCashProj(main) {
     h('td', {}, x.active ? '' : h('span', { class: 'badge', style: 'background:#D9D9D9' }, 'موقوف')),
     h('td', {}, d.can.write ? h('button', { class: 'btn ghost sm', onclick: () => cashProjForm(x, () => route()) }, 'تعديل') : null,
       d.can.delete ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm('حذف البند نهائيًا؟')) return; try { await api('cashproj/delete', { method: 'POST', body: { id: x.id } }); toast('البند اتحذف'); route(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null));
-  const itemsBox = h('div', { class: 'panel' }, h('h4', {}, 'بنود الخطة اليدوية (' + items.length + ')'),
+  const itemsBox = h('div', { class: 'panel' }, h('h4', {}, trf('بنود الخطة اليدوية ({n})', { n: items.length })),
     h('p', { class: 'muted' }, 'المحاسب بيدخل البنود هنا: إيراد متوقع أو التزام، متكرر (شهري/ربع سنوي) أو مرة واحدة. الإضافة والتعديل للمحاسب والأدمن؛ الحذف النهائي للأدمن.'),
     items.length ? h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['النوع', 'التصنيف', 'البند', 'المبلغ', 'التكرار', 'الفترة', '', ''].map((x) => h('th', {}, x)))), h('tbody', {}, items.map(itemRow)))
       : h('p', { class: 'muted' }, 'لا توجد بنود يدوية بعد.'));
 
   // المصروفات الثابتة — قسم مستقل واضح
+  const bl = d.baseline_detail || {};
   const fixedBox = h('div', { class: 'panel' }, h('h4', {}, 'المصروفات الثابتة'),
     h('table', { class: 'mini' }, h('tbody', {},
       fixedItems.filter((x) => x.active).map((x) => h('tr', { style: 'cursor:default' }, h('td', {}, x.title + ' (' + (CP_FREQ_AR[x.freq] || x.freq) + ')'), h('td', { class: 'num' }, n(x.amount)))),
-      (d.baseline_detail && d.baseline_detail.monthly ? h('tr', { style: 'cursor:default' }, h('td', {}, 'مصروفات متكررة (متوسط آخر ' + d.baseline_detail.months_div + ' شهر من المعتمد)'), h('td', { class: 'num' }, n(d.baseline_detail.monthly))) : null),
-      (!fixedItems.filter((x) => x.active).length && !(d.baseline_detail && d.baseline_detail.monthly)) ? h('tr', {}, h('td', { class: 'muted' }, 'لا توجد مصروفات ثابتة مسجلة.')) : null)),
-    h('p', { class: 'muted' }, 'إجمالي الثابت شهريًا تقريبًا: ' + money((fixedItems.filter((x) => x.active && x.freq === 'monthly').reduce((s, x) => s + (+x.amount || 0), 0)) + ((d.baseline_detail && d.baseline_detail.monthly) || 0))));
+      (bl.used ? h('tr', { style: 'cursor:default' }, h('td', {}, bl.source === 'assumption' ? 'مصروفات ثابتة (افتراض مكتوب على الشاشة)' : trf('مصروفات متكررة (متوسط {n} شهر من المعتمد)', { n: bl.months_div || bl.window })), h('td', { class: 'num' }, n(bl.used))) : null),
+      (!fixedItems.filter((x) => x.active).length && !bl.used) ? h('tr', {}, h('td', { class: 'muted' }, 'لا توجد مصروفات ثابتة مسجلة.')) : null)),
+    h('p', { class: 'muted' }, trf('إجمالي الثابت شهريًا: {v}', { v: money(bl.used || 0) })));
 
   const notes = (d.notes || []).length ? h('div', { class: 'err', style: 'padding:8px;margin:8px 0;border-radius:8px' }, (d.notes || []).map((x) => h('div', {}, '• ' + x))) : null;
-  const exp = () => download('cashproj-' + todayISO() + '.csv', [cols.map((c) => c[1]).join(','), ...(d.rows || []).map((r) => [r.month, n(r.revenue), n(r.obligations), n(r.fixed), n(r.net), n(r.balance)].map(csvEscape).join(','))].join('\n'));
 
-  // ---- تنبيه حد أمان الكاش + سيناريوهات + متوقع/فعلي (2026-12-09) ----
-  const cpAlert = (() => {
-    const a = d.alert || { min_cash: d.min_cash || 0, below: [], count: 0 };
-    const mc = h('input', { type: 'number', min: '0', step: '1000', value: a.min_cash || 0, dir: 'ltr', style: 'width:120px', disabled: d.can.write ? null : '' });
-    const saveMc = () => api('cashproj/settings', { method: 'POST', body: { min_cash: mc.value } }).then(() => { toast('تم ضبط حد أمان الكاش'); reload(); }).catch((e) => toast(tr(e.message), true));
-    const bar = h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'حد أمان الكاش (تحته تنبيه عجز):'), mc, d.can.write ? h('button', { class: 'btn ghost sm', onclick: saveMc }, 'حفظ الحد') : null);
-    if (!a.count) return h('div', {}, bar, h('div', { class: 'muted', style: 'margin:0 2px 8px' }, a.min_cash ? 'مفيش شهر بينزل تحت حد الأمان في الخطة.' : 'حد الأمان صفر — التنبيه بيظهر لما الرصيد يبقى سالب.'));
-    const first = a.first || {};
-    return h('div', {}, bar, h('div', { style: 'background:#FDECEA;border:1px solid #F5C2C0;border-radius:10px;padding:10px 12px;margin:0 0 10px' },
-      h('b', { style: 'color:#B00020' }, 'تنبيه عجز كاش: ' + a.count + ' شهر تحت حد الأمان (' + money(a.min_cash) + ')'),
-      h('div', { style: 'margin-top:4px' }, 'أول شهر: ' + (first.label || first.month) + ' برصيد ' + money(first.balance) + ' — محتاج تمويل أو تحصيل أسرع.'),
-      h('div', { class: 'muted', style: 'margin-top:4px;font-size:.85em' }, a.below.map((x) => (x.label || x.month) + ': ' + n(x.balance)).join(' · '))));
-  })();
-  const cpExtraBox = h('div', {});
-  (async () => {
-    let scn = { rows: [], can: {} }, act = { rows: [] };
-    try { scn = await api('cashproj/scenarios'); } catch (e) {}
-    try { act = await api('cashproj/actual'); } catch (e) {}
-    cpExtraBox.replaceChildren(cpScnPanel(d, scn, money, n, reload), cpActPanel(d, act, money, n, reload));
-  })();
-  if (!document.getElementById('cp-kpi-css')) { const st = document.createElement('style'); st.id = 'cp-kpi-css'; st.textContent = CP_KPI_CSS; document.head.appendChild(st); }
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'التوقعات النقدية'),
-    h('div', { class: 'bar' }, h('button', { class: 'btn ghost', onclick: exp }, 'تصدير CSV'),
-      d.can.write ? h('button', { class: 'btn', onclick: () => cashProjForm(null, () => route()) }, '+ بند جديد') : null)),
-    h('p', { class: 'muted', style: 'margin-top:-4px' },
-      `خطة ${d.months} شهر من ${fmtDate(d.today)} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. الإيرادات من مستحقات العملاء على تواريخ استحقاقها (زي شاشة أعمار المديونيات) + البنود اليدوية، والالتزامات من مستحقات المالكين + المصروفات الثابتة والمتكررة. العملة: ${d.currency}.`),
-    h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'السيناريو:'), segBtn('realistic', 'واقعي'), segBtn('optimistic', 'متفائل'),
-      h('span', { class: 'muted' }, 'نسبة التحصيل المتوقعة %'), pct, d.can.write ? savePct : null),
-    h('div', { class: 'cards' }, card('الرصيد الافتتاحي (الخزينة)', d.opening_cash), card('إيرادات متوقعة', d.totals.revenue), card('التزامات', d.totals.obligations),
-      card('صافي الخطة', d.totals.net), card('رصيد آخر شهر', d.totals.closing), card('أقل رصيد', d.totals.min_balance)),
-    cpAlert, notes, tbl, emptyNote, cpExtraBox,
+  // تنبيه حد أمان الكاش
+  const a = d.alert || { min_cash: 0, count: 0, below: [] };
+  const alertBox = a.count ? h('div', { style: 'background:#FDECEA;border:1px solid #F5C2C0;border-radius:10px;padding:10px 12px;margin:0 0 10px' },
+    h('b', { style: 'color:#B00020' }, trf('تنبيه عجز كاش: {n} شهر تحت حد الأمان ({v})', { n: a.count, v: money(a.min_cash) })),
+    h('div', { style: 'margin-top:4px' }, trf('أول شهر: {m} برصيد {b} — محتاج تمويل أو تحصيل أسرع.', { m: (a.first || {}).label || '', b: money((a.first || {}).balance || 0) })),
+    h('div', { class: 'muted', style: 'margin-top:4px;font-size:.85em' }, (a.below || []).map((x) => (x.label || x.month) + ': ' + n(x.balance)).join(' · '))) : null;
+
+  main.replaceChildren(head, intro, scenBar,
+    h('div', { class: 'cards' },
+      card('الرصيد الافتتاحي (الخزينة)', d.opening_cash, 'opening_cash'),
+      card('إيرادات متوقعة', d.totals.revenue, 'totals.revenue'),
+      card('التزامات', d.totals.obligations, 'totals.obligations'),
+      card('صافي الخطة', d.totals.net, 'totals.net'),
+      card('رصيد آخر شهر', d.totals.closing, 'totals.closing'),
+      card('أقل رصيد', d.totals.min_balance, 'totals.min_balance')),
+    cpAssumptionsPanel(d, reload), alertBox, notes, tbl,
+    h('p', { class: 'muted', style: 'margin:8px 2px 16px' }, 'اضغط على أي رقم في الجدول أو أي كارت تشوف من إين جه: قالب الحساب والمرجع.'),
     h('div', { class: 'cols' }, fixedBox, h('div', { class: 'panel' }, h('h4', {}, 'من أين الأرقام؟'),
       h('table', { class: 'mini' }, h('tbody', {},
         h('tr', { style: 'cursor:default' }, h('td', {}, 'مستحقات عملاء (خلال الخطة)'), h('td', { class: 'num' }, n(d.auto.recv_total - d.auto.recv_beyond))),
         h('tr', { style: 'cursor:default' }, h('td', {}, 'منها متأخر (في الشهر الحالي)'), h('td', { class: 'num' }, n(d.auto.recv_overdue))),
         h('tr', { style: 'cursor:default' }, h('td', {}, 'مستحقات موردين (خلال الخطة)'), h('td', { class: 'num' }, n(d.auto.pay_total - d.auto.pay_beyond))),
-        h('tr', { style: 'cursor:default' }, h('td', {}, 'مصروفات متكررة شهريًا'), h('td', { class: 'num' }, n(d.baseline_detail && d.baseline_detail.monthly))))),
-      h('p', { class: 'muted' }, 'الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت الصفر فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.'))),
+        h('tr', { style: 'cursor:default' }, h('td', {}, 'مصروفات ثابتة شهريًا'), h('td', { class: 'num' }, n(bl.used || 0))))),
+      h('p', { class: 'muted' }, 'الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت حد الأمان فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.'))),
     itemsBox);
   cpFitBind();
   requestAnimationFrame(() => { cpFit(main); requestAnimationFrame(() => cpFit(main)); });
-  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => cpFit(main)); } catch (e) {}   // لو الخط اتغير بعد الرسم الأول
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => cpFit(main)); } catch (e) {}
 }
+function cpExport(d, n) {
+  const cols = ['الشهر', 'إيرادات متوقعة', 'التزامات', 'منها مصروفات ثابتة', 'الصافي', 'الرصيد التراكمي'];
+  download('cashproj-' + todayISO() + '.csv', [cols.join(','), ...(d.rows || []).map((r) => [r.month, n(r.revenue), n(r.obligations), n(r.fixed), n(r.net), n(r.balance)].map(csvEscape).join(','))].join('\n'));
+}
+// CASH-PROJ-SCREEN-END
 
 async function pageAging(main) {
   const d = await api('aging');
