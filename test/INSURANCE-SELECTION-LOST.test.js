@@ -17,7 +17,10 @@ t('١) فيه سطر بيعلن إن أساس السعر شال التأمين',
 t('٢) السطر بيظهر مع أساس السعر (نفس عنصر paintBasis)', /insBasisNote\.style\.display = v === 'غير شامل' \? 'block' : 'none'/.test(src));
 t('٣) السطر مركّب تحت حقل أساس السعر', /basisSel, insBasisNote/.test(src));
 t('٤) المراجعة بتقول السبب مش بتدّعي إنه اختيار العميل', /أساس السعر «غير شامل»\)/.test(src) && /_insBasis \? trf\('\{v\} \(أساس السعر/.test(src));
-t('٥) مفيش تبديل صامت: الإسناد الوحيد لـins_type.value جوه paintBasis', (src.match(/w\.ins_type\.value\s*=/g) || []).length === 1);
+t('٥) مفيش تبديل صامت: إسنادان بس — قاعدة أساس السعر + استرجاع الاختيار المحفوظ', (() => {
+  const all = src.match(/w\.ins_type\.value\s*=\s*[^;]+;/g) || [];
+  return all.length === 2 && all.some((x) => /insPicked/.test(x)) && all.some((x) => /'غير مؤمن'/.test(x));
+})());
 t('٦) الـbody بيبعت insured لما الاختيار «مؤمن»', /\(\/\^\(مؤمن\|insured/.test(src) || /_ins\b/.test(src));
 t('٧) ins_type ليه name فبيتحفظ مع إعادة الرسم', /if \(!c\.name\) c\.name = k;/.test(src));
 
