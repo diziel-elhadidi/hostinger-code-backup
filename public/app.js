@@ -13901,6 +13901,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const pmWarn = pmOpts.length ? null : h('div', { class: 'err', role: 'alert', style: 'margin:4px 0' }, 'وسائل الدفع مش واصلة من السيرفر — أعد تحميل الصفحة، ولو المشكلة فضلت كلّم الدعم.');
   const ttOpts = TRUCK_TYPES();
   const w = {}, err = h('div', { class: 'err' });
+  const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
+  const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
   //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
@@ -14575,8 +14577,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid g2' }, fld('unit_price', '11. سعر الوحدة', unitPriceIn)),
     h('label', { class: 'dz-price-ack', style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-weight:600' }, priceAckBox, h('span', {}, priceAckText())),
     dimsWrap);
-  const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
-  const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   const accAppt = dzAcc('1', 'الميعاد', true, secAppt);
   const accCar = dzAcc('2', 'العربية والمكان', true, secTruck);
   const accGoods = dzAcc('3', 'البضاعة والوزن والأبعاد', true, secGoods);
@@ -14995,7 +14995,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', { dir: 'auto' }, tr(k) + ': '), h('b', { dir: 'auto' }, valEn(v)))),
       termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
-    { const _ta = termsAckNode(); rows.push(['__ack', _ta]); }
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
   const syncDates = () => { wiz1Read(); try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
