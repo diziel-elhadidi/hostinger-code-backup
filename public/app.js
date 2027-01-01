@@ -14804,7 +14804,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   فحقول خطوة ٤ (أساس السعر) وخطوة ٢ (البوليصة/رد السعر) ماكانوش بيتفحصوا خالص والخطوة بتعدّي فاضية.
   //   دلوقتي: بوابة خطوة ٤ من reqstep.js + ناقص الخطوة الحالية + ناقص الخطوة ١، كله مفلتر بكلمات الخطوة.
   const stepMissing = (n) => {
-    const all = validate(n).concat(validate(1));
+    // REQ-DECLARED-STEP3-GATE (١ يناير ٢٠٢٧): «القيمة المعلنة» و«التأمين» حقولهم في خطوة ٣ (insWrap)،
+    //   والفحص بتاعهم في فرع n===2 — فكان validate(3) مابيشغّلوش أصلًا، والرسالة بتتولد في خطوة ٢
+    //   وتترمي بفلتر الكلمات (مش في STEP_WORDS[2]) ⇒ العميل يعدّي لخطوة ٤ بحقل فاضي وياخد ٤٠٠ في الآخر.
+    //   الحل: فرع ٢ بيشتغل كمان في خطوة ٣ — وفلتر الكلمات هو اللي بيحط كل رسالة في خطوتها.
+    const all = validate(n).concat(validate(1)).concat(Number(n) === 3 ? validate(2) : []);
     const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && w.unload_papers.value), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
     const merged = all.concat(st4);
     const words = STEP_WORDS[n] || [];
@@ -14991,7 +14995,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
     let _sub = null;
-    try { try { _sub = await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; } PORTAL.reqDraft = null; closeModal();
+    try { try { _sub = await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; _sub = await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; }   // REQ-NEW-01: المحاولة التانية كانت بتنجح والكود بيتوه (مش متخزّن) — العميل يشوف «تم» من غير رقم طلب PORTAL.reqDraft = null; closeModal();
       // PENDING-REVIEW-TOAST (١ يناير ٢٠٢٧): الحساب تحت المراجعة كان بياخد «تم» من غير كود ومن غير
       //   سبب لإن الطلب مش هيبان — بقى بيشوف الكود وإنه مستني الاعتماد.
       const _code = (_sub && (_sub.code || _sub.request || (_sub.row && _sub.row.code))) || null;
