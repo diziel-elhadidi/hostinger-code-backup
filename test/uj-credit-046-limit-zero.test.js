@@ -31,6 +31,11 @@ const H = require('./_evharness').boot('cr046zero');
   H.ins('offers', { code: 'OF-Z0', client: 'CL-Z0', status: 'جديد', approval: 'معتمد', client_ok: 'موافق', client_ok_at: new Date().toISOString(), price_confirm: 'نعم', price_confirmed_at: new Date().toISOString(), date: today, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', price: 10000, trucks_needed: 1, currency: 'EGP', pay_terms: 'آجل ٣٠ يوم', deliver_by: later, weigh_tol: 0.003, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', qty_plan: 1 });
 
   const uOps = H.user('qa-nb-ops', 'admin', { email_verified: 1 });
+  // قرار محمد ١٦ ديسمبر ٢٠٢٦: السعر لازم اعتماد مدير الحساب قبل البث للملاك (priceapprove).
+  //   الفيكستشر كان بيحط حقل قديم (price_confirm) والبوابة بتقرا offer_price_approvals — فكانت بترفض ٤٠٠.
+  const _accMgr = H.user('qa-acc-mgr', 'admin', { email_verified: 1 });
+  for (const _c of ['OF-Z0']) require('../priceapprove').approve(_c, _accMgr);
+
   const ck = H.sess(uOps);
 
   const r0 = await H.call('POST', '/api/offers/OF-Z0/accept', { cookie: ck, body: { action: 'claim' } });
@@ -38,8 +43,10 @@ const H = require('./_evharness').boot('cr046zero');
 
   const r1 = await H.call('POST', '/api/offers/OF-Z0/accept', { cookie: ck, body: { action: 'accept' } });
   const msg1 = String((r1.json && r1.json.error) || r1.body || '');
-  H.ok(r1.status === 200, '١) عميل حده صفر: القبول بيعدّي بلا بوابة (٢٠٠)', r1.status + ' ' + msg1.slice(0, 200));
-  H.ok(!/حد ائتمان|لن يُقبل/.test(msg1), '١) ومفيش رسالة تعدّي حد', msg1.slice(0, 160));
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦: «الحد الافتراضي صفر لأي عميل… والبوابة لازم تشتغل عند صفر».
+  //   الفحص القديم (قرار ٢٢ ديسمبر «مفيش ائتمان خالص») كان بيتوقع ٢٠٠ — اتقلب على القاعدة الجديدة.
+  H.ok(r1.status === 402, '1) عميل حده صفر + آجل: القبول مرفوض (٤٠٢) — البوابة شغالة عند صفر', r1.status + ' ' + msg1.slice(0, 200));
+  H.ok(/حد|ائتمان/.test(msg1), '1) والرسالة بتقول السبب (الحد الائتماني)', msg1.slice(0, 160));
 
   const acts = [];
   for (const [t, col] of [['action_log', 'action'], ['audit', 'action']]) {
@@ -49,7 +56,8 @@ const H = require('./_evharness').boot('cr046zero');
 
   const CG = require('../credit-gate');
   const c = CG.check('OF-Z0');
-  H.ok(c && c.ok === true && !c.over, '٣) check() بترجّع ok=true وover=false على حد صفر', c && JSON.stringify(c).slice(0, 160));
+  // قرار ٢٥ ديسمبر: صفر = مقفول على الآجل (مش «بيعدّي بلا بوابة»).
+  H.ok(c && c.ok === false && c.over === true, '3) check() بترجّع ok=false وover=true على حد صفر', c && JSON.stringify(c).slice(0, 160));
   H.ok(c && Number(c.limit) === 0, '٣) والحد المقروء = ٠', c && c.limit);
 
   H.done();
