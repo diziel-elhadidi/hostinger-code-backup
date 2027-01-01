@@ -4654,6 +4654,8 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     if (!creating && key === 'offers' && WO_FROM.includes(row.status) && !waiting && ent.can.update && row.client) acts.push(h('button', { class: 'btn gold', title: 'سيتحول إلى أمر شغل وتُضاف إليه شاحنة وسائق', onclick: () => toWorkOrder(row) }, 'تم الاتفاق — حوّل لأمر شغل'), h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'سيتحول إلى أمر شغل وتُضاف إليه شاحنة وسائق'));
     if (!creating && key === 'offers' && row.status === 'تم الاتفاق' && !waiting && S.meta.entities.operations?.can.create && (!row.client_appr || row.client_appr === 'معتمد')) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); assignDialog(row.code); } }, 'إسناد سائق وشاحنة'));
     if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: () => (row.status === 'تم الاتفاق' ? agreementDoc(row) : sntQuote(row)) }, row.status === 'تم الاتفاق' ? 'طباعة الاتفاقية' : 'طباعة عرض السعر'));
+    // PRICE-SCREEN-WIRED: لوحة التسعير — بتنادي المسار القائم، والزرار معطّل برسالة قبل الإرسال
+    if (!creating && key === 'offers' && me_.sees_prices && !['مرفوض', 'ملغي'].includes(String(row.status || ''))) acts.push(pricePanel(row));
     if (!creating && key === 'offers' && me_.sees_prices && row.price > 0 && !waiting && !['مرفوض', 'ملغي'].includes(row.status)) acts.push(h('button', { class: 'btn ghost', onclick: () => quoteWhatsApp(row) }, 'ابعت العرض واتساب'));
 
     // CLIENT-PRICE-APPROVAL-NO-UI (٢٩ ديسمبر ٢٠٢٦، قرار محمد): زرار اعتماد سعر العميل —
@@ -12022,6 +12024,70 @@ function tripDiversionBox(row) {
   };
   load(); return box;
 }
+// ---------- PRICE-SCREEN-WIRED (١ يناير ٢٠٢٧ — أمر محمد): شاشة التسعير كانت read-only ----------
+// المسار موجود وشغال على السيرفر (orderflow.js:417 · POST /api/orderflow/price/<code>) ومحدش بيناديه من الشاشة.
+// القاعدة: **مفيش تسعير جديد هنا** — الشاشة بتنادي نفس المسار، وبتعرض رده ورد خطئه بنص السيرفر زي ما هو
+// (402 فوق حد الائتمان · 409 بوابة المستندات/الائتمان مش قابلة للحساب) — مش «تم» ولا خطأ مبلوع.
+// الهامش بيتحسب من بيانات السجل: سعر العميل (price) − تكلفة المالك المتوقعة (exp_cost)؛ لو التكلفة مش مسجلة
+// بيقول كده ومايخترعش صفر.
+function pricePanel(row) {
+  const UNITS = (S.meta && S.meta.lists && S.meta.lists.price_units_selectable) || ['طن', 'كيلو', 'عربية'];
+  const price = h('input', { type: 'number', min: '0', step: 'any', placeholder: 'سعر العميل', dir: 'ltr', 'aria-label': 'السعر', style: 'max-width:160px' });
+  const unit = h('select', { 'aria-label': 'وحدة الحساب' }, UNITS.map((u) => h('option', { value: u }, u)));
+  if (!row.unit) unit.insertBefore(h('option', { value: '' }, 'اختر وحدة الحساب'), unit.firstChild);
+  try { unit.value = String(row.unit || ''); } catch (e) { }
+  const why = h('input', { type: 'text', placeholder: 'سبب التسعير (٥ حروف على الأقل)', 'aria-label': 'سبب التسعير', style: 'min-width:220px' });
+  const msg = h('div', { class: 'err', style: 'display:none;margin-top:6px' });
+  const hint = h('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' });
+  const margin = h('div', { style: 'font-size:12px;margin-top:6px' });
+  const hist = h('div', { style: 'margin-top:8px;font-size:12px' });
+  const btn = h('button', { class: 'btn gold sm' }, 'سعّر');
+  const showMargin = (r) => {
+    const pr = Number(r && r.price), c = Number(r && r.exp_cost);
+    if (!(pr > 0)) { margin.className = 'muted'; margin.textContent = 'الهامش هيظهر بعد التسعير (سعر العميل − تكلفة المالك).'; return; }
+    if (!(c > 0)) { margin.className = 'muted'; margin.textContent = 'السعر: ' + money(pr) + ' · تكلفة المالك لسه مش مسجّلة، فالهامش مش محسوب (مش صفر).'; return; }
+    margin.className = 'dz-margin'; margin.style.color = (pr - c) < 0 ? 'var(--bad,#b3261e)' : 'var(--good,#1b7f3b)';
+    margin.textContent = 'السعر: ' + money(pr) + ' · تكلفة المالك: ' + money(c) + ' · الهامش: ' + money(pr - c);
+  };
+  const gate = () => {
+    if (!(Number(price.value) > 0)) return 'اكتب سعر أكبر من صفر';
+    if (!String(unit.value || '').trim()) return 'حدد وحدة الحساب (طن / كيلو / عربية) قبل التسعير';
+    if (String(why.value || '').trim().length < 5) return 'سبب التسعير لازم ٥ حروف على الأقل — بيتسجل في التدقيق';
+    return null;
+  };
+  const sync = () => { const g = gate(); btn.disabled = !!g; btn.setAttribute('aria-disabled', g ? 'true' : 'false'); hint.textContent = g || 'جاهز للتسعير — السبب بيتسجل في التدقيق.'; };
+  price.addEventListener('input', sync); why.addEventListener('input', sync); unit.addEventListener('change', sync);
+  const loadHist = async () => {
+    try {
+      const d = await api('offers/' + encodeURIComponent(row.code) + '/price-history');
+      const hs = (d && d.history) || [];
+      hist.replaceChildren(h('b', {}, 'سجل الأسعار والتفاوض'),
+        hs.length ? h('div', {}, hs.slice(-6).reverse().map((x) => h('div', { style: 'padding:3px 0;border-bottom:1px solid var(--line,#eee)' },
+          h('b', {}, money(x.price)), h('span', { class: 'muted' }, ' · ' + String(x.at || x.date || '').slice(0, 16) + (x.by ? ' · ' + x.by : '') + (x.note ? ' · ' + x.note : '')))))
+          : h('div', { class: 'muted' }, 'مفيش سجل أسعار بعد.'));
+    } catch (e) { hist.replaceChildren(h('b', {}, 'سجل الأسعار'), h('div', { class: 'muted' }, tr(e.message))); }
+  };
+  btn.onclick = async () => {
+    const g = gate(); if (g) { msg.textContent = g; msg.style.display = 'block'; return; }
+    msg.style.display = 'none'; btn.disabled = true;
+    try {
+      if (String(unit.value) !== String(row.unit || '')) await api('offers/' + encodeURIComponent(row.code), { method: 'PUT', body: { unit: String(unit.value) } });
+      const r = await api('orderflow/price/' + encodeURIComponent(row.code), { method: 'POST', body: { price: Number(price.value), reason: String(why.value).trim() } });
+      row.price = (r && r.price != null) ? r.price : Number(price.value); row.unit = String(unit.value);
+      toast('اتسعّر الطلب — ' + money(row.price));
+      showMargin(row); loadHist();
+    } catch (e) {
+      msg.textContent = tr(e && e.message ? e.message : 'تعذر التسعير');   // 402/409 بنص السيرفر
+      msg.style.display = 'block';
+    } finally { sync(); }
+  };
+  showMargin(row); sync(); loadHist();
+  return h('div', { class: 'panel dz-price', style: 'flex-basis:100%;margin:8px 0 0;padding:10px 12px' },
+    h('b', { style: 'display:block;margin-bottom:6px' }, 'تسعير الطلب ' + String(row.code || '')),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, price, unit, why, btn),
+    hint, msg, margin, hist);
+}
+
 function stageEventsPanel(row) {
   const EDITABLE = [2, 4, 5, 6, 7, 9, 11, 12, 15];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤) · WP-09: + العهدة (٩) والانتهاء (١٥) للمكتب
   const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
