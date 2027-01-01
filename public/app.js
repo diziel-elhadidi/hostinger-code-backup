@@ -15090,7 +15090,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { terms_ack: !!(termsAckBox && termsAckBox.checked), price_accepted: !!(priceAckBox && priceAckBox.checked), pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    // ACCEPTANCE-ONE-SOURCE (١ يناير ٢٠٢٧): الشاشة كانت بتسجل الموافقة في pricing_state والكنترول بتاعي في
+  //   price_accepted، والسيرفر بيقرا price_accepted بس ⇒ ٤٠٠ والطلب مايتسجلش. الاتنين بقوا من نفس الحالة،
+  //   وكذلك terms_ack من حالة قسم الشروط (ptChk) أو القبول المسجل على السيرفر (ptInfo.accepted).
+    const _priceOk = (String(priceState || '') === 'accepted') || !!(priceAckBox && priceAckBox.checked);
+    const _termsOk = !!(ptChk || (ptInfo && ptInfo.accepted) || (termsAckBox && termsAckBox.checked));
+    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
