@@ -9,10 +9,10 @@ if (start < 0) { console.log('✗ مفيش دالة send بتاعة المعال
 const body = src.slice(start, start + 12000);   // نافذة تغطي جسم send كله
 let pass = 0, fail = 0;
 const t = (n, ok) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n)); };
-t('١) from_place من الـDOM', /domV\('from_place'/.test(body));
-t('٢) to_place من الـDOM', /domV\('to_place'/.test(body));
-t('٣) tons من الـDOM', /domV\('tons'/.test(body));
-t('٤) الحقول النصية (cargo وغيرها) من الـDOM', /for \(const k of \['cargo'/.test(body) && /domV\(k, w\[k\]\)/.test(body));
+t('١) from_place من الحالة الحية (موديل ثم DOM)', /(mv|domV)\('from_place'/.test(body));
+t('٢) to_place من الحالة الحية (موديل ثم DOM)', /(mv|domV)\('to_place'/.test(body));
+t('٣) tons من الحالة الحية (موديل ثم DOM)', /(mv|domV)\('tons'|wizWeightTons\(\)/.test(body));
+t('٤) الحقول النصية (cargo وغيرها) من الحالة الحية', /for \(const k of \['cargo'/.test(body) && /(mv|domV)\(k, w\[k\]\)/.test(body));
 t('٥) truck_type من الـDOM', /domV\("truck_type"/.test(src));
 t('٦) المسودة بتتبعت بالـbody مش فاضي', /requests\/draft', \{ method: 'POST', body: b \}/.test(body));
 t('٧) المسودة ليها مهلة (الزرار مايعلقش)', /_withTimeout\(api\('portal\/requests\/draft'/.test(body) && /draft-timeout/.test(body));
