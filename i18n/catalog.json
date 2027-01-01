@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 21060,
+   "total": 21056,
    "error": 2099,
-   "ui": 17981,
+   "ui": 17978,
    "enum": 181
   }
  },
@@ -103713,10 +103713,6 @@
    "ar": "رحلات مقفولة",
    "en": "Closed trips"
   },
-  "ui.95215": {
-   "ar": "مسجّل",
-   "en": "Registered"
-  },
   "ui.95216": {
    "ar": "المدة التقديرية",
    "en": "Estimated duration"
@@ -103922,23 +103918,23 @@
    "en": "Needs your decision ({})"
   },
   "ui.95267": {
-   "ar": "فقط.",
-   "en": "only.",
+   "ar": "بحث في أماكني وأماكن ديزل…",
+   "en": "Search my places and Diesel places…",
    "src": "ui"
   },
   "ui.95268": {
-   "ar": "رقم فقط",
-   "en": "number only",
+   "ar": "أماكن ديزل المسجّلة",
+   "en": "Diesel registered places",
    "src": "ui"
   },
   "ui.95269": {
-   "ar": "اختر مرة أخرى",
-   "en": "Choose again",
+   "ar": "مسجّل",
+   "en": "Registered",
    "src": "ui"
   },
   "ui.95270": {
-   "ar": "اكتبها مرة أخرى",
-   "en": "Type it again",
+   "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
+   "en": "This place has no map point — save it from the map so it counts",
    "src": "ui"
   },
   "ui.96000": {
@@ -104879,21 +104875,6 @@
   "ui.96187": {
    "ar": "— يحتاج موافقة.",
    "en": "— needs approval.",
-   "src": "ui"
-  },
-  "ui.96188": {
-   "ar": "بحث في أماكني وأماكن ديزل…",
-   "en": "Search my places and Diesel places…",
-   "src": "ui"
-  },
-  "ui.96189": {
-   "ar": "أماكن ديزل المسجّلة",
-   "en": "Diesel registered places",
-   "src": "ui"
-  },
-  "ui.96190": {
-   "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
-   "en": "This place has no map point — save it from the map so it counts",
    "src": "ui"
   }
  }

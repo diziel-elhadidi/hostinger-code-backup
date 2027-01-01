@@ -20597,7 +20597,6 @@ window.I18N_EN={
   "تعديل جهة الاتصال":"Edit contact",
   "نسخ اللينك":"Copy the link",
   "رحلات مقفولة":"Closed trips",
-  "مسجّل":"Registered",
   "المدة التقديرية":"Estimated duration",
   "المدى الاسترشادي للرحلة":"Indicative range for the trip",
   "اطلب نقلة بالسعر ده":"Request a trip at this price",
@@ -20649,10 +20648,10 @@ window.I18N_EN={
   "السرعة {} كم/س":"Speed {} km/h",
   "السرعة":"Speed",
   "محتاج قرارك ({})":"Needs your decision ({})",
-  "فقط.":"only.",
-  "رقم فقط":"number only",
-  "اختر مرة أخرى":"Choose again",
-  "اكتبها مرة أخرى":"Type it again",
+  "بحث في أماكني وأماكن ديزل…":"Search my places and Diesel places…",
+  "أماكن ديزل المسجّلة":"Diesel registered places",
+  "مسجّل":"Registered",
+  "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب":"This place has no map point — save it from the map so it counts",
   "${open} يحتاج قرارك":"${open} needs your decision",
   "المستند يحتوي على ${pr.pages.length} صفحة — لا صفحة ${pg}.":"The document has ${pr.pages.length} pages — no page ${pg}.",
   "يجب تسجيل الدخول.":"You must sign in.",
@@ -20840,8 +20839,5 @@ window.I18N_EN={
   "يحتاج إجراءً (":"Needs an action (",
   "يحتاج مراجعة":"needs review",
   "يوجد مستند ناقص":"A document is missing",
-  "— يحتاج موافقة.":"— needs approval.",
-  "بحث في أماكني وأماكن ديزل…":"Search my places and Diesel places…",
-  "أماكن ديزل المسجّلة":"Diesel registered places",
-  "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب":"This place has no map point — save it from the map so it counts"
+  "— يحتاج موافقة.":"— needs approval."
 };
