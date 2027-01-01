@@ -249,6 +249,13 @@ function errMsgOf(j) {
   return (j && j.error) ? String(j.error) : '';
 }
 try { if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = errMsgOf; } catch (e) {}
+// REQ-STALE-DRAFT-CODE: الحارس بيقيس على **كود/نص السيرفر** مش على الرسالة المترجمة.
+function dzIsStaleDraftErr(e) {
+  const d = (e && e.data) || {};
+  const hay = [String(d.error || ''), String(d.error_en || ''), String((e && e.message) || '')].join(' \u0000 ');
+  return /رقم الطلب غير معروف|أُرسل بالفعل|Unknown request number|already (been )?submitted/i.test(hay);
+}
+try { if (typeof window !== 'undefined' && !window.dzIsStaleDraftErr) window.dzIsStaleDraftErr = dzIsStaleDraftErr; } catch (e) {}
 
 const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
 // بند 445: أول زيارة من غير تفضيل محفوظ (PREF.lang فاضي) → اللغة تلقائية حسب لغة المتصفح. بعد أول اختيار يدوي (setLang) بيتحفظ في PREF.lang ويبقى هو الحاكم دايمًا
@@ -14794,7 +14801,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       // ORDER-SUBMIT-STALE-DRAFT-CODE: الكود مش هوية الطلب. لو المسودة المحفوظة مش موجودة على السيرفر
       // (قاعدة اتعملها restart، أو مسودة قديمة اتحوّلت لطلب)، السيرفر بيرفض «رقم الطلب غير معروف.»
       // أو «هذا الطلب أُرسل بالفعل.» — والطلب كله كان بيضيع. بنرسل طلب جديد مرة واحدة من غير الكود.
-      if (/رقم الطلب غير معروف|أُرسل بالفعل/.test(String((e && e.message) || ''))) {
+      if (dzIsStaleDraftErr(e)) {
         const _b2 = Object.assign({}, b); delete _b2.code; draftCode = null;
         try {
           await api('portal/requests', { method: 'POST', body: _b2 });
