@@ -14018,6 +14018,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   بيتنادوا أثناء الإعداد قبل السطر اللي كان فيه التعريف، وأي قراءة لـstep قبله بترمي
   //   Cannot access step before initialization والمودال بيقفل من غير رسالة (اتأكد بالكونسول على برود).
   let step = 1;
+  // WIZARD-SUBMIT-READS-MODEL-NOT-DOM (١ يناير ٢٠٢٧): المعالج بيركّب **الخطوة النشطة بس**، فأي قراءة
+  //   `domV` وقت الإرسال لحقل في خطوة مش مركّبة بترجع فاضي — وده كان سبب ٣ عيوب (التأمين · الدولة
+  //   والمنفذ · سطر الوزن). الحل: موديل بيتحدّث مع كل إدخال/تنقّل، و`mv` بتقرا منه الأول والـDOM احتياطي.
+  const wizModel = Object.create(null);
+  const mv = (nm, el) => {
+    try { const v = wizModel[nm]; if (v != null && String(v).trim() !== '') return String(v); } catch (e) { }
+    return domV(nm, el);
+  };
   const hm = PORTAL.home || {};
   let projects = PORTAL.projects;
   if (!projects) { try { const d = await api('portal/projects'); projects = d.projects || []; PORTAL.projects = projects; } catch (e) { projects = []; } }
@@ -14187,6 +14195,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   كانت بتعتمد على حقل واحد. بقى: بنقرا الاتنين، وبناخد آخر واحد **فيه قيمة** (الحقل الظاهر
     //   حسب الوحدة أولًا)، والقيمة بتتحوّل حسب الوحدة. الكيلو ⇒ ÷١٠٠٠.
     const _valOf = (nm, el) => {
+      // WIZARD-SUBMIT-READS-MODEL-NOT-DOM: الموديل الأول — الحقل ممكن يكون في خطوة مش مركّبة.
+      try { const _m = wizModel[nm]; if (_m != null && String(_m).trim() !== '') return String(_m); } catch (e) { }
       try { const q = document.querySelectorAll('[name="' + nm + '"]');
         for (let i = q.length - 1; i >= 0; i--) { const v = String(_pickVal(q[i]) || '').trim(); if (v) return v; } } catch (e) { }
       return String(_pickVal(el) || '').trim();
@@ -15049,7 +15059,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const ap = PORTAL.reqAppt, p = String(ap.date || '').split('-');
     if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = String(ap.date || ''); if (ap.time) ptime.value = ap.time; if (pdate.value) dlv.min = pdate.value; mode.onchange(); }
   }
-  const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
+  const snapshot = () => {
+    try { const _c = _captureFields(); for (const _k of Object.keys(_c)) { const _v = _c[_k]; if (_v !== '' && _v != null) wizModel[_k] = String(_v); } } catch (e) { }   // الموديل قبل أي تنقّل
+    PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
@@ -15312,7 +15324,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   وكذلك terms_ack من حالة قسم الشروط (ptChk) أو القبول المسجل على السيرفر (ptInfo.accepted).
     const _priceOk = (String(priceState || '') === 'accepted') || !!(priceAckBox && priceAckBox.checked);
     const _termsOk = !!(ptChk || (ptInfo && ptInfo.accepted) || (termsAckBox && termsAckBox.checked));
-    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: mv('from_place', w.from_place).trim(), to_place: mv('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -15320,7 +15332,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         // UNIT-KG-WEIGHT-MISMATCH (١ يناير ٢٠٢٧): الكمية المخططة كانت بتاخد `tons` للطن و`pieces` لغير الطن
         //   — فالكيلو (وزن مش عدد) كان بيبعت صفر. المصدر بقى دالة الوزن الموحّدة، والعدد للحساب بالقطعة بس.
         const uu = String(unitSel.value || ''); const _isTonU = /طن|\bton\b|tonne/i.test(uu), _isKgU = /كيلو|كجم|\bkg\b|kilo/i.test(uu);
-        const qp = _isTonU ? (+(domV('tons', tons)) || 0) : (_isKgU ? wizWeightTons() : (+piecesIn.value || 0));
+        const qp = _isTonU ? (+(mv('tons', tons)) || 0) : (_isKgU ? wizWeightTons() : (+piecesIn.value || 0));
         if (qp > 0) b.qty_plan = Math.round(qp * 100) / 100;
       }
       if (+piecesIn.value > 0) b.pieces = Math.round(+piecesIn.value * 100) / 100;
@@ -15345,7 +15357,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(pdate.value); b.pickup_time = ptime.value; }
     if (cargoSel.size) { const cc = [...cargoSel].filter(x => x !== '__other'); if (cc.length) b.cargo_codes = cc; }
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
-      const dl = domV('det_load_yn', w.det_load_yn) === 'نعم', du = domV('det_unload_yn', w.det_unload_yn) === 'نعم';
+      const dl = mv('det_load_yn', w.det_load_yn) === 'نعم', du = mv('det_unload_yn', w.det_unload_yn) === 'نعم';
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
       // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
@@ -15353,7 +15365,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (priceState) b.pricing_state = (priceState === 'accepted' && !((priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2))) ? 'needs_quotes' : priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
     if (priceHint != null) b.price_hint = priceHint;
-    const _pm = domV('pay_method', w.pay_method); if (_pm) b.pay_method = PAY_METHOD_ALIAS[_pm] || _pm;   // PAY-METHOD-ONE-LIST: المتبعت = المقبول
+    const _pm = mv('pay_method', w.pay_method); if (_pm) b.pay_method = PAY_METHOD_ALIAS[_pm] || _pm;   // PAY-METHOD-ONE-LIST: المتبعت = المقبول
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
     { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + '\u00A0' + curLabel()); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
@@ -15365,10 +15377,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   السبب: القراءة من الـDOM — والمعالج بيركّب **الخطوة النشطة بس**، فحقل التأمين (خطوة ٣) مش
     //   موجود في الصفحة وقت الإرسال (خطوة ٦) ⇒ القراءة فاضية ⇒ uninsured. المصدر بقى الموديل
     //   (insPicked) والـDOM احتياطي، والقيمة بتتبعت بالإنجليزي اللي السيرفر بيقبله.
-    { const _ins = String(insPicked || domV('ins_type', w.ins_type) || '').trim().toLowerCase();
+    { const _ins = String(insPicked || mv('ins_type', w.ins_type) || '').trim().toLowerCase();
       b.ins_type = (/insured|مؤمن/.test(_ins) && !/uninsured|غير/.test(_ins)) ? 'insured' : 'uninsured'; }
     { const _cv = String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); if (_cv) b.cargo_value = _cv; }   // WIZ-CARGO-VALUE-ALWAYS: القيمة المعلنة بتتبعت دايمًا مش بس مع التأمين
-    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) { const v = domV(k, w[k]); if (v) b[k] = v; }   // SUBMIT-FROM-DOM: من الـDOM بالاسم، مش المتغيّر المقفول
+    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) { const v = mv(k, w[k]); if (v) b[k] = v; }   // SUBMIT-FROM-DOM: من الـDOM بالاسم، مش المتغيّر المقفول
     reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
@@ -15381,7 +15393,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;
     if (extraStops.length) { const _sp = (typeof window !== 'undefined' && window.dzOrderStops) ? window.dzOrderStops.toPayload(extraStops) : null; if (_sp) b.stops = _sp; }   // UI-144: النقاط المتعددة بتروح للسيرفر زي ما هي   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
-      const cv = String(domV('cargo', w.cargo) || '').trim();
+      const cv = String(mv('cargo', w.cargo) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
     // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): الموافقة على شروط الدفع بقت جوه خطوة المراجعة.
@@ -15498,6 +15510,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   } } catch (e) { } };
   const render = () => {
     const _keep = _captureFields();   // القيم قبل أي إعادة بناء
+    try { for (const _k of Object.keys(_keep)) { const _v = _keep[_k]; if (_v !== '' && _v != null) wizModel[_k] = String(_v); } } catch (e) { }   // WIZARD-SUBMIT-READS-MODEL-NOT-DOM: الموديل بيتحدّث مع كل إعادة رسم
     wiz1Restore();   // WIZ-STEP1-ONE-SOURCE: القيم اللي العميل كتبها ترجع قبل أي إعادة بناء
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
     const t = modalEl.querySelector('h3'); const _si = Math.min(Math.max(1, Number(step) || 1), REQ_STEPS.length); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[_si - 1]), n: ARN(_si), m: ARN(REQ_STEPS.length) });   // WIZ-TITLE-STEP-RANGE: step بيوصل ٧ بعد الإرسال ⇒ العنوان كان بيطلع «{step} (٧ من ٦)»
