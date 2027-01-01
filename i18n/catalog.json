@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94231,
+   "ui": 94408,
    "enum": 1
   },
   "counts": {
-   "total": 19897,
+   "total": 20074,
    "error": 2099,
-   "ui": 17379,
+   "ui": 17557,
    "enum": 181
   }
  },
@@ -821,7 +821,7 @@
   },
   "err.0162": {
    "ar": "عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.",
-   "en": "You have too many open reports. The Dizel team will respond to them first.",
+   "en": "You have too many open reports. The Diziel team will respond to them first.",
    "src": "error"
   },
   "err.0163": {
@@ -1021,7 +1021,7 @@
   },
   "err.0202": {
    "ar": "موافقة المالك من حساب المورد أو المالك بس",
-   "en": "Owner approval is only from a owner or owner account",
+   "en": "Owner approval is only from a supplier or owner account",
    "src": "error"
   },
   "err.0203": {
@@ -1391,7 +1391,7 @@
   },
   "err.0276": {
    "ar": "طلبات عقود التشغيل لفريق ديزل بس",
-   "en": "Operating contract requests are for the Dizel team only",
+   "en": "Operating contract requests are for the Diziel team only",
    "src": "error"
   },
   "err.0277": {
@@ -2226,7 +2226,7 @@
   },
   "ui.0003": {
    "ar": "العميل بيطلب — وفريق ديزل يحوّلها عقد بسعر وشروط",
-   "en": "The client requests — Dizel turns it into a contract with price and terms",
+   "en": "The client requests — Diziel turns it into a contract with price and terms",
    "src": "ui"
   },
   "ui.0004": {
@@ -3986,13 +3986,13 @@
    "src": "ui"
   },
   "ui.0357": {
-   "ar": "حساب المالكين على الأمر",
-   "en": "Owners' account on the order",
+   "ar": "حساب الموردين على الأمر",
+   "en": "Suppliers' account on the order",
    "src": "ui"
   },
   "ui.0358": {
-   "ar": "فاتورة المالك",
-   "en": "Owner invoice",
+   "ar": "فاتورة المورد",
+   "en": "Supplier invoice",
    "src": "ui"
   },
   "ui.0359": {
@@ -4326,8 +4326,8 @@
    "src": "ui"
   },
   "ui.0425": {
-   "ar": "رابط تسجيل المالكين وملاك السيارات",
-   "en": "Owner and truck owner sign-up link",
+   "ar": "رابط تسجيل الموردين وملاك السيارات",
+   "en": "Supplier and truck owner sign-up link",
    "src": "ui"
   },
   "ui.0426": {
@@ -6396,8 +6396,8 @@
    "src": "ui"
   },
   "ui.0839": {
-   "ar": "اختر المالك الجديد",
-   "en": "Choose the new owner",
+   "ar": "اختر المورد الجديد",
+   "en": "Choose the new supplier",
    "src": "ui"
   },
   "ui.0840": {
@@ -6751,8 +6751,8 @@
    "src": "ui"
   },
   "ui.0910": {
-   "ar": "اسم المالك / المؤسسة",
-   "en": "Owner / organisation name",
+   "ar": "اسم المورد / المؤسسة",
+   "en": "Supplier / organisation name",
    "src": "ui"
   },
   "ui.0911": {
@@ -6996,8 +6996,8 @@
    "src": "ui"
   },
   "ui.0959": {
-   "ar": "اعتماد تسوية المالك",
-   "en": "Approve owner settlement",
+   "ar": "اعتماد تسوية المورد",
+   "en": "Approve supplier settlement",
    "src": "ui"
   },
   "ui.0960": {
@@ -8197,13 +8197,13 @@
    "src": "ui"
   },
   "ui.1200": {
-   "ar": "الرحلة اتسلّمت وإثبات التسليم مرفوع. مستنية اعتماد تسوية المالك من الحسابات.",
-   "en": "The trip is delivered and the proof of delivery is uploaded. Waiting for accounts to approve the owner settlement.",
+   "ar": "الرحلة اتسلّمت وإثبات التسليم مرفوع. مستنية اعتماد تسوية المورد من الحسابات.",
+   "en": "The trip is delivered and the proof of delivery is uploaded. Waiting for accounts to approve the supplier settlement.",
    "src": "ui"
   },
   "ui.1201": {
-   "ar": "الرحلة سُلّمت ولم يُسجَّل نولون المالك بعد، فلا يمكن اعتماد التسوية.",
-   "en": "The trip is delivered but the owner freight isn't recorded, so the settlement can't be approved.",
+   "ar": "الرحلة سُلّمت ولم يُسجَّل نولون المورد بعد، فلا يمكن اعتماد التسوية.",
+   "en": "The trip is delivered but the supplier freight isn't recorded, so the settlement can't be approved.",
    "src": "ui"
   },
   "ui.1202": {
@@ -9182,8 +9182,8 @@
    "src": "ui"
   },
   "ui.1397": {
-   "ar": "العميل والمالك",
-   "en": "Client & owner",
+   "ar": "العميل والمورد",
+   "en": "Client & supplier",
    "src": "ui"
   },
   "ui.1398": {
@@ -10028,8 +10028,8 @@
    "src": "ui"
   },
   "ui.1566": {
-   "ar": "المالك",
-   "en": "Owner",
+   "ar": "المورد",
+   "en": "Supplier",
    "src": "ui"
   },
   "ui.1567": {
@@ -10038,8 +10038,8 @@
    "src": "ui"
   },
   "ui.1568": {
-   "ar": "المالك الجديد",
-   "en": "New owner",
+   "ar": "المورد الجديد",
+   "en": "New supplier",
    "src": "ui"
   },
   "ui.1569": {
@@ -10058,13 +10058,13 @@
    "src": "ui"
   },
   "ui.1572": {
-   "ar": "المالك الحالي: ${truck.supplier_name || truck.supplier}. التغيير يتم فقط بعد موافقة الإدارة.",
-   "en": "Current owner: {}. Changes only after management approval.",
+   "ar": "المورد الحالي: {}. التغيير يتم فقط بعد موافقة الإدارة.",
+   "en": "Current supplier: {}. Changes only after management approval.",
    "src": "ui"
   },
   "ui.1573": {
-   "ar": "المالك السابق",
-   "en": "Previous owner",
+   "ar": "المورد السابق",
+   "en": "Previous supplier",
    "src": "ui"
   },
   "ui.1574": {
@@ -10078,8 +10078,8 @@
    "src": "ui"
   },
   "ui.1576": {
-   "ar": "المالك فقط",
-   "en": "Owner only",
+   "ar": "المورد فقط",
+   "en": "Supplier only",
    "src": "ui"
   },
   "ui.1577": {
@@ -10088,8 +10088,8 @@
    "src": "ui"
   },
   "ui.1578": {
-   "ar": "المالك لن يصبح مستحقاً للصرف قبل رفع إثبات التسليم. ارفعه من المرفقات أدناه (النوع: إثبات تسليم) وبعدها تعتمد الحسابات التسوية.",
-   "en": "The owner won't be payable before the proof of delivery is uploaded. Upload it from the attachments below (type: proof of delivery), then accounts approve the settlement.",
+   "ar": "المورد لن يصبح مستحقاً للصرف قبل رفع إثبات التسليم. ارفعه من المرفقات أدناه (النوع: إثبات تسليم) وبعدها تعتمد الحسابات التسوية.",
+   "en": "The supplier won't be payable before the proof of delivery is uploaded. Upload it from the attachments below (type: proof of delivery), then accounts approve the settlement.",
    "src": "ui"
   },
   "ui.1579": {
@@ -10103,8 +10103,8 @@
    "src": "ui"
   },
   "ui.1581": {
-   "ar": "المالكين",
-   "en": "Owners",
+   "ar": "الموردين",
+   "en": "Suppliers",
    "src": "ui"
   },
   "ui.1582": {
@@ -11499,8 +11499,8 @@
    "src": "ui"
   },
   "ui.1860": {
-   "ar": "تطبيق المالكين",
-   "en": "Owners app",
+   "ar": "تطبيق الموردين",
+   "en": "Suppliers app",
    "src": "ui"
   },
   "ui.1861": {
@@ -11749,8 +11749,8 @@
    "src": "ui"
   },
   "ui.1910": {
-   "ar": "تكلفة المالكين",
-   "en": "Owner cost",
+   "ar": "تكلفة الموردين",
+   "en": "Supplier cost",
    "src": "ui"
   },
   "ui.1911": {
@@ -14519,8 +14519,8 @@
    "src": "ui"
   },
   "ui.2464": {
-   "ar": "طلب تغيير المالك",
-   "en": "Owner change request",
+   "ar": "طلب تغيير المورد",
+   "en": "Supplier change request",
    "src": "ui"
   },
   "ui.2465": {
@@ -18309,8 +18309,8 @@
    "src": "ui"
   },
   "ui.3224": {
-   "ar": "ناقص نولون المالك",
-   "en": "Owner freight missing",
+   "ar": "ناقص نولون المورد",
+   "en": "Supplier freight missing",
    "src": "ui"
   },
   "ui.3225": {
@@ -18674,8 +18674,8 @@
    "src": "ui"
   },
   "ui.3297": {
-   "ar": "نولون المالك",
-   "en": "Owner freight",
+   "ar": "نولون المورد",
+   "en": "Supplier freight",
    "src": "ui"
   },
   "ui.3298": {
@@ -18954,8 +18954,8 @@
    "src": "ui"
   },
   "ui.3353": {
-   "ar": "يُخصم على المالك (من مستحقه)",
-   "en": "Deducted from the owner (from his dues)",
+   "ar": "يُخصم على المورد (من مستحقه)",
+   "en": "Deducted from the supplier (from his dues)",
    "src": "ui"
   },
   "ui.3354": {
@@ -19139,8 +19139,8 @@
    "src": "ui"
   },
   "ui.3390": {
-   "ar": "عروض أسعار المالكين",
-   "en": "Owner quotes",
+   "ar": "عروض أسعار الموردين",
+   "en": "Supplier quotes",
    "src": "ui"
   },
   "ui.3391": {
@@ -19254,8 +19254,8 @@
    "src": "ui"
   },
   "ui.3413": {
-   "ar": "متابعة المالكين",
-   "en": "Owner follow-up",
+   "ar": "متابعة الموردين",
+   "en": "Supplier follow-up",
    "src": "ui"
   },
   "ui.3414": {
@@ -19464,8 +19464,8 @@
    "src": "ui"
   },
   "ui.3455": {
-   "ar": "تم تسجيل رد المالك",
-   "en": "Owner reply recorded",
+   "ar": "تم تسجيل رد المورد",
+   "en": "Supplier reply recorded",
    "src": "ui"
   },
   "ui.3456": {
@@ -19539,8 +19539,8 @@
    "src": "ui"
   },
   "ui.3470": {
-   "ar": "سعّر للعميل من عروض المالكين",
-   "en": "Price the client from owner quotes",
+   "ar": "سعّر للعميل من عروض الموردين",
+   "en": "Price the client from supplier quotes",
    "src": "ui"
   },
   "ui.3471": {
@@ -19654,8 +19654,8 @@
    "src": "ui"
   },
   "ui.3493": {
-   "ar": "مالوش حساب على تطبيق المالك: هتكلمه وتسجّل رده بنفسك",
-   "en": "No owner-app account: call him and record his reply yourself",
+   "ar": "مالوش حساب على تطبيق المورد: هتكلمه وتسجّل رده بنفسك",
+   "en": "No supplier-app account: call him and record his reply yourself",
    "src": "ui"
   },
   "ui.3494": {
@@ -19669,8 +19669,8 @@
    "src": "ui"
   },
   "ui.3496": {
-   "ar": "المالك يرى خط السير والبضاعة والحمولة فقط. لا يرى اسم العميل ولا سعره ولا عروض المالكين الآخرين.",
-   "en": "The owner sees the route, cargo and weight only. He never sees the client's name, the client's price or other owners' quotes.",
+   "ar": "المورد يرى خط السير والبضاعة والحمولة فقط. لا يرى اسم العميل ولا سعره ولا عروض الموردين الآخرين.",
+   "en": "The supplier sees the route, cargo and weight only. He never sees the client's name, the client's price or other suppliers' quotes.",
    "src": "ui"
   },
   "ui.3497": {
@@ -19704,7 +19704,7 @@
    "src": "ui"
   },
   "ui.3503": {
-   "ar": "رد المالك ${q.supplier_name} — ${q.code}",
+   "ar": "رد المورد {} — {}",
    "en": "Reply from {} — {}",
    "src": "ui"
   },
@@ -19729,8 +19729,8 @@
    "src": "ui"
   },
   "ui.3508": {
-   "ar": "ملاحظة المالك",
-   "en": "Owner note",
+   "ar": "ملاحظة المورد",
+   "en": "Supplier note",
    "src": "ui"
   },
   "ui.3509": {
@@ -19739,13 +19739,13 @@
    "src": "ui"
   },
   "ui.3510": {
-   "ar": "المالك اعتذر",
-   "en": "Owner declined",
+   "ar": "المورد اعتذر",
+   "en": "Supplier declined",
    "src": "ui"
   },
   "ui.3511": {
-   "ar": "سعر العميل من عروض المالكين — {code}",
-   "en": "Client price from owner quotes — {code}",
+   "ar": "سعر العميل من عروض الموردين — {}",
+   "en": "Client price from supplier quotes — {}",
    "src": "ui"
   },
   "ui.3512": {
@@ -20104,8 +20104,8 @@
    "src": "ui"
   },
   "ui.3583": {
-   "ar": "سعر المالك",
-   "en": "Owner price",
+   "ar": "سعر المورد",
+   "en": "Supplier price",
    "src": "ui"
   },
   "ui.3584": {
@@ -20124,8 +20124,8 @@
    "src": "ui"
   },
   "ui.3587": {
-   "ar": "انشر لكل المالكين",
-   "en": "Publish to all owners",
+   "ar": "انشر لكل الموردين",
+   "en": "Publish to all suppliers",
    "src": "ui"
   },
   "ui.3588": {
@@ -20144,8 +20144,8 @@
    "src": "ui"
   },
   "ui.3591": {
-   "ar": "بتشوف سعر العميل بس (سعر المالك + عمولة ديزل). أسعار المالكين للإدارة والحسابات والأوبريشن.",
-   "en": "You see the client price only (owner price + Diziel commission). Owner prices are for management, accounts and operations.",
+   "ar": "بتشوف سعر العميل بس (سعر المورد + عمولة ديزل). أسعار الموردين للإدارة والحسابات والأوبريشن.",
+   "en": "You see the client price only (supplier price + Diziel commission). Supplier prices are for management, accounts and operations.",
    "src": "ui"
   },
   "ui.3592": {
@@ -20159,8 +20159,8 @@
    "src": "ui"
   },
   "ui.3594": {
-   "ar": "انسحب المالك",
-   "en": "Owner withdrew",
+   "ar": "انسحب المورد",
+   "en": "Supplier withdrew",
    "src": "ui"
   },
   "ui.3595": {
@@ -20234,8 +20234,8 @@
    "src": "ui"
   },
   "ui.3609": {
-   "ar": "كل المالكين وصلهم الطلب بالفعل",
-   "en": "Every owner already has the request",
+   "ar": "كل الموردين وصلهم الطلب بالفعل",
+   "en": "Every supplier already has the request",
    "src": "ui"
   },
   "ui.3610": {
@@ -20399,8 +20399,8 @@
    "src": "ui"
   },
   "ui.3642": {
-   "ar": "مهلة انسحاب المالك بعد القبول (دقيقة)",
-   "en": "Owner withdrawal window after acceptance (minutes)",
+   "ar": "مهلة انسحاب المورد بعد القبول (دقيقة)",
+   "en": "Supplier withdrawal window after acceptance (minutes)",
    "src": "ui"
   },
   "ui.3643": {
@@ -20544,13 +20544,13 @@
    "src": "ui"
   },
   "ui.3671": {
-   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.",
-   "en": "The owner you chose withdrew. Choose another offer, or contact us.",
+   "ar": "المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.",
+   "en": "The supplier you chose withdrew. Choose another offer, or contact us.",
    "src": "ui"
   },
   "ui.3672": {
-   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ.",
-   "en": "The owner you chose withdrew.",
+   "ar": "المورد الذي اخترت عرضه اعتذر عن التنفيذ.",
+   "en": "The supplier you chose withdrew.",
    "src": "ui"
   },
   "ui.3673": {
@@ -20674,28 +20674,28 @@
    "src": "ui"
   },
   "ui.3697": {
-   "ar": "السعر المعروض على المالك للشاحنة",
-   "en": "Price offered to the owner per truck",
+   "ar": "السعر المعروض على المورد للشاحنة",
+   "en": "Price offered to the supplier per truck",
    "src": "ui"
   },
   "ui.3698": {
-   "ar": "لو كتبته: المالك يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مالك يبعت سعره.",
-   "en": "If you enter it, the owner accepts, rejects or proposes another price. If left empty, each owner sends his own price.",
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مورد يبعت سعره.",
+   "en": "If you enter it, the supplier accepts, rejects or proposes another price. If left empty, each supplier sends his own price.",
    "src": "ui"
   },
   "ui.3699": {
-   "ar": "لو كتبته: المالك يقبله أو يرفض أو يقترح سعر تاني.",
-   "en": "If you enter it, the owner accepts, rejects or proposes another price.",
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني.",
+   "en": "If you enter it, the supplier accepts, rejects or proposes another price.",
    "src": "ui"
   },
   "ui.3700": {
-   "ar": "نشر الطلب لكل المالكين — {code}",
-   "en": "Publish the order to all owners — {code}",
+   "ar": "نشر الطلب لكل الموردين — {}",
+   "en": "Publish to all suppliers — {}",
    "src": "ui"
   },
   "ui.3701": {
-   "ar": "سيُرسل الطلب إلى كل المالكين الذين لديهم شاحنات معتمدة ويصلهم إشعار. يرى العميل العروض في تطبيقه بسعر المالك + عمولة ديزل ويختار.",
-   "en": "The request goes to every owner with approved trucks and they are notified. The client sees the offers in his app at owner price + Diziel commission and chooses.",
+   "ar": "سيُرسل الطلب إلى كل الموردين الذين لديهم شاحنات معتمدة ويصلهم إشعار. يرى العميل العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار.",
+   "en": "The request goes to every supplier with approved trucks and they are notified. The client sees the offers in his app at supplier price + Diziel commission and chooses.",
    "src": "ui"
   },
   "ui.3702": {
@@ -20854,8 +20854,8 @@
    "src": "ui"
   },
   "ui.3733": {
-   "ar": "المالكين والملاك",
-   "en": "Owners & owners",
+   "ar": "الموردين والملاك",
+   "en": "Suppliers & owners",
    "src": "ui"
   },
   "ui.3734": {
@@ -20889,8 +20889,8 @@
    "src": "ui"
   },
   "ui.3740": {
-   "ar": "لا يوجد مالكون معتمدون. أضف مالكًا من صفحة المالكين والملاك أولًا.",
-   "en": "No approved owners. Add a owner from the Owners & owners page first.",
+   "ar": "لا يوجد موردون معتمدون. أضف موردًا من صفحة الموردين والملاك أولًا.",
+   "en": "No approved suppliers. Add a supplier from the Suppliers & owners page first.",
    "src": "ui"
   },
   "ui.3741": {
@@ -20900,7 +20900,7 @@
   },
   "ui.3742": {
    "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الموردين والملاك\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
-   "en": "The owner and owners must be registered in \"Owners & owners\" first: one owner (type \"Owner\") and two different owners (type \"Individual owner\").",
+   "en": "The supplier and owners must be registered in \"Suppliers & owners\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
    "src": "ui"
   },
   "ui.3743": {
@@ -20994,8 +20994,8 @@
    "src": "ui"
   },
   "ui.3761": {
-   "ar": "سجّل هنا العهدة التي استلمها السائق من العميل (تُخصم من: العميل والمالك). ستُرسل إلى الحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمالك.",
-   "en": "Record here the custody the driver received from the client (deducted from: client and owner). It goes to accounts, and once approved it appears in the client and owner statements.",
+   "ar": "سجّل هنا العهدة التي استلمها السائق من العميل (تُخصم من: العميل والمورد). ستُرسل إلى الحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمورد.",
+   "en": "Record here the custody the driver received from the client (deducted from: client and supplier). It goes to accounts, and once approved it appears in the client and supplier statements.",
    "src": "ui"
   },
   "ui.3762": {
@@ -21690,12 +21690,12 @@
   },
   "ui.3900": {
    "ar": "المورد والمالك",
-   "en": "Owner & owner",
+   "en": "Supplier & owner",
    "src": "ui"
   },
   "ui.3901": {
    "ar": "فحص المورد والمالك",
-   "en": "Owner & owner check",
+   "en": "Supplier & owner check",
    "src": "ui"
   },
   "ui.3902": {
@@ -22834,8 +22834,8 @@
    "src": "ui"
   },
   "ui.4130": {
-   "ar": "الشغلانة المباشرة: الشركة بتدفع للمالك وتحصّل من العميل بعد مدة السداد، فمحتاجة رأس مال تشغيلي بقيمة تكلفة المالك.",
-   "en": "Direct deals: the company pays the owner and collects from the client after the credit period, so it needs working capital equal to the owner cost.",
+   "ar": "الشغلانة المباشرة: الشركة بتدفع للمورد وتحصّل من العميل بعد مدة السداد، فمحتاجة رأس مال تشغيلي بقيمة تكلفة المورد.",
+   "en": "Direct deals: the company pays the supplier and collects from the client after the credit period, so it needs working capital equal to the supplier cost.",
    "src": "ui"
   },
   "ui.4131": {
@@ -22859,8 +22859,8 @@
    "src": "ui"
   },
   "ui.4135": {
-   "ar": "تكلفة المالك المتوقعة",
-   "en": "Expected owner cost",
+   "ar": "تكلفة المورد المتوقعة",
+   "en": "Expected supplier cost",
    "src": "ui"
   },
   "ui.4136": {
@@ -22884,8 +22884,8 @@
    "src": "ui"
   },
   "ui.4140": {
-   "ar": "إجمالي المالك",
-   "en": "Owner total",
+   "ar": "إجمالي المورد",
+   "en": "Supplier total",
    "src": "ui"
   },
   "ui.4141": {
@@ -23305,12 +23305,12 @@
   },
   "ui.4224": {
    "ar": "كل مركبة لها مورد ومالك. إن كان المالك هو المورد نفسه فاتركها فارغة.",
-   "en": "Every vehicle has a owner and an owner. If the owner is the owner himself, leave it empty.",
+   "en": "Every vehicle has a supplier and an owner. If the owner is the supplier himself, leave it empty.",
    "src": "ui"
   },
   "ui.4225": {
    "ar": "كل مركبة لها مورد ومالك. لو المالك هو المورد نفسه سيبها فاضية. المورد هو المسؤول عن إجمالي حساب الشاحنة، والنظام لا يسجّل نسب ملكية.",
-   "en": "Every vehicle has a owner and an owner. If the owner is the owner himself, leave it empty. The owner is responsible for the truck's whole account; the system records no ownership shares.",
+   "en": "Every vehicle has a supplier and an owner. If the owner is the supplier himself, leave it empty. The supplier is responsible for the truck's whole account; the system records no ownership shares.",
    "src": "ui"
   },
   "ui.4226": {
@@ -23384,13 +23384,13 @@
    "src": "ui"
   },
   "ui.4240": {
-   "ar": "المقطورة الجديدة هتاخد كود مقطورة تلقائي وتتربط بنفس القاطرة، بنفس المالك. تقدر تفصلهم بعدين.",
-   "en": "The new trailer gets an automatic trailer code and is linked to the same tractor, with the same owner. You can separate them later.",
+   "ar": "المقطورة الجديدة هتاخد كود مقطورة تلقائي وتتربط بنفس القاطرة، بنفس المورد. تقدر تفصلهم بعدين.",
+   "en": "The new trailer gets an automatic trailer code and is linked to the same tractor, with the same supplier. You can separate them later.",
    "src": "ui"
   },
   "ui.4241": {
-   "ar": "المقطورة هتاخد كود مقطورة تلقائي وتتربط بالقاطرة دي، بنفس المالك. تقدر تفصلها بعدين من زر (فصل المقطورة).",
-   "en": "The trailer gets an automatic trailer code and is linked to this tractor, with the same owner. You can separate it later with the (Separate trailer) button.",
+   "ar": "المقطورة هتاخد كود مقطورة تلقائي وتتربط بالقاطرة دي، بنفس المورد. تقدر تفصلها بعدين من زر (فصل المقطورة).",
+   "en": "The trailer gets an automatic trailer code and is linked to this tractor, with the same supplier. You can separate it later with the (Separate trailer) button.",
    "src": "ui"
   },
   "ui.4242": {
@@ -23499,8 +23499,8 @@
    "src": "ui"
   },
   "ui.4263": {
-   "ar": "بحث برقم القاطرة أو المقطورة أو المالك…",
-   "en": "Search by tractor, trailer or owner…",
+   "ar": "بحث برقم القاطرة أو المقطورة أو المورد…",
+   "en": "Search by tractor, trailer or supplier…",
    "src": "ui"
   },
   "ui.4264": {
@@ -23574,8 +23574,8 @@
    "src": "ui"
   },
   "ui.4278": {
-   "ar": "طريقة حساب المالك",
-   "en": "Owner calculation basis",
+   "ar": "طريقة حساب المورد",
+   "en": "Supplier calculation basis",
    "src": "ui"
   },
   "ui.4279": {
@@ -23949,8 +23949,8 @@
    "src": "ui"
   },
   "ui.4353": {
-   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل فاتورة العميل وحساب المالك. قبل كده الحساب تقديري بالكمية المتفق عليها.",
-   "en": "What you record is approved at once and enters the client invoice and the owner account. Until then the account is an estimate on the agreed quantity.",
+   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل فاتورة العميل وحساب المورد. قبل كده الحساب تقديري بالكمية المتفق عليها.",
+   "en": "What you record is approved at once and enters the client invoice and the supplier account. Until then the account is an estimate on the agreed quantity.",
    "src": "ui"
   },
   "ui.4354": {
@@ -24130,7 +24130,7 @@
   },
   "ui.4389": {
    "ar": "المورد لازم يكون مسجّل في \"الموردين والملاك\" الأول (نوع \"مورد\")، والمالك لو غير المورد (نوع \"مالك فرد\").",
-   "en": "The owner must be registered under \"Owners & owners\" first (type \"Owner\"), and the owner too if he is not the owner (type \"Individual owner\").",
+   "en": "The supplier must be registered under \"Suppliers & owners\" first (type \"Supplier\"), and the owner too if he is not the supplier (type \"Individual owner\").",
    "src": "ui"
   },
   "ui.4390": {
@@ -24150,7 +24150,7 @@
   },
   "ui.4393": {
    "ar": "اختر المورد والمالك. المورد بعد الحفظ لا يتغير إلا بطلب توافق عليه الإدارة.",
-   "en": "Choose the owner and the owner. After saving, the owner changes only through a request approved by management.",
+   "en": "Choose the supplier and the owner. After saving, the supplier changes only through a request approved by management.",
    "src": "ui"
   },
   "ui.4394": {
@@ -24334,8 +24334,8 @@
    "src": "ui"
   },
   "ui.4430": {
-   "ar": "طباعة مستخلص المالك",
-   "en": "Print owner statement",
+   "ar": "طباعة مستخلص المورد",
+   "en": "Print supplier statement",
    "src": "ui"
   },
   "ui.4431": {
@@ -24359,8 +24359,8 @@
    "src": "ui"
   },
   "ui.4435": {
-   "ar": "معتمدة${row.review_by ? ' من ' + row.review_by : ''}. داخلة في كشف حساب العميل ومستحق المالك، والسعر مثبّت عليها.",
-   "en": "Approved{}. It is in the client statement and the owner payable, and its rate is fixed.",
+   "ar": "معتمدة{}. داخلة في كشف حساب العميل ومستحق المورد، والسعر مثبّت عليها.",
+   "en": "Approved{}. It is in the client statement and the supplier payable, and its rate is fixed.",
    "src": "ui"
   },
   "ui.4436": {
@@ -24459,13 +24459,13 @@
    "src": "ui"
   },
   "ui.4455": {
-   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). الفاتورة بتتبعت لمدير الحسابات، وبعد اعتمادها تدخل كشف العميل ومستحق المالك.",
-   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). The invoice goes to the accounts manager; once approved it enters the client statement and the owner payable.",
+   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). الفاتورة بتتبعت لمدير الحسابات، وبعد اعتمادها تدخل كشف العميل ومستحق المورد.",
+   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). The invoice goes to the accounts manager; once approved it enters the client statement and the supplier payable.",
    "src": "ui"
   },
   "ui.4456": {
-   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). اللي بتسجّله بيتعتمد على طول ويدخل كشف العميل ومستحق المالك.",
-   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). What you record is approved at once and enters the client statement and the owner payable.",
+   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). اللي بتسجّله بيتعتمد على طول ويدخل كشف العميل ومستحق المورد.",
+   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). What you record is approved at once and enters the client statement and the supplier payable.",
    "src": "ui"
   },
   "ui.4457": {
@@ -24504,8 +24504,8 @@
    "src": "ui"
   },
   "ui.4464": {
-   "ar": "اعتماد فاتورة الإيجار ${b.code} عن الفترة ${rentPeriod(b)}؟ هتدخل كشف حساب العميل ومستحق المالك، والسعر يتثبّت عليها.",
-   "en": "Approve rental invoice {} for the period {}? It will enter the client statement and the owner payable, and its rate will be fixed.",
+   "ar": "اعتماد فاتورة الإيجار {} عن الفترة {}؟ هتدخل كشف حساب العميل ومستحق المورد، والسعر يتثبّت عليها.",
+   "en": "Approve rental invoice {} for the period {}? It will enter the client statement and the supplier payable, and its rate will be fixed.",
    "src": "ui"
   },
   "ui.4465": {
@@ -25304,8 +25304,8 @@
    "src": "ui"
   },
   "ui.4624": {
-   "ar": "خصم وتحصيل من المالكين",
-   "en": "Withholding from owners",
+   "ar": "خصم وتحصيل من الموردين",
+   "en": "Withholding from suppliers",
    "src": "ui"
   },
   "ui.4625": {
@@ -25419,8 +25419,8 @@
    "src": "ui"
   },
   "ui.4647": {
-   "ar": "نسبة الخصم الضريبي من المالكين (0.01 = 1%)",
-   "en": "Withholding rate from owners (0.01 = 1%)",
+   "ar": "نسبة الخصم الضريبي من الموردين (0.01 = 1%)",
+   "en": "Withholding rate from suppliers (0.01 = 1%)",
    "src": "ui"
   },
   "ui.4648": {
@@ -25434,8 +25434,8 @@
    "src": "ui"
   },
   "ui.4650": {
-   "ar": "نسبة خصم المالكين",
-   "en": "Owner withholding rate",
+   "ar": "نسبة خصم الموردين",
+   "en": "Supplier withholding rate",
    "src": "ui"
   },
   "ui.4651": {
@@ -25499,8 +25499,8 @@
    "src": "ui"
   },
   "ui.4663": {
-   "ar": "اختار المالك",
-   "en": "Choose the owner",
+   "ar": "اختار المورد",
+   "en": "Choose the supplier",
    "src": "ui"
   },
   "ui.4664": {
@@ -25519,8 +25519,8 @@
    "src": "ui"
   },
   "ui.4667": {
-   "ar": "ضريبة خصمناها من المالك",
-   "en": "Tax we withheld from the owner",
+   "ar": "ضريبة خصمناها من المورد",
+   "en": "Tax we withheld from the supplier",
    "src": "ui"
   },
   "ui.4668": {
@@ -25529,8 +25529,8 @@
    "src": "ui"
   },
   "ui.4669": {
-   "ar": "خصمنا الضريبة من مستحق المالك وقت السداد. المبلغ بينزل من رصيد المالك، ويبقى مستحق علينا نورّده للمصلحة.",
-   "en": "We withheld the tax from the owner's due at payment. The amount reduces the owner balance and is owed by us to the authority.",
+   "ar": "خصمنا الضريبة من مستحق المورد وقت السداد. المبلغ بينزل من رصيد المورد، ويبقى مستحق علينا نورّده للمصلحة.",
+   "en": "We withheld the tax from the supplier's due at payment. The amount reduces the supplier balance and is owed by us to the authority.",
    "src": "ui"
   },
   "ui.4670": {
@@ -25544,8 +25544,8 @@
    "src": "ui"
   },
   "ui.4672": {
-   "ar": "المالك *",
-   "en": "Owner *",
+   "ar": "المورد *",
+   "en": "Supplier *",
    "src": "ui"
   },
   "ui.4673": {
@@ -25604,8 +25604,8 @@
    "src": "ui"
   },
   "ui.4684": {
-   "ar": "ضريبة الخصم والتحصيل اللي بنخصمها من مستحقات المالكين وقت السداد. بتنزل من رصيد المالك، وبتفضل مستحقة علينا لحد ما نورّدها للمصلحة كل ربع سنة.",
-   "en": "Withholding tax we deduct from owner dues at payment. It reduces the owner balance and stays owed by us until remitted to the authority each quarter.",
+   "ar": "ضريبة الخصم والتحصيل اللي بنخصمها من مستحقات الموردين وقت السداد. بتنزل من رصيد المورد، وبتفضل مستحقة علينا لحد ما نورّدها للمصلحة كل ربع سنة.",
+   "en": "Withholding tax we deduct from supplier dues at payment. It reduces the supplier balance and stays owed by us until remitted to the authority each quarter.",
    "src": "ui"
   },
   "ui.4685": {
@@ -25614,8 +25614,8 @@
    "src": "ui"
   },
   "ui.4686": {
-   "ar": "المخصوم من المالكين",
-   "en": "Withheld from owners",
+   "ar": "المخصوم من الموردين",
+   "en": "Withheld from suppliers",
    "src": "ui"
   },
   "ui.4687": {
@@ -25709,8 +25709,8 @@
    "src": "ui"
   },
   "ui.4705": {
-   "ar": "قيود الخصم من المالكين",
-   "en": "Owner withholding entries",
+   "ar": "قيود الخصم من الموردين",
+   "en": "Supplier withholding entries",
    "src": "ui"
   },
   "ui.4706": {
@@ -27089,8 +27089,8 @@
    "src": "ui"
   },
   "ui.4982": {
-   "ar": "نولون المالك للوحدة",
-   "en": "Owner rate per unit",
+   "ar": "نولون المورد للوحدة",
+   "en": "Supplier rate per unit",
    "src": "ui"
   },
   "ui.4983": {
@@ -27109,8 +27109,8 @@
    "src": "ui"
   },
   "ui.4986": {
-   "ar": "المالك يُحاسَب",
-   "en": "Owner is paid",
+   "ar": "المورد يُحاسَب",
+   "en": "Supplier is paid",
    "src": "ui"
   },
   "ui.4987": {
@@ -27149,13 +27149,13 @@
    "src": "ui"
   },
   "ui.4994": {
-   "ar": "النولون من عرض المالك المقبول على الطلب. تقدر تعدّله.",
-   "en": "Rate taken from the owner's accepted quote on this request. You can change it.",
+   "ar": "النولون من عرض المورد المقبول على الطلب. تقدر تعدّله.",
+   "en": "Rate taken from the supplier's accepted quote on this request. You can change it.",
    "src": "ui"
   },
   "ui.4995": {
-   "ar": "آخر نولون لهذا المالك على نفس الخط",
-   "en": "Last rate for this owner on the same route",
+   "ar": "آخر نولون لهذا المورد على نفس الخط",
+   "en": "Last rate for this supplier on the same route",
    "src": "ui"
   },
   "ui.4996": {
@@ -27184,8 +27184,8 @@
    "src": "ui"
   },
   "ui.5001": {
-   "ar": "العهدة بتتبعت للحسابات، وبعد اعتمادها بتتخصم من حساب العميل ومن مستحق المالك.",
-   "en": "The custody goes to accounts; once approved it is deducted from the client's account and from what we owe the owner.",
+   "ar": "العهدة بتتبعت للحسابات، وبعد اعتمادها بتتخصم من حساب العميل ومن مستحق المورد.",
+   "en": "The custody goes to accounts; once approved it is deducted from the client's account and from what we owe the supplier.",
    "src": "ui"
   },
   "ui.5002": {
@@ -31450,8 +31450,8 @@
    "src": "ui"
   },
   "ui.5856": {
-   "ar": "المبلغ بيتبعت للحسابات. بعد اعتماده بيتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المالك عهدة تحت الحساب لحين التسوية.",
-   "en": "The amount is sent to accounts. Once approved it is deducted for the client as the job deposit in his statement, and held as custody on account against the owner until settlement.",
+   "ar": "المبلغ بيتبعت للحسابات. بعد اعتماده بيتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية.",
+   "en": "The amount is sent to accounts. Once approved it is deducted for the client as the job deposit in his statement, and held as custody on account against the supplier until settlement.",
    "src": "ui"
   },
   "ui.5857": {
@@ -36077,7 +36077,7 @@
   },
   "err.0963": {
    "ar": "الإسناد من حساب المورد أو المالك بس",
-   "en": "Assignment is from the owner or owner account only",
+   "en": "Assignment is from the supplier or owner account only",
    "src": "error"
   },
   "err.0964": {
@@ -45986,8 +45986,8 @@
    "src": "ui"
   },
   "ui.7058": {
-   "ar": "نجمع لك عروضًا من المالكين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.",
-   "en": "We are collecting quotes for you from owners (${m.waiting} have not replied yet). They will appear here as soon as they arrive.",
+   "ar": "نجمع لك عروضًا من الموردين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.",
+   "en": "We are collecting quotes for you from suppliers (${m.waiting} have not replied yet). They will appear here as soon as they arrive.",
    "src": "ui"
   },
   "ui.7059": {
@@ -47721,8 +47721,8 @@
    "src": "ui"
   },
   "ui.7405": {
-   "ar": "صاحب البضاعة والمالك وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية.",
-   "en": "The goods owner, the owner, the truck owner and the agent all work through the same platform on the same operation.",
+   "ar": "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية.",
+   "en": "The goods owner, the supplier, the truck owner and the agent all work through the same platform on the same operation.",
    "src": "ui"
   },
   "ui.7406": {
@@ -47741,8 +47741,8 @@
    "src": "ui"
   },
   "ui.7409": {
-   "ar": "اختار المالك أو العربية المناسبة: تشوف المالكين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
-   "en": "Choose the right owner or truck: see the owners, truck owners and agents available on the platform and choose the right one for the trip.",
+   "ar": "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
+   "en": "Choose the right supplier or truck: see the suppliers, truck owners and agents available on the platform and choose the right one for the trip.",
    "src": "ui"
   },
   "ui.7410": {
@@ -51726,8 +51726,8 @@
    "src": "ui"
   },
   "ui.8206": {
-   "ar": "نولون المالك — إجمالي للرحلة",
-   "en": "Owner freight — total for the trip",
+   "ar": "نولون المورد — إجمالي للرحلة",
+   "en": "Supplier freight — total for the trip",
    "src": "ui"
   },
   "ui.8207": {
@@ -51736,8 +51736,8 @@
    "src": "ui"
   },
   "ui.8208": {
-   "ar": "نولون المالك ${per} — للوحدة",
-   "en": "Owner freight {} — per unit",
+   "ar": "نولون المورد {} — للوحدة",
+   "en": "Supplier freight {} — per unit",
    "src": "ui"
   },
   "ui.8209": {
@@ -52291,8 +52291,8 @@
    "src": "ui"
   },
   "ui.8319": {
-   "ar": "تسعير من عروض المالكين: تكلفة ${cost} + عمولة",
-   "en": "Pricing from owner quotes: cost {} + commission",
+   "ar": "تسعير من عروض الموردين: تكلفة {} + عمولة",
+   "en": "Pricing from supplier quotes: cost {} + commission",
    "src": "ui"
   },
   "ui.8320": {
@@ -53906,8 +53906,8 @@
    "src": "ui"
   },
   "ui.8644": {
-   "ar": "على المالك",
-   "en": "on the owner",
+   "ar": "على المورد",
+   "en": "on the supplier",
    "src": "ui"
   },
   "ui.8645": {
@@ -54366,8 +54366,8 @@
    "src": "ui"
   },
   "ui.8736": {
-   "ar": "العهدة بتتسجل على الرحلة وبتتخصم من مستحق المالك عليها، وبتنزل في دفتر اليومية على حساب المالك. ولو السائق استلمها من العميل بتتخصم كمان من حساب العميل كعربون.",
-   "en": "The custody is recorded against the trip and deducted from the owner's payable on it, and it goes into the day book on the owner's account. If the driver collected it from the customer it is also deducted from the customer's account as a deposit.",
+   "ar": "العهدة بتتسجل على الرحلة وبتتخصم من مستحق المورد عليها، وبتنزل في دفتر اليومية على حساب المورد. ولو السائق استلمها من العميل بتتخصم كمان من حساب العميل كعربون.",
+   "en": "The custody is recorded against the trip and deducted from the supplier's payable on it, and it goes into the day book on the supplier's account. If the driver collected it from the customer it is also deducted from the customer's account as a deposit.",
    "src": "ui"
   },
   "ui.8737": {
@@ -54376,8 +54376,8 @@
    "src": "ui"
   },
   "ui.8738": {
-   "ar": "الرحلة بتتفتح (جاري التنفيذ) بالسعر ده: فاتورة العميل بتنزل في كشف حسابه على طول، وفاتورة المالك بتنزل في كشفه تحت التسوية لحد اعتماد التسوية بعد التسليم.",
-   "en": "The trip is opened (in progress) at this price: the customer invoice goes into their statement straight away, and the owner invoice goes into theirs under settlement until the settlement is approved after delivery.",
+   "ar": "الرحلة بتتفتح (جاري التنفيذ) بالسعر ده: فاتورة العميل بتنزل في كشف حسابه على طول، وفاتورة المورد بتنزل في كشفه تحت التسوية لحد اعتماد التسوية بعد التسليم.",
+   "en": "The trip is opened (in progress) at this price: the customer invoice goes into their statement straight away, and the supplier invoice goes into theirs under settlement until the settlement is approved after delivery.",
    "src": "ui"
   },
   "ui.8739": {
@@ -54426,8 +54426,8 @@
    "src": "ui"
   },
   "ui.8748": {
-   "ar": "المالك مش بيبقى مستحق للصرف على الرحلة إلا بعد 3 حاجات: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
-   "en": "The owner is not due payment on the trip until three things: the trip is delivered, the proof of delivery is uploaded, and the settlement is approved by accounts.",
+   "ar": "المورد مش بيبقى مستحق للصرف على الرحلة إلا بعد 3 حاجات: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
+   "en": "The supplier is not due payment on the trip until three things: the trip is delivered, the proof of delivery is uploaded, and the settlement is approved by accounts.",
    "src": "ui"
   },
   "ui.8749": {
@@ -54981,8 +54981,8 @@
    "src": "ui"
   },
   "ui.8859": {
-   "ar": "تكلفة المالك للشاحنة (${d.summary.chosen != null ? 'العرض المقبول' : 'أقل عرض'}): ${moneyC(cost, d.offer.s_currency)}",
-   "en": "The owner's cost for the truck ({}): {}",
+   "ar": "تكلفة المورد للشاحنة ({}): {}",
+   "en": "The supplier's cost for the truck ({}): {}",
    "src": "ui"
   },
   "ui.8860": {
@@ -56671,8 +56671,8 @@
    "src": "ui"
   },
   "ui.9201": {
-   "ar": "التحليل بيقرأ عروض أسعار العملاء وعروض المالكين والرحلات المنفذة. نسبة الربح = الربح ÷ سعر العميل (ونسبة التكلفة محفوظة للحسابات)، والمستهدف ${tp}% (عمولة ديزل من الإعدادات).",
-   "en": "The analysis reads customer quotations, owner quotes and executed trips. Profit rate = profit ÷ customer price (the cost rate is kept for accounts), and the target is {}% (the Diziel commission from the settings).",
+   "ar": "التحليل بيقرأ عروض أسعار العملاء وعروض الموردين والرحلات المنفذة. نسبة الربح = الربح ÷ سعر العميل (ونسبة التكلفة محفوظة للحسابات)، والمستهدف {}% (عمولة ديزل من الإعدادات).",
+   "en": "The analysis reads customer quotations, supplier quotes and executed trips. Profit rate = profit ÷ customer price (the cost rate is kept for accounts), and the target is {}% (the Diziel commission from the settings).",
    "src": "ui"
   },
   "ui.9202": {
@@ -57151,8 +57151,8 @@
    "src": "ui"
   },
   "ui.9297": {
-   "ar": "راجع السيارة والسائق. موافقتك بتأكد اختيارك، والسائق بيوافق ويتحرك بعد تأكيد المالك.",
-   "en": "Review the vehicle and the driver. Your approval confirms your choice, and the driver accepts and moves after the owner's confirmation.",
+   "ar": "راجع السيارة والسائق. موافقتك بتأكد اختيارك، والسائق بيوافق ويتحرك بعد تأكيد المورد.",
+   "en": "Review the vehicle and the driver. Your approval confirms your choice, and the driver accepts and moves after the supplier's confirmation.",
    "src": "ui"
   },
   "ui.9298": {
@@ -58199,8 +58199,8 @@
    "src": "ui"
   },
   "ui.9540": {
-   "ar": "سعر العميل = سعر المالك للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المالك يقدر ينسحب خلال ${d.cancel_minutes} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
-   "en": "The customer price = the owner's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the owner can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "The customer price = the supplier's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the supplier can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
    "src": "ui"
   },
   "ui.9541": {
@@ -58359,8 +58359,8 @@
    "src": "ui"
   },
   "ui.9572": {
-   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وأول ما الرحلة تبدأ فاتورة العميل بتنزل في كشف حسابه وفاتورة المالك تبقى تحت التسوية.",
-   "en": "A work order is a quotation we agreed with the customer. Add the vehicle and the driver to it, and as soon as the trip starts the customer invoice goes into their statement and the owner invoice sits under settlement.",
+   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وأول ما الرحلة تبدأ فاتورة العميل بتنزل في كشف حسابه وفاتورة المورد تبقى تحت التسوية.",
+   "en": "A work order is a quotation we agreed with the customer. Add the vehicle and the driver to it, and as soon as the trip starts the customer invoice goes into their statement and the supplier invoice sits under settlement.",
    "src": "ui"
   },
   "ui.9573": {
@@ -65065,7 +65065,7 @@
   },
   "ui.10913": {
    "ar": "مورد — يرى شحنات شاحناته (يحتاج اعتماد المالك)",
-   "en": "Owner — sees its trucks' shipments (needs owner approval)",
+   "en": "Supplier — sees its trucks' shipments (needs owner approval)",
    "src": "ui"
   },
   "ui.10914": {
@@ -65729,8 +65729,8 @@
    "src": "ui"
   },
   "ui.11046": {
-   "ar": "اكتب نولون المالك",
-   "en": "Enter the owner freight rate",
+   "ar": "اكتب نولون المورد",
+   "en": "Enter the supplier freight rate",
    "src": "ui"
   },
   "ui.11047": {
@@ -66579,8 +66579,8 @@
    "src": "ui"
   },
   "ui.11216": {
-   "ar": "اخترته، والمالك أكّد العرض",
-   "en": "You chose it, and the owner confirmed the offer",
+   "ar": "اخترته، والمورد أكّد العرض",
+   "en": "You chose it, and the supplier confirmed the offer",
    "src": "ui"
   },
   "ui.11217": {
@@ -67714,8 +67714,8 @@
    "src": "ui"
   },
   "ui.11443": {
-   "ar": "المالك",
-   "en": "Owner",
+   "ar": "المالك / المورد",
+   "en": "Owner / supplier",
    "src": "ui"
   },
   "ui.11444": {
@@ -69409,8 +69409,8 @@
    "src": "ui"
   },
   "ui.11782": {
-   "ar": "فواتير العملاء والمالكين",
-   "en": "Client and owner invoices",
+   "ar": "فواتير العملاء والموردين",
+   "en": "Client and supplier invoices",
    "src": "ui"
   },
   "ui.11783": {
@@ -71579,18 +71579,18 @@
    "src": "ui"
   },
   "ui.12216": {
-   "ar": "مستحق المالك متوقف على البوليصة: يجب بوليصة شحن صادرة وسارية على النقلة قبل اعتماد التسوية. اضغط «إصدار البوليصة» هنا أو افتح شاشة «بوالص الشحن المكتملة». الإصدار لمدير النظام أو المدير التنفيذي.",
-   "en": "The owner due is blocked on the waybill: an issued and valid waybill is required on the trip before approving the settlement. Tap \"Issue the waybill\" here or open the \"Completed waybills\" screen. Issuing is for the system manager or the executive.",
+   "ar": "مستحق المورد متوقف على البوليصة: يجب بوليصة شحن صادرة وسارية على النقلة قبل اعتماد التسوية. اضغط «إصدار البوليصة» هنا أو افتح شاشة «بوالص الشحن المكتملة». الإصدار لمدير النظام أو المدير التنفيذي.",
+   "en": "The supplier due is blocked on the waybill: an issued and valid waybill is required on the trip before approving the settlement. Tap \"Issue the waybill\" here or open the \"Completed waybills\" screen. Issuing is for the system manager or the executive.",
    "src": "ui"
   },
   "ui.12217": {
-   "ar": "هذه الرحلة إيجار بفاتورة كل شهر: مستحق المالك يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للرحلة.",
-   "en": "This trip is a monthly-invoiced rental: the owner due enters his balance with each rental invoice approval, and there is no single settlement for the trip.",
+   "ar": "هذه الرحلة إيجار بفاتورة كل شهر: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للرحلة.",
+   "en": "This trip is a monthly-invoiced rental: the supplier due enters his balance with each rental invoice approval, and there is no single settlement for the trip.",
    "src": "ui"
   },
   "ui.12218": {
-   "ar": "التسوية معتمدة والمالك مستحق للصرف. حساب المالك على الرحلة مقفول.",
-   "en": "The settlement is approved and the owner is due for payment. The owner account on the trip is closed.",
+   "ar": "التسوية معتمدة والمورد مستحق للصرف. حساب المورد على الرحلة مقفول.",
+   "en": "The settlement is approved and the supplier is due for payment. The supplier account on the trip is closed.",
    "src": "ui"
   },
   "ui.12219": {
@@ -72074,8 +72074,8 @@
    "src": "ui"
   },
   "ui.12315": {
-   "ar": "لا توجد رحلات مسعّرة للعميل والمالك بعد.",
-   "en": "No trips priced for both client and owner yet.",
+   "ar": "لا توجد رحلات مسعّرة للعميل والمورد بعد.",
+   "en": "No trips priced for both client and supplier yet.",
    "src": "ui"
   },
   "ui.12316": {
@@ -72104,8 +72104,8 @@
    "src": "ui"
   },
   "ui.12321": {
-   "ar": "لا توجد فواتير إيجار على الرحلة بعد. حساب العميل والمالك يبدأ مع أول فاتورة معتمدة.",
-   "en": "No rental invoices on the trip yet. The client and owner account starts with the first approved invoice.",
+   "ar": "لا توجد فواتير إيجار على الرحلة بعد. حساب العميل والمورد يبدأ مع أول فاتورة معتمدة.",
+   "en": "No rental invoices on the trip yet. The client and supplier account starts with the first approved invoice.",
    "src": "ui"
   },
   "ui.12322": {
@@ -72349,13 +72349,13 @@
    "src": "ui"
   },
   "ui.12370": {
-   "ar": "تسوية المالك معتمدة أو أجل مسجل عليها (سبب + تاريخ)",
-   "en": "The owner settlement approved or a credit recorded on it (reason + date)",
+   "ar": "تسوية المورد معتمدة أو أجل مسجل عليها (سبب + تاريخ)",
+   "en": "The supplier settlement approved or a credit recorded on it (reason + date)",
    "src": "ui"
   },
   "ui.12371": {
-   "ar": "اعتمد تسوية المالك، أو يسجّل مدير النظام أجل على التسوية (سبب + تاريخ) في تاب التسوية",
-   "en": "Approve the owner settlement, or the system manager records a credit on the settlement (reason + date) in the settlement tab",
+   "ar": "اعتمد تسوية المورد، أو يسجّل مدير النظام أجل على التسوية (سبب + تاريخ) في تاب التسوية",
+   "en": "Approve the supplier settlement, or the system manager records a credit on the settlement (reason + date) in the settlement tab",
    "src": "ui"
   },
   "ui.12372": {
@@ -72864,8 +72864,8 @@
    "src": "ui"
   },
   "ui.12473": {
-   "ar": "موبايل المالك *",
-   "en": "The owner or owner mobile *",
+   "ar": "موبايل المالك أو المورد *",
+   "en": "The owner or supplier mobile *",
    "src": "ui"
   },
   "ui.12474": {
@@ -73309,8 +73309,8 @@
    "src": "ui"
   },
   "ui.12562": {
-   "ar": "المالك",
-   "en": "Owner",
+   "ar": "المالك/المورد",
+   "en": "Owner/supplier",
    "src": "ui"
   },
   "ui.12563": {
@@ -75110,7 +75110,7 @@
   },
   "ui.80017": {
    "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الأطراف\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
-   "en": "The owner and owners must be registered in \"Parties\" first: one owner (type \"Owner\") and two different owners (type \"Individual owner\").",
+   "en": "The supplier and owners must be registered in \"Parties\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
    "src": "ui"
   },
   "ui.80018": {
@@ -75600,7 +75600,7 @@
   },
   "ui.80115": {
    "ar": "هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.",
-   "en": "This number already has an account. Sign in, and if you forgot the password contact us.",
+   "en": "This number already has an account. Sign in, and if you forgot your password contact us.",
    "src": "ui"
   },
   "err.2093": {
@@ -76099,8 +76099,8 @@
    "src": "ui"
   },
   "ui.60008": {
-   "ar": "كل فاتورة وعهدة ودفعة تُسجَّل هنا كقيد مدين ودائن تلقائياً من حركة النظام، ولا يوجد إدخال يدوي. فاتورة العميل تُسجَّل بمجرد بدء الرحلة، وفاتورة المالك تبقى \"تحت التسوية\" حتى تعتمدها الحسابات. رصيد أي عميل أو مالك هنا هو نفسه في كشف حسابه.",
-   "en": "Every invoice, custody and payment is posted here as a debit and credit automatically from system activity, with no manual entry. The client invoice is posted as soon as the trip starts, and the owner invoice stays \"under settlement\" until accounting approves it. Any client or owner balance here is the same as in their statement.",
+   "ar": "كل فاتورة وعهدة ودفعة تُسجَّل هنا كقيد مدين ودائن تلقائياً من حركة النظام، ولا يوجد إدخال يدوي. فاتورة العميل تُسجَّل بمجرد بدء الرحلة، وفاتورة المورد تبقى \"تحت التسوية\" حتى تعتمدها الحسابات. رصيد أي عميل أو مورد هنا هو نفسه في كشف حسابه.",
+   "en": "Every invoice, custody and payment is posted here as a debit and credit automatically from system activity, with no manual entry. The client invoice is posted as soon as the trip starts, and the supplier invoice stays \"under settlement\" until accounting approves it. Any client or supplier balance here is the same as in their statement.",
    "src": "ui"
   },
   "ui.60009": {
@@ -76694,7 +76694,7 @@
    "src": "ui"
   },
   "ui.60108": {
-   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختر الرحلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات تدخل كشف العميل ومستحق المالك.",
+   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختر الرحلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات تدخل كشف العميل ومستحق المورد.",
    "en": "A period invoice for a long-term rental (monthly invoice). Choose the trip, period, and quantity: a full month = 1, part of a month = days / 30. After approval the accounts enter the customer statement and vendor payable.",
    "src": "ui"
   },
@@ -78074,12 +78074,12 @@
    "src": "error"
   },
   "ui.b0001": {
-   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل حساب العميل والمالك. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، والمبلغ بيتثبت وقت الاعتماد ويستنى موافقة العميل. اكتب صفر في الخانتين عشان تلغي العطلة.",
+   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل حساب العميل والمورد. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، والمبلغ بيتثبت وقت الاعتماد ويستنى موافقة العميل. اكتب صفر في الخانتين عشان تلغي العطلة.",
    "en": "What you record is approved immediately and enters the customer and vendor accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and the amount is fixed at approval and awaits the customer approval. Write zero in both fields to cancel the delay charge.",
    "src": "ui"
   },
   "ui.b0002": {
-   "ar": "العطلة بتتبعت لمدير التشغيل. بعد اعتمادها بتدخل حساب العميل والمالك. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، وبعد الاعتماد العميل يوافق.",
+   "ar": "العطلة بتتبعت لمدير التشغيل. بعد اعتمادها بتدخل حساب العميل والمورد. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، وبعد الاعتماد العميل يوافق.",
    "en": "The delay charge is sent to the operations manager. After approval it enters the customer and vendor accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and after approval the customer approves.",
    "src": "ui"
   },
@@ -78089,7 +78089,7 @@
    "src": "ui"
   },
   "ui.b0004": {
-   "ar": "بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المالك عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.",
+   "ar": "بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.",
    "en": "It enters the trip account immediately: it is deducted for the customer from the job deposit in their statement, and recorded for the vendor as custody under the account until settlement. It also posts an entry in the journal.",
    "src": "ui"
   },
@@ -83840,8 +83840,8 @@
    "src": "ui"
   },
   "ui.91149": {
-   "ar": "ضريبة المدخلات (فواتير المالكين)",
-   "en": "Input tax (owner invoices)",
+   "ar": "ضريبة المدخلات (فواتير الموردين)",
+   "en": "Input tax (supplier invoices)",
    "src": "ui"
   },
   "ui.91150": {
@@ -84120,8 +84120,8 @@
    "src": "ui"
   },
   "ui.91205": {
-   "ar": "فرق المالك",
-   "en": "Owner difference",
+   "ar": "فرق المورد",
+   "en": "Supplier difference",
    "src": "ui"
   },
   "ui.91206": {
@@ -84180,8 +84180,8 @@
    "src": "ui"
   },
   "ui.91217": {
-   "ar": "فرق سعر المالك",
-   "en": "Owner price difference",
+   "ar": "فرق سعر المورد",
+   "en": "Supplier price difference",
    "src": "ui"
   },
   "ui.91218": {
@@ -92099,7 +92099,7 @@
   },
   "ui.92660": {
    "ar": "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.",
-   "en": "Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
+   "en": "Paid out of Diziel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
    "src": "ui"
   },
   "ui.92813": {
@@ -92668,8 +92668,8 @@
    "src": "ui"
   },
   "ui.92890": {
-   "ar": "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المالك = العمولة على سعر المالك. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.",
-   "en": "Client price = the commission on the whole price · client price − insurance = the premium is deducted before the commission · owner price = the commission on the owner price. You can change it for a single trip from the trip split screen.",
+   "ar": "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المورد = العمولة على سعر المورد. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.",
+   "en": "Client price = the commission on the whole price · client price − insurance = the premium is deducted before the commission · supplier price = the commission on the supplier price. You can change it for a single trip from the trip split screen.",
    "src": "ui"
   },
   "ui.92891": {
@@ -92763,8 +92763,8 @@
    "src": "ui"
   },
   "ui.92909": {
-   "ar": "نجمع لك عروضًا من المالكين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
-   "en": "We are collecting quotes from owners for you (${wait} have not replied yet). As soon as a quote arrives it will show here.",
+   "ar": "نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting quotes from suppliers for you (${wait} have not replied yet). As soon as a quote arrives it will show here.",
    "src": "ui"
   },
   "ui.92910": {
@@ -93019,7 +93019,7 @@
   },
   "ui.92960": {
    "ar": "الطرف المعلن مطلوب (كود المالك/المورد/الشريك)",
-   "en": "The disclosed party is required (the owner/owner/partner code)",
+   "en": "The disclosed party is required (the owner/supplier/partner code)",
    "src": "ui"
   },
   "ui.92961": {
@@ -95613,13 +95613,13 @@
    "src": "ui"
   },
   "ui.93479": {
-   "ar": "نشر الطلب لكل المالكين — {code}",
-   "en": "Publish the order to all owners — {code}",
+   "ar": "نشر الطلب لكل الموردين — {code}",
+   "en": "Publish the order to all suppliers — {code}",
    "src": "ui"
   },
   "ui.93480": {
-   "ar": "سعر العميل من عروض المالكين — {code}",
-   "en": "Client price from owner quotes — {code}",
+   "ar": "سعر العميل من عروض الموردين — {code}",
+   "en": "Client price from supplier quotes — {code}",
    "src": "ui"
   },
   "ui.93481": {
@@ -97233,8 +97233,8 @@
    "src": "ui"
   },
   "ui.93803": {
-   "ar": "اتنشر على المالكين",
-   "en": "Published to owners",
+   "ar": "اتنشر على الموردين",
+   "en": "Published to suppliers",
    "src": "ui"
   },
   "ui.93804": {
@@ -99594,8 +99594,9 @@
    "en": "The employee responsible for following up with the client on the sales side."
   },
   "ui.94230": {
-   "ar": "الموظف المسؤول عن العميل — بوابة «عميل من غير مسؤول» (بند ٣٨٥) بتقرا الحقل ده.",
-   "en": "The employee responsible for the client — the \"client without an owner\" gate (item 385) reads this field."
+   "ar": "دليل خطواتك — {r}",
+   "en": "Your step guide — {r}",
+   "src": "ui"
   },
   "err.2145": {
    "ar": "مقدرناش نسجل الطلب — جرّب تاني.",
@@ -99641,6 +99642,891 @@
    "ar": "مفيش تشغيل من غير سائق — الوحدة التشغيلية قاطرة + مقطورة + سائق.",
    "en": "No operation without a driver — the operating unit is tractor + trailer + driver.",
    "src": "error"
+  },
+  "ui.94231": {
+   "ar": "دليل خطواتك · {r}",
+   "en": "Your step guide · {r}",
+   "src": "ui"
+  },
+  "ui.94232": {
+   "ar": "خطوة {n} من {t} · {p}% مكتمل",
+   "en": "Step {n} of {t} · {p}% complete",
+   "src": "ui"
+  },
+  "ui.94233": {
+   "ar": " · القادمة: {s}",
+   "en": " · Next: {s}",
+   "src": "ui"
+  },
+  "ui.94234": {
+   "ar": " · خلّصت كل الخطوات",
+   "en": " · You finished all the steps",
+   "src": "ui"
+  },
+  "ui.94235": {
+   "ar": "· العنوان: مصر.",
+   "en": "· Address: Egypt.",
+   "src": "ui"
+  },
+  "ui.94236": {
+   "ar": "ديزل — شركة الشبكة العنكبوتية للنقل البري. مصر.",
+   "en": "Diziel — Spider Network for Land Transport. Egypt.",
+   "src": "ui"
+  },
+  "ui.94237": {
+   "ar": "أيوه — سجّل حساب الأول (مجاني) وبعدها اطلب من",
+   "en": "Yes — create an account first (free), then request from",
+   "src": "ui"
+  },
+  "ui.94238": {
+   "ar": "نموذج الطلب",
+   "en": "the request form",
+   "src": "ui"
+  },
+  "ui.94239": {
+   "ar": "، والحساب بيفيدك في متابعة الرحلات والفواتير.",
+   "en": ", and the account helps you follow trips and invoices.",
+   "src": "ui"
+  },
+  "ui.94240": {
+   "ar": "سجّل وابعت",
+   "en": "Sign up and send",
+   "src": "ui"
+  },
+  "ui.94241": {
+   "ar": "نسبة عائد الإحالة % (من صافي ديزل)",
+   "en": "Referral payout % (of Diziel net)",
+   "src": "ui"
+  },
+  "ui.94242": {
+   "ar": "اتسجل الحساب — مستني اعتماد الإدارة عشان يتفعّل",
+   "en": "Account created — waiting for admin approval to activate",
+   "src": "ui"
+  },
+  "ui.94243": {
+   "ar": "رد كامل للعميل",
+   "en": "Full refund",
+   "src": "ui"
+  },
+  "ui.94244": {
+   "ar": "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. رد العربون: {rf}. القرار نهائي ومفيش رجوع بعد التسجيل. هيتسجل باسمك.",
+   "en": "Cancel trip {code}? — {who} is cancelling, {h} hours before loading. Deposit refund: {rf}. The decision is final and cannot be undone once recorded. It will be logged under your name.",
+   "src": "ui"
+  },
+  "ui.94245": {
+   "ar": "مش عندك صلاحية على الشاشة دي",
+   "en": "You do not have permission for this screen",
+   "src": "ui"
+  },
+  "ui.94246": {
+   "ar": "مفيش بيانات حقيقية بعد — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا فورًا. مفيش أرقام وهمية ولا بيانات مزروعة.",
+   "en": "No real data yet — the screen works and has no records so far. The first record will appear here immediately. No fake numbers and no seeded data.",
+   "src": "ui"
+  },
+  "ui.94247": {
+   "ar": "+ خطة جديدة",
+   "en": "+ New plan",
+   "src": "ui"
+  },
+  "ui.94248": {
+   "ar": "اكتب النوع",
+   "en": "Enter the type",
+   "src": "ui"
+  },
+  "ui.94249": {
+   "ar": "تاني (اكتبه)",
+   "en": "Other (type it)",
+   "src": "ui"
+  },
+  "ui.94250": {
+   "ar": "مثلاً: تريلا، قلاب",
+   "en": "e.g. trailer, tipper",
+   "src": "ui"
+  },
+  "ui.94251": {
+   "ar": "العهدة مقابل المصروف الفعلي",
+   "en": "Custody against the actual expense",
+   "src": "ui"
+  },
+  "ui.94252": {
+   "ar": "العهدة المسجلة",
+   "en": "Recorded custody",
+   "src": "ui"
+  },
+  "ui.94253": {
+   "ar": "المصروف المعتمد",
+   "en": "Approved expense",
+   "src": "ui"
+  },
+  "ui.94254": {
+   "ar": "زيادة مصروف",
+   "en": "Expense excess",
+   "src": "ui"
+  },
+  "ui.94255": {
+   "ar": "باقي عهدة",
+   "en": "Remaining custody",
+   "src": "ui"
+  },
+  "ui.94256": {
+   "ar": "فيه {v} بانتظار الاعتماد — مش داخل الفرق.",
+   "en": "{v} awaiting approval — not included in the difference.",
+   "src": "ui"
+  },
+  "ui.94257": {
+   "ar": "تعذر تحميل اللوحة",
+   "en": "Could not load the dashboard",
+   "src": "ui"
+  },
+  "ui.94258": {
+   "ar": "مفيش بيانات",
+   "en": "No data",
+   "src": "ui"
+  },
+  "ui.94259": {
+   "ar": "لوحة التشغيل اليومية",
+   "en": "Daily operations board",
+   "src": "ui"
+  },
+  "ui.94260": {
+   "ar": "— من نقلات اليوم نفسها، من غير أي رقم محسوب بإيد.",
+   "en": "— from today's trips themselves, with no hand-calculated number.",
+   "src": "ui"
+  },
+  "ui.94261": {
+   "ar": "نقلات النهارده",
+   "en": "Today's trips",
+   "src": "ui"
+  },
+  "ui.94262": {
+   "ar": "كل اللي بدأ النهارده",
+   "en": "Everything that started today",
+   "src": "ui"
+  },
+  "ui.94263": {
+   "ar": "جاري التنفيذ · تم التحميل · في الطريق",
+   "en": "In progress · Loaded · On the way",
+   "src": "ui"
+  },
+  "ui.94264": {
+   "ar": "تم التسليم · مقفلة مالياً",
+   "en": "Delivered · Financially closed",
+   "src": "ui"
+  },
+  "ui.94265": {
+   "ar": "استثناءات محتاجة عين",
+   "en": "Exceptions requiring review",
+   "src": "ui"
+  },
+  "ui.94266": {
+   "ar": "جارية من غير عربية أو سواق",
+   "en": "Running without a truck or driver",
+   "src": "ui"
+  },
+  "ui.94267": {
+   "ar": "محتاجة إسناد",
+   "en": "Needs assignment",
+   "src": "ui"
+  },
+  "ui.94268": {
+   "ar": "نواقص مستندات",
+   "en": "Missing documents",
+   "src": "ui"
+  },
+  "ui.94269": {
+   "ar": "على النقلات الجارية",
+   "en": "on running trips",
+   "src": "ui"
+  },
+  "ui.94270": {
+   "ar": "استغاثات مفتوحة",
+   "en": "Open SOS alerts",
+   "src": "ui"
+  },
+  "ui.94271": {
+   "ar": "من السواقين",
+   "en": "from drivers",
+   "src": "ui"
+  },
+  "ui.94272": {
+   "ar": "عجز مفتوح",
+   "en": "Open shortage",
+   "src": "ui"
+  },
+  "ui.94273": {
+   "ar": "نقلات جارية مستنية إسناد",
+   "en": "Running trips waiting for assignment",
+   "src": "ui"
+  },
+  "ui.94274": {
+   "ar": "حسب الحالة",
+   "en": "By status",
+   "src": "ui"
+  },
+  "ui.94275": {
+   "ar": "د)",
+   "en": "d)",
+   "src": "ui"
+  },
+  "ui.94276": {
+   "ar": "الوقت الفعلي",
+   "en": "Actual time",
+   "src": "ui"
+  },
+  "ui.94277": {
+   "ar": "الميعاد (SLA)",
+   "en": "Due time (SLA)",
+   "src": "ui"
+  },
+  "ui.94278": {
+   "ar": "الحالة / التأخير",
+   "en": "Status / delay",
+   "src": "ui"
+  },
+  "ui.94279": {
+   "ar": "جارية — لسه ما بعتش موقع",
+   "en": "Running — no location sent yet",
+   "src": "ui"
+  },
+  "ui.94280": {
+   "ar": "مفيش رحلات جارية في المشروع ده دلوقتي.",
+   "en": "No running trips in this project right now.",
+   "src": "ui"
+  },
+  "ui.94281": {
+   "ar": "مفيش رحلات جارية على حسابك دلوقتي — أول ما تبدأ رحلة هتظهر هنا.",
+   "en": "No running trips on your account right now — the first trip you start will appear here.",
+   "src": "ui"
+  },
+  "ui.94282": {
+   "ar": "رحلاتك الجارية على الخريطة — اللي بيبعت موقع بيظهر مكانه، واللي لسه ما بعتش بيبان بالحالة.",
+   "en": "Your running trips on the map — those sending a location show their place, and those that have not sent yet show by status.",
+   "src": "ui"
+  },
+  "ui.94283": {
+   "ar": "مفيش أقساط مسجلة على حسابك.",
+   "en": "No instalments recorded on your account.",
+   "src": "ui"
+  },
+  "ui.94284": {
+   "ar": "طريقة دفعك وكشف حسابك في مكان واحد.",
+   "en": "Your payment method and statement in one place.",
+   "src": "ui"
+  },
+  "ui.94285": {
+   "ar": "تصدير Excel/CSV",
+   "en": "Export Excel/CSV",
+   "src": "ui"
+  },
+  "ui.94286": {
+   "ar": "مبلغ التأمين",
+   "en": "Insurance amount",
+   "src": "ui"
+  },
+  "ui.94287": {
+   "ar": "تغطية التأمين",
+   "en": "Insurance coverage",
+   "src": "ui"
+  },
+  "ui.94288": {
+   "ar": "كود التحقق بيتابعت عليه — ومحتاجه لتفعيل الحساب",
+   "en": "The verification code is sent to it — and it is needed to activate the account",
+   "src": "ui"
+  },
+  "ui.94289": {
+   "ar": "قيد تجريبي (بيانات اختبار مخفية عن المستخدمين العاديين)",
+   "en": "Test entry (test data hidden from regular users)",
+   "src": "ui"
+  },
+  "ui.94290": {
+   "ar": "مساعد ديزل",
+   "en": "Diziel assistant",
+   "src": "ui"
+  },
+  "ui.94291": {
+   "ar": "تفتح منه أي موقع دون أن تترك ديزل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.",
+   "en": "Open any site from it without leaving Diziel; the assistant uses it and shows you the page in the chat.",
+   "src": "ui"
+  },
+  "ui.94292": {
+   "ar": "الرابط ناقص كود الدعوة. اطلب اللينك من اللي بعتلك.",
+   "en": "The link is missing the invite code. Ask whoever sent it to you for the link.",
+   "src": "ui"
+  },
+  "ui.94293": {
+   "ar": "مش قادر أفتح الصفحة. جرّب تاني.",
+   "en": "Could not open the page. Try again.",
+   "src": "ui"
+  },
+  "ui.94294": {
+   "ar": "<div class=\"err\">اختار نوع العميل: فرد أو شركة.</div>",
+   "en": "<div class=\"err\">Choose the client type: individual or company.</div>",
+   "src": "ui"
+  },
+  "ui.94295": {
+   "ar": "<div class=\"err\">اكتب المحافظة والمنطقة التي ستعمل فيها.</div>",
+   "en": "<div class=\"err\">Enter the governorate and area you will work in.</div>",
+   "src": "ui"
+  },
+  "ui.94296": {
+   "ar": "<div class=\"err\">اختار مجال الوكالة.</div>",
+   "en": "<div class=\"err\">Choose the agency field.</div>",
+   "src": "ui"
+  },
+  "ui.94297": {
+   "ar": "<div class=\"muted\">جاري الإرسال…</div>",
+   "en": "<div class=\"muted\">Sending…</div>",
+   "src": "ui"
+  },
+  "ui.94298": {
+   "ar": "<div class=\"ok\">تم استلام طلبك ✓<br>طلبك بانتظار مراجعة الإدارة. لما يتوافق عليه هيتعمل لك حساب، وهنبلّغك على إيميلك إزاي تدخل.</div>",
+   "en": "<div class=\"ok\">Your request was received ✓<br>Your request is waiting for admin review. Once it is approved, an account will be created for you",
+   "src": "ui"
+  },
+  "ui.94299": {
+   "ar": "<div class=\"ok\">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على",
+   "en": "<div class=\"ok\">Account created ✓<br>We sent you a verification code to",
+   "src": "ui"
+  },
+  "ui.94300": {
+   "ar": "<div class=\"err\">الكود ٦ أرقام.</div>",
+   "en": "<div class=\"err\">The code is 6 digits.</div>",
+   "src": "ui"
+  },
+  "ui.94301": {
+   "ar": "<div class=\"ok\">تم تأكيد حسابك ✓<br>تقدر تدخل دلوقتي من <a href=\"/staff/\">صفحة الدخول</a>.</div>",
+   "en": "<div class=\"ok\">Your account is confirmed ✓<br>You can sign in now from the <a href=\"/staff/\">sign-in page</a>.</div>",
+   "src": "ui"
+  },
+  "ui.94302": {
+   "ar": "<div class=\"err\">مش قادر أوصل للسيرفر. جرّب تاني.</div>",
+   "en": "<div class=\"err\">Cannot reach the server. Try again.</div>",
+   "src": "ui"
+  },
+  "ui.94303": {
+   "ar": "<div class=\"err\">مش قادر أوصل للسيرفر.</div>",
+   "en": "<div class=\"err\">Cannot reach the server.</div>",
+   "src": "ui"
+  },
+  "ui.94304": {
+   "ar": "<div class=\"ok\">تم إنشاء الحساب ✓</div>",
+   "en": "<div class=\"ok\">Account created ✓</div>",
+   "src": "ui"
+  },
+  "ui.94305": {
+   "ar": "رجّعنا بياناتك اللي كتبتها قبل التسجيل — راجعها وابعت.",
+   "en": "We brought back the details you entered before signing up — review them and send.",
+   "src": "ui"
+  },
+  "ui.94306": {
+   "ar": "بنحوّلك للتسجيل…",
+   "en": "Taking you to sign-up…",
+   "src": "ui"
+  },
+  "ui.94307": {
+   "ar": "الدخول إلى ديزل",
+   "en": "Sign in to Diziel",
+   "src": "ui"
+  },
+  "ui.94308": {
+   "ar": "المالك أعاد تعيين كلمة سرك. افتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، مرة واحدة):",
+   "en": "The owner reset your password. Open this link and set a new password yourself (valid 30 minutes, once):",
+   "src": "ui"
+  },
+  "ui.94309": {
+   "ar": "المالك أعاد تعيين كلمة سرك في نظام ديزل.\\nافتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، ومرة واحدة):\\n",
+   "en": "The owner reset your password in the Diziel system.\\nOpen this link and set a new password yourself (valid 30 minutes, once):",
+   "src": "ui"
+  },
+  "ui.94310": {
+   "ar": "القناة المطلوبة مش متاحة — الكود بيتبعت بالإيميل",
+   "en": "The requested channel is not available — the code is sent by email",
+   "src": "ui"
+  },
+  "ui.94311": {
+   "ar": "الآجل والقسط للستاف بس. شروط الدفع والتقسيط بتتحدد من الشركة على الطلب — كلّم الشركة لو محتاج آجل أو أقساط.",
+   "en": "Credit and instalments are for staff only. Payment and instalment terms are set by the company on the request — contact the company if you need credit.",
+   "src": "ui"
+  },
+  "ui.94312": {
+   "ar": "خطط التزام الأقساط موقوفة بقرار: مفيش ائتمان. القراءة متاحة والكتابة مقفولة.",
+   "en": "Instalment plans are suspended by decision: no credit. Reading is allowed, writing is closed.",
+   "src": "ui"
+  },
+  "ui.94313": {
+   "ar": "المبلغ أكبر من المتبقي (",
+   "en": "The amount is greater than the remaining (",
+   "src": "ui"
+  },
+  "ui.94314": {
+   "ar": "المبلغ مايكونش سالب",
+   "en": "The amount cannot be negative",
+   "src": "ui"
+  },
+  "ui.94315": {
+   "ar": "الموظف المسؤول عن العميل — بوابة «عميل من غير مسؤول» (بند ٣٨٥) بتقرا الحقل ده.",
+   "en": "The employee responsible for the client — the \"client without an owner\" gate (item 385) reads this field.",
+   "src": "ui"
+  },
+  "ui.94316": {
+   "ar": "سعر المالك المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب",
+   "en": "The agreed owner price is not recorded — the rule needs a positive number",
+   "src": "ui"
+  },
+  "ui.94317": {
+   "ar": "نسبة المالك غير صالحة (",
+   "en": "The owner percentage is invalid (",
+   "src": "ui"
+  },
+  "ui.94318": {
+   "ar": "التأمين طلع صفر — نسبة التأمين مش مسجّلة أو صفر. الحساب بيقف بدل ما التأمين يسقط بصمت.",
+   "en": "Insurance came out zero — the insurance rate is not recorded or is zero. The calculation stops instead of silently dropping insurance.",
+   "src": "ui"
+  },
+  "ui.94319": {
+   "ar": "سعر العميل وسعر المالك لازم يكونوا موجبين",
+   "en": "Client price and owner price must both be positive",
+   "src": "ui"
+  },
+  "ui.94320": {
+   "ar": "نصيب ديزل بالسالب (",
+   "en": "Diziel share is negative (",
+   "src": "ui"
+  },
+  "ui.94321": {
+   "ar": "الإيميل مطلوب — كود التحقق بيتابعت عليه.",
+   "en": "Email is required — the verification code is sent to it.",
+   "src": "ui"
+  },
+  "ui.94322": {
+   "ar": "فيه طلب تسجيل بالإيميل ده مستني المراجعة.",
+   "en": "There is a sign-up request with this email waiting for review.",
+   "src": "ui"
+  },
+  "ui.94323": {
+   "ar": ") — استخدم إيميل مختلف.",
+   "en": ") — use a different email.",
+   "src": "ui"
+  },
+  "ui.94324": {
+   "ar": "الإيميل ده مقدم بيه طلب تسجيل تاني — استخدم إيميل مختلف.",
+   "en": "This email has another sign-up request — use a different email.",
+   "src": "ui"
+  },
+  "ui.94325": {
+   "ar": "الإيميل ده مستخدم على حساب تاني — استخدم إيميل مختلف.",
+   "en": "This email is used on another account — use a different email.",
+   "src": "ui"
+  },
+  "ui.94326": {
+   "ar": "حساب المُحيل مطلوب",
+   "en": "The referrer account is required",
+   "src": "ui"
+  },
+  "ui.94327": {
+   "ar": "اسم المستفيد مطلوب",
+   "en": "The beneficiary name is required",
+   "src": "ui"
+  },
+  "ui.94328": {
+   "ar": "نسبة المستفيد لازم أكبر من صفر ولا تزيد عن ١٠٠",
+   "en": "The beneficiary percentage must be above zero and at most 100",
+   "src": "ui"
+  },
+  "ui.94329": {
+   "ar": "اكتب سبب إيقاف المستفيد",
+   "en": "Enter the reason for suspending the beneficiary",
+   "src": "ui"
+  },
+  "ui.94330": {
+   "ar": "النقلة مش موجودة أو مش محسوبة:",
+   "en": "The trip does not exist or is not calculated:",
+   "src": "ui"
+  },
+  "ui.94331": {
+   "ar": "توزيع النقلة",
+   "en": "Trip distribution",
+   "src": "ui"
+  },
+  "ui.94332": {
+   "ar": "مش متاح:",
+   "en": "Not available:",
+   "src": "ui"
+  },
+  "ui.94333": {
+   "ar": "مدخلات ناقصة",
+   "en": "Missing inputs",
+   "src": "ui"
+  },
+  "ui.94334": {
+   "ar": "عائد إحالة",
+   "en": "Referral payout",
+   "src": "ui"
+  },
+  "ui.94335": {
+   "ar": "المنح في النظام لحساب مش لدور — القايمة دي الحسابات الفعلية اللي عليها المنح.",
+   "en": "Grants in the system belong to an account, not a role — this list is the actual accounts holding grants.",
+   "src": "ui"
+  },
+  "ui.94336": {
+   "ar": "مش هتقدر تشيل نفسك من الفريق",
+   "en": "You cannot remove yourself from the team",
+   "src": "ui"
+  },
+  "ui.94337": {
+   "ar": "فاضل وقت قليل على الرد على طلب العرض",
+   "en": "Little time left to respond to the offer request",
+   "src": "ui"
+  },
+  "ui.94338": {
+   "ar": "تم إلغاء قبول عرضك",
+   "en": "Your offer acceptance was cancelled",
+   "src": "ui"
+  },
+  "ui.94339": {
+   "ar": "الطلب مؤمَّن من",
+   "en": "The request is insured by",
+   "src": "ui"
+  },
+  "ui.94340": {
+   "ar": "كود العرض «",
+   "en": "Offer code «",
+   "src": "ui"
+  },
+  "ui.94341": {
+   "ar": "» مش موجود",
+   "en": "» does not exist",
+   "src": "ui"
+  },
+  "ui.94342": {
+   "ar": "من غير عميل — حدّد العميل على العرض الأول، وبعدها حوّله لنقلة. البوليصة بتاعة العميل ومينفعش تطلع بلا صاحب.",
+   "en": "without a client — set the client on the offer first, then convert it to a trip. The policy belongs to the client and cannot",
+   "src": "ui"
+  },
+  "ui.94343": {
+   "ar": "الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.",
+   "en": "Two-step sign-in (2FA) is not enabled in this version — this setting is not saved.",
+   "src": "ui"
+  },
+  "ui.94344": {
+   "ar": "أدخل كود المراجعة",
+   "en": "Enter the review code",
+   "src": "ui"
+  },
+  "ui.94345": {
+   "ar": "بيتم بـPUT على /api/",
+   "en": "is done with PUT on /api/",
+   "src": "ui"
+  },
+  "ui.94346": {
+   "ar": "— الطريقة PATCH مش مدعومة.",
+   "en": "— the PATCH method is not supported.",
+   "src": "ui"
+  },
+  "ui.94347": {
+   "ar": "الرابط غير صالح أو انتهت صلاحيته",
+   "en": "The link is invalid or has expired",
+   "src": "ui"
+  },
+  "ui.94348": {
+   "ar": "الإعداد ده مش بيتحفظ لسه:",
+   "en": "This setting is not saved yet:",
+   "src": "ui"
+  },
+  "ui.94349": {
+   "ar": "أصل غير مسموح بهذا التطبيق",
+   "en": "Origin not allowed for this app",
+   "src": "ui"
+  },
+  "ui.94350": {
+   "ar": "فوق سقف الاعتماد",
+   "en": "Above the approval ceiling",
+   "src": "ui"
+  },
+  "ui.94351": {
+   "ar": "— محتاج اعتماد أعلى، والصف فاضل بانتظار الاعتماد.",
+   "en": "— needs a higher approval, and the row stays waiting for approval.",
+   "src": "ui"
+  },
+  "ui.94352": {
+   "ar": "تصنيف البند لازم يكون:",
+   "en": "The item classification must be:",
+   "src": "ui"
+  },
+  "ui.94353": {
+   "ar": "تصنيف غير معروف:",
+   "en": "Unknown classification:",
+   "src": "ui"
+  },
+  "ui.94354": {
+   "ar": "party مطلوب للموظف",
+   "en": "party is required for the employee",
+   "src": "ui"
+  },
+  "ui.94355": {
+   "ar": "البند مطلوب",
+   "en": "The item is required",
+   "src": "ui"
+  },
+  "ui.94356": {
+   "ar": "نوع الطلب لازم يكون:",
+   "en": "The request type must be:",
+   "src": "ui"
+  },
+  "ui.94357": {
+   "ar": "العربية مطلوبة — طلب الشراء مربوط بعربية",
+   "en": "Truck is required — the purchase request is tied to a truck",
+   "src": "ui"
+  },
+  "ui.94358": {
+   "ar": "الكمية ما تكونش سالبة",
+   "en": "Quantity cannot be negative",
+   "src": "ui"
+  },
+  "ui.94359": {
+   "ar": "رقم الطلب مطلوب",
+   "en": "Request number is required",
+   "src": "ui"
+  },
+  "ui.94360": {
+   "ar": "الطلب اتقرر فيه خلاص (",
+   "en": "The request is already decided (",
+   "src": "ui"
+  },
+  "ui.94361": {
+   "ar": "سعر العرض مطلوب عند القبول",
+   "en": "Offer price is required on acceptance",
+   "src": "ui"
+  },
+  "ui.94362": {
+   "ar": "سبب الرفض إلزامي",
+   "en": "Rejection reason is mandatory",
+   "src": "ui"
+  },
+  "ui.94363": {
+   "ar": "نوع صاحب المحفظة غير معروف:",
+   "en": "Unknown wallet holder type:",
+   "src": "ui"
+  },
+  "ui.94364": {
+   "ar": "— المقبول:",
+   "en": "— accepted:",
+   "src": "ui"
+  },
+  "ui.94365": {
+   "ar": "كود صاحب المحفظة مطلوب",
+   "en": "Wallet holder code is required",
+   "src": "ui"
+  },
+  "ui.94366": {
+   "ar": "اتجاه الحركة لازم in أو out",
+   "en": "Transaction direction must be in or out",
+   "src": "ui"
+  },
+  "ui.94367": {
+   "ar": "مبلغ الحركة لازم أكبر من صفر",
+   "en": "Transaction amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94368": {
+   "ar": "قناة الحركة مطلوبة — المقبول:",
+   "en": "Transaction channel is required — accepted:",
+   "src": "ui"
+  },
+  "ui.94369": {
+   "ar": "نوع المرجع مطلوب على كل حركة (نقلة · فاتورة · شحن · افتتاحي)",
+   "en": "Reference type is required on every transaction (trip · invoice · shipment · opening)",
+   "src": "ui"
+  },
+  "ui.94370": {
+   "ar": "عملة الحركة لازم تكون عملة المحفظة (",
+   "en": "Transaction currency must be the wallet currency (",
+   "src": "ui"
+  },
+  "ui.94371": {
+   "ar": "المحفظة غير موجودة",
+   "en": "Wallet not found",
+   "src": "ui"
+  },
+  "ui.94372": {
+   "ar": "وقت الحركة مش تاريخ صحيح",
+   "en": "Transaction time is not a valid date",
+   "src": "ui"
+  },
+  "ui.94373": {
+   "ar": "الرصيد بعد الحركة",
+   "en": "Balance after the transaction",
+   "src": "ui"
+  },
+  "ui.94374": {
+   "ar": "أقل من الحد المسموح",
+   "en": "below the allowed limit",
+   "src": "ui"
+  },
+  "ui.94375": {
+   "ar": "— الرصيد السالب ممنوع على المحفظة دي",
+   "en": "— negative balance is not allowed on this wallet",
+   "src": "ui"
+  },
+  "ui.94376": {
+   "ar": "الحركة دي متسجلة بالفعل (نفس المفتاح) — مفيش تكرار",
+   "en": "This transaction is already recorded (same key) — no duplicate",
+   "src": "ui"
+  },
+  "ui.94377": {
+   "ar": "الحركة ملغية",
+   "en": "Transaction cancelled",
+   "src": "ui"
+  },
+  "ui.94378": {
+   "ar": "— الاعتماد مرفوض",
+   "en": "— approval rejected",
+   "src": "ui"
+  },
+  "ui.94379": {
+   "ar": "اكتب سبب إلغاء الحركة",
+   "en": "Enter the reason for cancelling the transaction",
+   "src": "ui"
+  },
+  "ui.94380": {
+   "ar": "كود صف الدفتر مطلوب",
+   "en": "Ledger row code is required",
+   "src": "ui"
+  },
+  "ui.94381": {
+   "ar": "صف الدفتر غير موجود:",
+   "en": "Ledger row not found:",
+   "src": "ui"
+  },
+  "ui.94382": {
+   "ar": "الحركة دي مش تحصيل من عميل (",
+   "en": "This transaction is not a client collection (",
+   "src": "ui"
+  },
+  "ui.94383": {
+   "ar": ") — المحفظة بتستقبل التحصيل بس",
+   "en": ") — the wallet accepts collections only",
+   "src": "ui"
+  },
+  "ui.94384": {
+   "ar": "التحصيل غير معتمد أو ملغي — مفيش حركة محفظة",
+   "en": "The collection is not approved or is cancelled — no wallet transaction",
+   "src": "ui"
+  },
+  "ui.94385": {
+   "ar": "التحصيل مش مربوط بطرف",
+   "en": "The collection is not linked to a party",
+   "src": "ui"
+  },
+  "ui.94386": {
+   "ar": "مبلغ التحصيل صفر",
+   "en": "Collection amount is zero",
+   "src": "ui"
+  },
+  "ui.94387": {
+   "ar": "رصيد افتتاحي — المصدر:",
+   "en": "Opening balance — source:",
+   "src": "ui"
+  },
+  "ui.94388": {
+   "ar": "قناة",
+   "en": "Channel",
+   "src": "ui"
+  },
+  "ui.94389": {
+   "ar": "محفظة",
+   "en": "Wallet",
+   "src": "ui"
+  },
+  "ui.94390": {
+   "ar": "من صف الدفتر",
+   "en": "From ledger row",
+   "src": "ui"
+  },
+  "ui.94391": {
+   "ar": "— من شحنات اليوم نفسها، بدون أي رقم محسوب يدويًا.",
+   "en": "— from today's shipments themselves, with no manually calculated figure.",
+   "src": "ui"
+  },
+  "ui.94392": {
+   "ar": "شحنات اليوم",
+   "en": "Today's shipments",
+   "src": "ui"
+  },
+  "ui.94393": {
+   "ar": "جارية بدون شاحنة أو سائق",
+   "en": "Running without a truck or driver",
+   "src": "ui"
+  },
+  "ui.94394": {
+   "ar": "شحنات جارية في انتظار إسناد",
+   "en": "Running shipments awaiting assignment",
+   "src": "ui"
+  },
+  "ui.94395": {
+   "ar": "لا توجد شحنات جارية في هذا المشروع الآن.",
+   "en": "No running shipments on this project right now.",
+   "src": "ui"
+  },
+  "ui.94396": {
+   "ar": "لا توجد شحنات جارية على حسابك الآن — بمجرد بدء شحنة ستظهر هنا.",
+   "en": "No running shipments on your account right now — as soon as a shipment starts it will appear here.",
+   "src": "ui"
+  },
+  "ui.94397": {
+   "ar": "هذا البريد مقدم به طلب تسجيل آخر — استخدم بريدًا مختلفًا.",
+   "en": "This email already has another registration request — use a different email.",
+   "src": "ui"
+  },
+  "ui.94398": {
+   "ar": "بدون عميل — حدّد العميل على العرض أولًا، ثم حوّله إلى شحنة. البوليصة تخص العميل ولا يمكن إصدارها بلا مالك.",
+   "en": "Without a customer — set the customer on the quote first, then convert it to a shipment. The bill of lading belongs to the customer and cannot be issued without an owner.",
+   "src": "ui"
+  },
+  "ui.94399": {
+   "ar": "نوع مالك المحفظة غير معروف:",
+   "en": "Unknown wallet holder type:",
+   "src": "ui"
+  },
+  "ui.94400": {
+   "ar": "كود مالك المحفظة مطلوب",
+   "en": "The wallet holder code is required",
+   "src": "ui"
+  },
+  "ui.94401": {
+   "ar": "نوع المرجع مطلوب على كل حركة (شحنة · فاتورة · شحن · افتتاحي)",
+   "en": "The reference type is required on every movement (shipment · invoice · top-up · opening)",
+   "src": "ui"
+  },
+  "ui.94402": {
+   "ar": "رقم أمر الشراء مطلوب",
+   "en": "Purchase order number is required",
+   "src": "ui"
+  },
+  "ui.94403": {
+   "ar": "الحساب ده على {app} — مش على التطبيق اللي فتحته. افتح التطبيق الصح من الزرار.",
+   "en": "This account belongs to {app} — not the app you opened. Open the right app from the button.",
+   "src": "ui"
+  },
+  "ui.94404": {
+   "ar": "افتح {app}",
+   "en": "Open {app}",
+   "src": "ui"
+  },
+  "ui.94405": {
+   "ar": "عربيات ثابتة على مسار متكرر — العمليات تسعّره، وبعدها تطلب نقلة بضغطة",
+   "en": "Fixed trucks on a recurring route — operations prices it, then you order a trip in one tap",
+   "src": "ui"
+  },
+  "ui.94406": {
+   "ar": "تجهيزات أمان",
+   "en": "Safety gear",
+   "src": "ui"
+  },
+  "ui.94407": {
+   "ar": "تجهيزات أمان (مجانية)",
+   "en": "Safety gear (free)",
+   "src": "ui"
   }
  }
 }

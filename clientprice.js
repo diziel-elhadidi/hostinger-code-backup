@@ -211,7 +211,10 @@ function buildPrice(input, ctx) {
   if (_ovrRaw != null && Number.isFinite(_ovrRaw) && (_ovrRaw < 0 || _ovrRaw > 1)) throw new Error('تجاوز نسبة ديزل غير صالح (' + _ovrRaw + ') — لازم كسر من ٠ لـ١.');
   if (_ovrRaw != null && Number.isFinite(_ovrRaw) && !_ovrOn) warnings.push('تجاوز نسبة ديزل (' + Math.round(_ovrRaw * 100) + '٪) مرفوض: مفيش اتفاق مسجّل على النقلة — الحساب على نسبة الإعدادات.');
   const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
-  if (_ovrOn) _mrCfg.diesel = _ovrRaw;
+  // ١ يناير ٢٠٢٧ (قرار محمد عبر main): «التجاوز مايتطبقش إلا باتفاق مسجّل على النقلة» —
+  //   التجاوز المسجّل على النقلة (setOverride('trip')) هو الاتفاق نفسه، فبيمشي من غير علم زيادة.
+  const _tripOvr = !!(commPctR && commPctR.source === 'trip' && +rate0 > 0);
+  if (_ovrOn || _tripOvr) _mrCfg.diesel = _ovrOn ? _ovrRaw : +rate0;
   // ١ يناير ٢٠٢٧: التجاوزات المسجّلة (سياسة عميل / اتفاق نقلة) بتحرّك **إجمالي ديزل** كمان — لأنها اتفاق مسجّل.
   //   الافتراضي من الإعدادات بيفضل زي ما هو (٨٪ ⇒ العميل ١٠٣٪)، وأي تجاوز بيرفع سعر العميل ومابينزّلش المالك.
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،

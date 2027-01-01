@@ -13293,7 +13293,7 @@ function repeatRequest(x) {
 function startRequest() {
   PORTAL.reqKind = '';
   const box = h('div', {}, REQ_KINDS.map(([k, t, d]) => h('button', { type: 'button', class: 'btn ghost', style: 'display:block;width:100%;text-align:right;margin-bottom:8px;padding:12px', onclick: () => { closeModal(); PORTAL.reqKind = k; if (k === 'single') requestForm(); else contractForm(k); } }, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, d))));
-  modal('إيه نوع الطلب؟', box, [], 520);
+  modal('ما نوع الطلب؟', box, [], 520);   // CLIENT-MIXED-LANG-27: فصحى بدل «إيه نوع الطلب؟» + له مدخل في الكتالوج
 }
 async function contractForm(kind) {
   const isOpen = kind === 'open'; const isFixed = kind === 'fixed';   // UJ-PLAN-15: عقد سعر ثابت من خطة نقل
