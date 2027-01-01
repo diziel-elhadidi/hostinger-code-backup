@@ -381,6 +381,38 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'صور التحميل', f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
     }
+    // DRIVER-STAGE-GATE-REASON-ONLY-AFTER-CLICK (٢ يناير ٢٠٢٧، قاعدة محمد: «كل شرط منع يظهر قبل الضغط
+    //   كسبب مقفول»): نفس منطق لوحة أسباب المنع في شاشة الأوبريشن، لكن لمراحل السواق. describe فقط —
+    //   بيقرا نفس الشروط اللي مسار الكتابة بيقراها (stageguard · PREV · بوابة العهدة · إقرار المستلم ·
+    //   سعر العميل) وبيرجّع لكل مرحلة: مسجلة؟ متاحة؟ ولا مقفولة وليه. مفيش كتابة ولا تغيير حالة.
+    if (p[1] === 'stages' && p[2] === 'gates' && method === 'GET') {
+      const SGg = require('./stages'); const NUMg = { 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 12, 13: 13 };
+      const _OPENg = require('./statuses').OPEN_OP_STATUSES;
+      const _dcg = String((d && (d.code || d)) || '');
+      const o = D.db.prepare('SELECT code,status,client_ok FROM operations WHERE driver=?' + D.noTest('operations') + ' AND status IN (?,?,?) ORDER BY start_date DESC, rowid DESC LIMIT 1').get(_dcg, _OPENg[0], _OPENg[1], _OPENg[2]);
+      if (!o) return send(res, 200, { ok: true, code: null, stages: [] }), true;
+      const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' };
+      const ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(o.code) || {};
+      const out = SGg.DRIVER_STAGES.map((st) => {
+        const label = SGg.DRIVER_LABELS[st] || SGg.NAMES[st];
+        const done = SGg.has(o.code, st);
+        let why = '';
+        if (!done) {
+          if (o.client_ok && !require('./statuskeys').isApproved(o.client_ok)) why = 'الرحلة في انتظار موافقة العميل على الشاحنة.';
+          else if (need[st] && String(o.status || '') !== need[st]) why = 'المرحلة دي بعد ما النقلة تبقى «' + need[st] + '».';
+          else if (!SGg.has(o.code, SGg.PREV[st])) why = 'لازم تسجّل «' + SGg.NAMES[SGg.PREV[st]] + '» الأول.';
+          if (!why) { try { const g = require('./stageguard').check(o.code, st, { mode: 'driver' }); if (!g.ok) why = String(g.why || 'شرط المرحلة ناقص.'); } catch (e) { } }
+          if (!why && st === 8) { try { if (require('./compute').clientTotal(o) == null) why = 'سعر العميل غير محسوب على هذه الرحلة — التسعير لازم يتحدد الأول.'; } catch (e) { } }
+          if (!why && st === 10) { try { const g2 = require('./custodyflow').gate(o.code); if (!g2.ok) why = 'شروط بوابة العهدة ناقصة: ' + (g2.blocked || []).join(' · '); } catch (e) { } }
+          if (!why && st === 13) {
+            if (!String(ra.recv_name || '').trim()) why = 'اكتب اسم المستلم في «إقرار استلام المستلم» الأول.';
+            else if (!String(ra.recv_sign || '').trim()) why = 'توقيع المستلم مطلوب في «إقرار استلام المستلم» الأول.';
+          }
+        }
+        return { stage: st, label: label, done: !!done, ok: !done && !why, why: why || null };
+      });
+      return send(res, 200, { ok: true, code: o.code, status: o.status || '', stages: out }), true;
+    }
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/pod', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = مرفق واحد فقط، لا صورة مكررة
