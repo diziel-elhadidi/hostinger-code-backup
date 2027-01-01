@@ -13,11 +13,11 @@ const c = K.computeAll();
 const op = (c.R.operations || []).find((x) => x.code === 'OP-C1');
 N.ok(!!op, 'النقلة اتقريت في الحساب', !!op);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي، مش نسبة.
-//   ⇒ ١١٠٠ − ١٠٠٠ − ٢٢ (وكيل ٢٪) = ٧٨. وتنبيه «العمولة جوه العمولة» بقى بلا معنى: مفيش أساس نسبة يضخّمها.
-N.ok(op.commission_amt === 78, 'العمولة = ١١٠٠ − ١٠٠٠ − ٢٢ = ٧٨ (قاعدة ٢٨ ديسمبر)', op && op.commission_amt);
+//   ⇒ ١١٠٠ − ١٠٠٠ − ٢٠ (وكيل ٢٪ × نصيب العربية ١٠٠٠) = ٨٠. وتنبيه «العمولة جوه العمولة» بقى بلا معنى: مفيش أساس نسبة يضخّمها.
+N.ok(op.commission_amt === 52.5, 'العمولة = ٨٪ × B ١٬٢٥٠ − الإداري − نصيبها من الفصال = ٥٢٫٥ (M-436)', op && op.commission_amt);
 N.ok(!!op._comm_base_warn, 'تنبيه أساس العمولة لسه ظاهر (مقارنة عرض المورد مقابل النولون)', op && op._comm_base_warn);
 N.ok(op._comm_base_alt === 100, 'العمولة لو أساسها سعر الوكيل ١٠٠٠ = ١٠٠', op && op._comm_base_alt);
-N.ok(op._comm_base_diff === -22, 'الفرق بقى −٢٢ (العمولة ٧٨ مقابل ١٠٠) — قاعدة ٢٨ ديسمبر', op && op._comm_base_diff);
+N.ok(op._comm_base_diff === -47.5, 'الفرق بقى −٤٧٫٥ (العمولة ٥٢٫٥ مقابل ١٠٠)', op && op._comm_base_diff);
 N.ins(D, 'offers', { code: 'OF-C2', client: 'CL-C1', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 1000, trucks_needed: 1, currency: 'EGP', is_test: 0 });
 N.ins(D, 'operations', { code: 'OP-C2', offer: 'OF-C2', client: 'CL-C1', status: 'جاري التنفيذ', c_rate: 1000, s_rate: 900, qty: 1, calc: 'مقطوع', commission_pct: 0.1, is_test: 0 });
 if (D.bump) D.bump();

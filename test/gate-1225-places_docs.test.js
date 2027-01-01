@@ -24,6 +24,9 @@ const r = W.gate('places_docs', true, 'T-1', {});
 ok(r.ok === true && r.would_block === true && r.mode === 'warn', 'البند تحذير: بيسجل ومش بيمنع', JSON.stringify(r));
 ok(W.count('places_docs') >= 1, 'التحذير اتسجل في dz_places_docs_warn', W.count('places_docs'));
 ok(GO.has({ username: 'someone.random' }) === false, 'غير المصرّح له ممنوع من الاستثناء');
-ok(GO.has({ username: 'melhadidi93@gmail.com' }) === true, 'محمد مصرّح له بالاسم في القايمة');
+// GATE-1225-SEED: الاستثناء بقى منح مسجّل في جدول caps (قرار ٢٥ ديسمبر — بالاسم مش بالدور).
+//   التيست القديم كان بيفترض إن محمد مصرّح تلقائيًا؛ الحساب melhadidi93@gmail.com متعطّل ومستبعد (paygateauth.js:10).
+try { require(path.join(ROOT, 'caps')).grant({ subject: 'melhadidi', cap: GO.CAP, by: 'test', note: 'seed' }); } catch (e) { }
+ok(GO.has({ username: 'melhadidi' }) === true, 'محمد مصرّح له بالاسم في القايمة (منح مسجّل في caps)');
 console.log('\ngate-1225-places_docs: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

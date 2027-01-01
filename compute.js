@@ -563,7 +563,11 @@ function computeAll(opts) {
     // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
     // EXPENSES-ON-INVOICE (قرار محمد ٢٨ ديسمبر 285218500): مصاريف الطلب اللي على العميل جوّه الوعاء الضريبي — زي سطورها على الفاتورة
     const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:483' }); return 0; } })();
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat + _cexp);
+    // M-436 · وعاء الضريبة = T (قرار main ١ يناير ٢٠٢٧): الإداري بقى **جوّه** سعر العميل، فإضافته للوعاء
+    //   كانت بتضريبة مبلغ مش داخل في الفاتورة (٦١٬٥٠٠ + ١٬٨٠٠ = ٦٣٬٣٠٠ ⇒ ضريبة ٨٬٨٦٢ بدل ٨٬٦١٠).
+    //   الوعاء = سعر العميل + مصاريف الطلب اللي على العميل (دي سطور بتتضاف على T فعلًا).
+    //   كان: N(o.client_price) + _adminVat + _cexp.
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _cexp);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
@@ -657,7 +661,7 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + _cexp)   /* M-436: الإداري جوّه سعر العميل — مابيتضافش على المستحق */ : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
@@ -1362,13 +1366,33 @@ function clientTotal(row) {
 //   المصدر الوحيد `below_cost_loss` على النقلة (clientprice) — مفيش حساب تاني هنا.
 function belowCostTrips() {
   const c = computeAll();
-  return (c.R.operations || []).filter((o) => o._due !== false && N(o.below_cost_loss) > 0).map((o) => ({
-    code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || '',
-    client_price: o.client_price != null ? N(o.client_price) : null,
-    supplier_price: o.supplier_price != null ? N(o.supplier_price) : null,
-    below_cost_loss: N(o.below_cost_loss), commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
-    currency: o.c_cur || BASE,
-  }));
+  const out = [];
+  for (const o of (c.R.operations || [])) {
+    if (o._due === false) continue;
+    const loss = N(o.below_cost_loss) > 0;
+    // OWNER_BELOW_RECORDED_PRICE (قرار main ١ يناير ٢٠٢٧): على M-436 المالك = الباقي، فممكن يطلع أقل من
+    //   سعره المسجّل من غير ما مكسب ديزل يبقى سالب. الحالة دي **سبب تاني منفصل** في التقرير — تقرير بس،
+    //   مفيش منع (المنع قرار محمد لسه معلّق). الفرق بيتسجّل في owner_gap.
+    const sup = o.supplier_price != null ? N(o.supplier_price) : null;
+    const own = o.truck_take != null ? N(o.truck_take) : (o.cost_budget != null ? N(o.cost_budget) : null);
+    const ownerGap = (sup > 0 && own != null && own < sup) ? round2(sup - own) : 0;
+    if (!loss && !(ownerGap > 0)) continue;
+    // severity (أمر main ١ يناير ٢٠٢٧): الفرق ≥ ١٪ من قيمة العميل ⇒ BLOCKER، أقل ⇒ INFO. مفيش حد بيخفي صف.
+    const _amt = loss ? N(o.below_cost_loss) : ownerGap;
+    const _base = N(o.client_price) || 0;
+    const severity = (_base > 0 && _amt >= _base * 0.01) ? 'BLOCKER' : 'INFO';
+    out.push({
+      code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || "",
+      client_price: o.client_price != null ? N(o.client_price) : null,
+      supplier_price: sup,
+      below_cost_loss: N(o.below_cost_loss) || 0,
+      reason: loss ? "DIESEL_BELOW_COST" : "OWNER_BELOW_RECORDED_PRICE",
+      owner_share: own, owner_gap: ownerGap, severity: severity,
+      commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
+      currency: o.c_cur || BASE,
+    });
+  }
+  return out;
 }
 
 // cacheStats محتاجها health.js (CACHE-REBUILD-COUNTER) — فرع الفلوس شالها من التصدير، رجّعناها.

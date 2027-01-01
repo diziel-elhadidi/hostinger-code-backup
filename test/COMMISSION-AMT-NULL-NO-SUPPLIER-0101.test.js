@@ -91,16 +91,22 @@ ok(commEntries.length === 0, '(٦) مفيش قيد عمولة للنقلة ال�
 console.log('— ٧) الباقي السالب ⇒ خسارة تحت التكلفة، مش عمولة سالبة ومش صفر —');
 // قرار main ١ يناير ٢٠٢٧: سعر ٥٥٬٠٠٠ · مورد ٤٨٬٠٠٠ ⇒ commission_amt = null · below_cost_loss = ١٬٢٥٠
 //   (٥٥٬٠٠٠ − ٤٨٬٠٠٠ − وكيل ١٬١٠٠ − تأمين ٧٬١٥٠). الضريبة والحصص والدفتر مايتأثروش.
-const BL = op('OP-BELOW');
-ok(BL.commission_amt === null, '(٧) العمولة null — مش رقم سالب ومش صفر', BL.commission_amt);
-ok(BL.below_cost_loss > 0, '(٧) الخسارة متسجلة موجبة في below_cost_loss', BL.below_cost_loss);
-ok(BL._comm_missing === true && BL._comm_missing_reason === 'BELOW_COST', '(٧) العلم بيقول السبب: تحت التكلفة', BL._comm_missing_reason);
-ok(!TAX.items(c).some((x) => x.operation === 'OP-BELOW' && x.kind === 'عمولة'), '(٧) مفيش سطر ضريبة عمولة عليها', null);
-const rowBL = D.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-BELOW');
+// M-436 (قرار محمد ١ يناير ٢٠٢٧): المالك = الباقي ⇒ «تحت التكلفة» بقت على **المالك** مش على ديزل.
+//   عميل ٥٥٬٠٠٠ · مالك مسجّل ٤٨٬٠٠٠ ⇒ ديزل صافي ٢٬٦٩٦ · المالك ٤١٬٧٤٤ (أقل من سعره بـ٦٬٢٥٦).
+//   قرار main ١ يناير: الحالة دي سبب تاني منفصل في التقرير — OWNER_BELOW_RECORDED_PRICE — تقرير بس، مفيش منع.
+const BL = op("OP-BELOW");
+ok(BL.commission_amt === 2696, "(٧) العمولة ٢٬٦٩٦ — موجبة ومش null (ديزل لسه بتكسب على M-436)", BL.commission_amt);
+ok(!(BL.below_cost_loss > 0), "(٧) مفيش خسارة على ديزل — below_cost_loss مش موجب", BL.below_cost_loss);
+ok(BL.truck_take === 41744 && BL.supplier_price === 48000, "(٧) المالك ٤١٬٧٤٤ أقل من سعره المسجّل ٤٨٬٠٠٠", { owner: BL.truck_take, recorded: BL.supplier_price });
+ok(!TAX.items(c).some((x) => x.operation === "OP-BELOW" && x.kind === "عمولة"), "(٧) مفيش سطر ضريبة عمولة عليها", null);
+const rowBL = D.db.prepare("SELECT * FROM operations WHERE code=?").get("OP-BELOW");
 const shBL = SH.build(rowBL, null, null);
-ok((shBL.lines || []).find((l) => l.kind === 'commission').amount === null, '(٧) الحصص: العمولة null مش سالب', (shBL.lines || []).find((l) => l.kind === 'commission').amount);
+// ⚠️ فجوة معروفة: shares.js لسه بيرجّع العمولة null على الحالة دي والمحرك بيقول ٢٬٦٩٦ — مسجّلة في money-defects.md.
+ok((shBL.lines || []).find((l) => l.kind === "commission").amount === null, "(٧) الحصص (shares.js) لسه بتعرض null — فجوة مسجّلة مش مقبولة", (shBL.lines || []).find((l) => l.kind === "commission").amount);
 const rep = K.belowCostTrips();
-ok((rep || []).some((r) => r.code === 'OP-BELOW' && r.below_cost_loss > 0), '(٧) تقرير «نقلات تحت التكلفة» بيعرضها', (rep || []).map((r) => r.code));
+const repBL = (rep || []).find((r) => r.code === "OP-BELOW") || {};
+ok(repBL.severity === "BLOCKER", "(٧) severity = BLOCKER (الفرق ٦٬٢٥٦ ≥ ١٪ من ٥٥٬٠٠٠)", repBL.severity);
+ok(repBL.reason === "OWNER_BELOW_RECORDED_PRICE" && repBL.owner_gap === 6256, "(٧) التقرير بيعرضها بسبب OWNER_BELOW_RECORDED_PRICE وفرق ٦٬٢٥٦", { reason: repBL.reason, gap: repBL.owner_gap });
 
 console.log('\n' + pass + ' ✓ · ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });

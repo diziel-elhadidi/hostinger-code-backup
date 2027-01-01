@@ -20,6 +20,10 @@ function hasHandler(k) {
     const v = mm[1];
     if (mm[2].includes("'" + k + "'") && src.slice(mm.index, mm.index + 400).includes(v + ' in b')) return true;
   }
+  // SETTINGS-SAVE-SIX (١ يناير ٢٠٢٧): المعالج بيجمّع المفاتيح في مصفوفتين ويتحقق بـ`k in b` جوه بلوك واحد.
+  //   الكاشف القديم كان بيدوّر على الاسم جوّه `for (const k of [...])` أو حرفيًا في الشروط، فماكانش شايف الشكل ده.
+  const _six = src.match(/const _pctKeys = \[([^\]]*)\][\s\S]{0,200}?const _amtKeys = \[([^\]]*)\][\s\S]{0,600}?k in b/);
+  if (_six && new RegExp("\\b" + k + "\\b").test(_six[1] + _six[2])) return true;
   return false;
 }
 const unhandled = keys.filter((k) => !hasHandler(k) && !STEPUP_KEYS.includes(k));

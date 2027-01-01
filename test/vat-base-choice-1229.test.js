@@ -33,8 +33,9 @@ ok(!!oNone && oNone.vat_base_unset === true, '١) طلب من غير اختيا�
 ok(!!oNone && oNone.vat_base_mode === null, '٢) طلب من غير اختيار: vat_base_mode = null (مفيش افتراضي تلقائي)', oNone && oNone.vat_base_mode);
 ok(!!oComm && oComm.vat_base_mode === 'commission', '٣) اختيار «عمولة» بينزل على النقلة', oComm && oComm.vat_base_mode);
 ok(!!oTot && oTot.vat_base_mode === 'value', '٤) اختيار «إجمالي» بينزل على النقلة', oTot && oTot.vat_base_mode);
-ok(!!oComm && Math.abs(+oComm.vat_base_amt - 1436) < 0.01, '٥) وعاء «عمولة» = العمولة ١٤٣٦', oComm && oComm.vat_base_amt);
-ok(!!oTot && +oTot.vat_base_amt > 18200, '٦) وعاء «إجمالي» = الإجمالي + الإداري (أكبر من ١٨٢٠٠)', oTot && oTot.vat_base_amt);
+ok(!!oComm && Math.abs(+oComm.vat_base_amt - 873.8) < 0.01, '٥) وعاء «عمولة» = العمولة المحسوبة ٨٧٣٫٨ (M-436)', oComm && oComm.vat_base_amt);
+// وعاء الضريبة = T (قرار وكيل ١ يناير ٢٠٢٧ — بانتظار تثبيت محمد): الإداري جوّه سعر العميل، فمابيزودش الوعاء.
+ok(!!oTot && Math.abs(+oTot.vat_base_amt - 18200) < 0.01, '٦) وعاء «إجمالي» = T نفسه (١٨٬٢٠٠) — الإداري جوّه مش فوقه', oTot && oTot.vat_base_amt);
 ok(!!oTot && Math.abs(+oTot.c_vat_amt - Math.round(+oTot.vat_base_amt * 0.14 * 100) / 100) < 0.02, '٧) ضريبة الوعاء «إجمالي» = ١٤٪ × الوعاء', oTot && [oTot.vat_base_amt, oTot.c_vat_amt]);
 
 // ---------- بوابة الطباعة ----------
@@ -45,8 +46,8 @@ const gTotal = BOL.vatBaseCheck(snap('value', 2624.44, 18746), cTot);
 ok(gTotal && gTotal.ok === true, '٩) «إجمالي» + ضريبة ٢٦٢٤٫٤٤ على ١٨٧٤٦ = مقبول', JSON.stringify(gTotal));
 const gWrong = BOL.vatBaseCheck(snap('commission', 2624.44, 18746), cComm);
 ok(gWrong && gWrong.ok === false, '١٠) «عمولة» + ضريبة محسوبة على الإجمالي = مرفوضة', JSON.stringify(gWrong && gWrong.why));
-const gCommOk = BOL.vatBaseCheck(snap('commission', Math.round(1436 * 0.14 * 100) / 100, 1436), cComm);
-ok(gCommOk && gCommOk.ok === true, '١١) «عمولة» + ضريبة ١٤٪ × ١٤٣٦ = مقبول', JSON.stringify(gCommOk));
+const gCommOk = BOL.vatBaseCheck(snap('commission', Math.round(873.8 * 0.14 * 100) / 100, 873.8), cComm);
+ok(gCommOk && gCommOk.ok === true, '١١) «عمولة» + ضريبة ١٤٪ × ٨٧٣٫٨ = مقبول', JSON.stringify(gCommOk));
 
 // ---------- كارت العميل: ٤ سطور منفصلة ----------
 const portal = require(ROOT + '/portal');

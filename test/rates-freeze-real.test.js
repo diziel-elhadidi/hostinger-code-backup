@@ -36,7 +36,9 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const OLD = { single: { comm_pct: 0.05, agent_pct: 0.03 }, consolidated: { comm_pct: 0.05, agent_pct: 0.03 } };
   const NEW = { single: { comm_pct: 0.20, agent_pct: 0.02 }, consolidated: { comm_pct: 0.20, agent_pct: 0.02 } };
   const setAdmin = (v) => { D.setSetting('admin_fee_pct', v); try { D.bump(); } catch (e) { } };
-  const setCases = (c) => { const pr = D.getSettings().pricing || {}; pr.sales_layer = pr.sales_layer || {}; pr.sales_layer.cases = c; D.setSetting('pricing', pr); try { D.bump(); } catch (e) {} };
+  // ١ يناير ٢٠٢٧: getSettings().pricing بقى مجمّد (Object.freeze) — الكتابة عليه بترمي TypeError.
+//   بناخد نسخة قبل التعديل، وإلا التيست بيكراش قبل ما يقيس أي حاجة.
+const setCases = (c) => { const pr = JSON.parse(JSON.stringify(D.getSettings().pricing || {})); pr.sales_layer = pr.sales_layer || {}; pr.sales_layer.cases = c; D.setSetting('pricing', pr); try { D.bump(); } catch (e) {} };
   setCases(OLD); setAdmin(0.12);
   ins('parties', { code: 'CL-RR', name: 'عميل نسب', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
   ins('offers', { code: 'OF-RR', date: '2026-12-20', client: 'CL-RR', from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', price: 10000, tons: 20, approval: 'معتمد', created_at: now });
@@ -56,8 +58,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const PL = require('../pricelayer'); const TS = require('../tripsplit');
   const res = (() => { try { return TS.resolve('OP-RR-1'); } catch (e) { return null; } })();
   const pct = res && res.pct ? { admin_pct: res.pct.admin_fee_pct, comm_pct: res.pct.diesel_margin_pct, agent_pct: res.pct.agent_commission_pct } : null;
-  const s = PL.splitPrice(10000, 'single', null, 2200, pct);
-  const out = { inv: Math.round(s.invoice * 100) / 100, owner: Math.round(s.cost_budget * 100) / 100, agent: Math.round(s.agent * 100) / 100, dizel: Math.round(s.dizel_take * 100) / 100, admin: Math.round(s.admin * 100) / 100, src: res && res.source };
+  // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧): القسط المكتوب ٢٬٢٠٠ أكبر من نصيب ديزل ⇒ المحرك **بيحظر**،
+  //   مش بيرجّع رقم سالب (كان −١٬٤٩٦) ومش بيقف عند صفر. سعر المالك ٨٬٠٠٠ عشان نوصل لفحص المكسب مش لفحص السعر الناقص.
+  const s = PL.splitPrice(10000, 'single', 8000, 2200, pct);
+  const out = s && s.ok ? { inv: Math.round(s.invoice * 100) / 100, owner: Math.round(s.cost_budget * 100) / 100, agent: Math.round(s.agent * 100) / 100, dizel: Math.round(s.dizel_take * 100) / 100, admin: Math.round(s.admin * 100) / 100, src: res && res.source } : { code: s && s.code, dizel: s && s.dizel_take, src: res && res.source };
   console.log('RESULT ' + JSON.stringify(out));
   // ٢٨ ديسمبر ٢٠٢٦ — تحديث التوقعات على النموذج الحالي (التيست شغال والمنتج اتغيّر، مش ترقيع):
   //   النموذج القديم (قبل ٢٨ ديسمبر): ٨٧/٨/٥ ثم ٨٠/٢/١٨ — كان بيطلع 13,664 / 9,500 / 300 / 1,664 / 1,464.
@@ -69,8 +73,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // النسب الجديدة (٢٠٪ ديزل · ٢٪ وكيل · ٣٪ إداري) على نفس النقلة: إداري 300 · عميل 10,300 ·
   // عربية 8,000 − 2,200 = 5,800 · وكيل 200 · ديزل 10,300 − 8,000 − 200 = 2,100 · القفل 5,800+2,200+200+2,100 = 10,300 ✓
   const NEW_AMT = out.inv === 10300 && out.owner === 8000 && out.agent === 0 && out.dizel === 100 && out.admin === 300;
-  ok(OLD_AMT || NEW_AMT, 'المبالغ مطابقة لأحد العمودين', out);
-  ok(OLD_AMT, 'المبالغ القديمة (النسب متجمّدة)', out);
+  ok(!!s && s.ok === false && s.code === 'NO_DIESEL_MARGIN', 'النقلة دي مش بتحقق مكسب لديزل ⇒ رفض صريح NO_DIESEL_MARGIN مش رقم سالب', out);
+  ok(!!s && s.ok === false && s.code === 'NO_DIESEL_MARGIN', 'نفس الحظر على النسب المتجمّدة — مفيش نقلة من غير مكسب', out);
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

@@ -4267,6 +4267,40 @@ const SETTINGS_NOT_SAVED = [];
       const beforeS = Number.isFinite(curS) ? curS : 0.15;
       if (beforeS !== v) { D.setSetting('reftariff_spread', v); D.audit(u.username, 'settings_reftariff_spread', 'settings', 'reftariff_spread', { before: beforeS, after: v }); }
     }
+    // SETTINGS-SAVE-SIX (أمر main ١ يناير ٢٠٢٧): الستة دول كانوا في KNOWN بس ومفيش معالج حفظ —
+    //   الشاشة كانت بترجّع 200 «تم» والقيمة مش بتتحفظ، والنظام بيحسب بالقديم. دلوقتي بيتحققوا ويتحفظوا فعلاً.
+    {
+      // agent_commission_pct (١ يناير ٢٠٢٧، أمر main): كان في KNOWN وعليه بوابة مالك بس **مفيش معالج حفظ** —
+      //   الشاشة كانت بترد ٢٠٠ والقيمة مش بتتحفظ، والمحرك بيحسب بالنسبة القديمة. نفس عيلة SETTINGS-SAVE-SIX.
+      const _pctKeys = ['truck_pct', 'diesel_pct', 'driver_pct', 'sales_commission_pct', 'agent_commission_pct'];
+      const _amtKeys = ['min_trip_price', 'expense_approve_limit'];
+      const _hit = _pctKeys.concat(_amtKeys).filter((k) => k in b);
+      if (_hit.length) {
+        if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('إعدادات النسب والحدود المالية للمالك أو الأدمن فقط');
+        const _before = D.getSettings() || {};
+        const _next = {};
+        for (const k of _pctKeys) {
+          if (!(k in b)) continue;
+          const v = Number(b[k]);
+          // بتتخزن كسر (٠٫٠٨). الشاشة ممكن تبعت ٨ يعني ٨٪ — بنقبل الاتنين وبنوحّد.
+          const frac = Number.isFinite(v) && v > 1 ? v / 100 : v;
+          if (!Number.isFinite(frac) || frac < 0 || frac > 1) throw bad('النسبة «' + k + '» لازم تكون بين ٠ و١٠٠ (٨ = ٨٪) — مفيش أي حاجة اتغيرت.');
+          _next[k] = Math.round(frac * 1e6) / 1e6;
+        }
+        for (const k of _amtKeys) {
+          if (!(k in b)) continue;
+          const v = Number(b[k]);
+          if (!Number.isFinite(v) || v < 0) throw bad('المبلغ «' + k + '» لازم يكون رقم أكبر من أو يساوي ٠ — مفيش أي حاجة اتغيرت.');
+          _next[k] = Math.round(v * 100) / 100;
+        }
+        for (const k of Object.keys(_next)) {
+          if (Number(_before[k]) !== _next[k]) {
+            D.setSetting(k, _next[k]);
+            try { D.audit(u.username, 'settings_' + k, 'settings', k, { before: _before[k] == null ? null : _before[k], after: _next[k] }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:settings_six' }); }
+          }
+        }
+      }
+    }
     // UJ-NOTIF-11 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282187827): عتبات تنبيه الطقس من الشاشة.
     // كل عتبة لوحدها، والأرقام بتتحقق قبل أي كتابة. غياب المفتاح = مفيش تغيير.
     if ('weather_alerts' in b) {

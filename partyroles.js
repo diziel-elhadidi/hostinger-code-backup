@@ -55,7 +55,10 @@ function permsFor(role, raw) {
   for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
   // OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main): صاحب حساب العميل بيشوف بياناته هو بالملكية — مش بصلاحية مؤسسة.
   //   صلاحية «الحسابات والأسعار» بتحكم بيانات غيره/موظفيه المفوَّضين. الموظف (member) والمنع الصريح لسه ممنوعين.
-  out.accounts = r !== 'driver' && (p.accounts === true || (r === 'client' && member !== true && p.accounts !== false));
+  // MONEY-EXPLICIT (قرار main ١ يناير ٢٠٢٧): أي صلاحية مالية غايبة = مرفوضة. كان العميل بياخد
+  //   accounts=true افتراضيًا (OWN-SCOPE-MONEY ٢٩ ديسمبر) — ده بقى منح صريح زي 'offers' و'fleet'.
+  //   اللي بيشوف فلوسه بالملكية مسار تاني (own-scope) مش صلاحية مؤسسة.
+  out.accounts = r !== 'driver' && p.accounts === true;
   // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): offers وfleet منح صريح لصاحب الحساب كمان، مش افتراضي من المصفوفة.
   // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
   for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;

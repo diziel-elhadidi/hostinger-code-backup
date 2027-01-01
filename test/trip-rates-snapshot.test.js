@@ -40,11 +40,15 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
   const su = { username: 'own1', role: 'admin' };
   TS.setOverride('OP-OVR-1', { agent_commission_pct: 7, reason: 'اتفاق خاص قبل التثبيت' }, su);
 
-  const old1Before = TS.calc(10000, TS.resolve('OP-OLD-1').pct, 0);
-  const old2Before = TS.calc(10000, TS.resolve('OP-OLD-2').pct, 0);
-  const ovrBefore = TS.calc(10000, TS.resolve('OP-OVR-1').pct, 0);
-  ok(r2(old1Before.agent_commission) === 300 && r2(old2Before.agent_commission) === 300, 'قبل التثبيت: النقلتين القديمتين على ٣٠٠', [old1Before.agent_commission, old2Before.agent_commission]);
-  ok(r2(ovrBefore.agent_commission) === 700, 'قبل التثبيت: النقلة اللي ليها override على ٧٠٠', ovrBefore.agent_commission);
+  // M-436 (قرار محمد ١ يناير ٢٠٢٧): calc/splitPrice بقت بترفض من غير سعر مالك (PRICE-NO-OWNER-COST-BLOCKS)
+  //   وبتحظر النقلة اللي مكسب ديزل فيها ≤ ٠ (NO_DIESEL_MARGIN). التيست ده عن **تثبيت النسب** مش عن الفلوس،
+  //   فبقى يقيس النسب من resolve نفسها (agent_commission_pct) بدل ما يعدّي على مسار التوزيع.
+  const PCT = (code) => TS.resolve(code);
+  const old1Before = PCT('OP-OLD-1');
+  const old2Before = PCT('OP-OLD-2');
+  const ovrBefore = PCT('OP-OVR-1');
+  ok(r2(old1Before.pct.agent_commission_pct) === 0.03 && r2(old2Before.pct.agent_commission_pct) === 0.03, 'قبل التثبيت: النقلتين القديمتين على ٣٪', [old1Before.pct.agent_commission_pct, old2Before.pct.agent_commission_pct]);
+  ok(r2(ovrBefore.pct.agent_commission_pct) === 0.07, 'قبل التثبيت: النقلة اللي ليها override على ٧٪', ovrBefore.pct.agent_commission_pct);
 
   // ---------- تشغيل الـmigration ----------
   const before = {
@@ -72,19 +76,19 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
   TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
   ok(TS.cfg().agent_commission_pct === 0.02, 'الافتراضي اتغيّر لـ٢٪', TS.cfg().agent_commission_pct);
 
-  const old1After = TS.calc(10000, TS.resolve('OP-OLD-1').pct, 0);
-  const old2After = TS.calc(10000, TS.resolve('OP-OLD-2').pct, 0);
-  ok(r2(old1After.agent_commission) === r2(old1Before.agent_commission) && r2(old1After.agent_commission) === 300,
-    'النقلة القديمة أرقامها ما اتغيرتش بعد تغيير الافتراضي (٣٠٠)', { before: old1Before.agent_commission, after: old1After.agent_commission });
-  ok(r2(old2After.agent_commission) === 300 && r2(old2After.truck_take) === r2(old2Before.truck_take), 'النقلة المقفلة مالياً كمان ما اتغيرتش', old2After.agent_commission);
+  const old1After = PCT('OP-OLD-1');
+  const old2After = PCT('OP-OLD-2');
+  ok(r2(old1After.pct.agent_commission_pct) === r2(old1Before.pct.agent_commission_pct) && r2(old1After.pct.agent_commission_pct) === 0.03,
+    'النقلة القديمة نسبتها ما اتغيرتش بعد تغيير الافتراضي (٣٪)', { before: old1Before.pct.agent_commission_pct, after: old1After.pct.agent_commission_pct });
+  ok(r2(old2After.pct.agent_commission_pct) === 0.03 && r2(old2After.pct.diesel_margin_pct) === 0.05, 'النقلة المقفلة مالياً فضلت على نسبها المثبّتة (وكيل ٣٪ · ديزل ٥٪)', { agent: old2After.pct.agent_commission_pct, diesel: old2After.pct.diesel_margin_pct });
   ok(TS.resolve('OP-OLD-1').source === 'trip', 'النقلة القديمة بقت بتقرا نسبها المثبّتة', TS.resolve('OP-OLD-1').source);
 
   H.ins('operations', { code: 'OP-NEW-1', status: 'جاري التنفيذ' });
-  const newTrip = TS.calc(10000, TS.resolve('OP-NEW-1').pct, 0);
-  ok(r2(newTrip.agent_commission) === 200 && TS.resolve('OP-NEW-1').source === 'settings', 'النقلة الجديدة تاخد الافتراضي الجديد (٢٠٠)', { agent: newTrip.agent_commission, src: TS.resolve('OP-NEW-1').source });
+  const newTrip = PCT('OP-NEW-1');
+  ok(r2(newTrip.pct.agent_commission_pct) === 0.02 && newTrip.source === 'settings', 'النقلة الجديدة تاخد الافتراضي الجديد (٢٪)', { agent: newTrip.pct.agent_commission_pct, src: newTrip.source });
 
-  const ovrAfter = TS.calc(10000, TS.resolve('OP-OVR-1').pct, 0);
-  ok(r2(ovrAfter.agent_commission) === 700, 'النقلة اللي ليها override فضلت على ٧٠٠', ovrAfter.agent_commission);
+  const ovrAfter = PCT('OP-OVR-1');
+  ok(r2(ovrAfter.pct.agent_commission_pct) === 0.07, 'النقلة اللي ليها override فضلت على ٧٪', ovrAfter.pct.agent_commission_pct);
 
   // ---------- idempotent ----------
   D.db.exec(SQL);   // يثبت أي نقلة اتضافت بعد أول تشغيل
