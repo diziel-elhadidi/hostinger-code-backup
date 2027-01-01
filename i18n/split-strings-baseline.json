@@ -458,7 +458,6 @@
   "public/app.js|concat|'طلب إجازة لـ ' +",
   "public/app.js|concat|'طلب ربط على الشاحنة ' +",
   "public/app.js|concat|'طلب صلاحية: أريد فتح شاشة «' +",
-  "public/app.js|concat|'طلب نقل' +",
   "public/app.js|concat|'طلبات إضافة إيميل مستنية (' +",
   "public/app.js|concat|'طلبات الربط (' +",
   "public/app.js|concat|'طلبات الربط' +",
