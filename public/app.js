@@ -12016,6 +12016,7 @@ function stageEventsPanel(row) {
       // STAGE-TIMING-UI (٣١ ديسمبر ٢٠٢٦): السيرفر بيرجّع timing.stages (ميعاد · مهلة · حالة · تأخير)
       // من stagetiming.js وكانت الشاشة بتتجاهلها. دلوقتي كل مرحلة بتعرض ميعادها وحالتها وتأخيرها.
       const tm = {}; ((d.timing && d.timing.stages) || []).forEach((x) => { tm[+x.stage] = x; });
+      const gcell = {};   // STAGE-GATE-REASON-VISIBLE: خلية الزرار — بنحط فيها السبب قبل الضغط
       const trs = Object.keys(names).map(Number).sort((a, b) => a - b).map((n) => {
         const e = got[n];
         const src = e ? (e.approx ? 'تقريبي (من السجل)' : (e.by_user || e.by_role || '—')) : '';
@@ -12032,8 +12033,27 @@ function stageEventsPanel(row) {
           h('td', { style: 'white-space:nowrap;color:' + stCol }, stTxt || h('span', { class: 'muted' }, '—')),
           h('td', { style: 'white-space:nowrap' }, src),
           h('td', {}, e && e.reason ? e.reason : ''),
-          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
+          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? (gcell[n] = h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت')) : null));
       });
+      // STAGE-GATE-REASON-VISIBLE (١ يناير ٢٠٢٧ — قرار محمد): المرحلة كانت بتقف بـ«ممنوع» بعد الضغط،
+      // من غير ما المكتب يعرف السبب. دلوقتي الشاشة بتسأل نقطة القراءة (GET /op-stages/:code/gate)
+      // اللي بتوصف **نفس** شروط مسار التسجيل، وبتحط السبب تحت الزرار وتقفله — قبل الضغط مش بعده.
+      // مفيش قاعدة هنا: كل نص جاي من السيرفر زي ما هو.
+      if (d.can_write) {
+        for (const n of EDITABLE.filter((x) => !got[x] && gcell[x])) {
+          try {
+            const g = await api('op-stages/' + encodeURIComponent(row.code) + '/gate?stage=' + n);
+            if (!g || g.can_move) continue;
+            const btn = gcell[n];
+            const bl = g.blockers || [];
+            btn.disabled = true; btn.style.opacity = '.5'; btn.style.cursor = 'not-allowed';
+            btn.title = bl.map((c) => c.why || c.label).join(' · ');
+            btn.parentNode.appendChild(h('div', { class: 'dz-gate-why', style: 'font-size:12px;line-height:1.7;color:var(--warn-fg,#a15c00);margin-top:4px;max-width:260px' },
+              h('b', {}, 'مش هيتسجل — ' + bl.length + (bl.length === 1 ? ' شرط ناقص' : ' شروط ناقصة')),
+              ...bl.map((c) => h('div', {}, '✗ ' + (c.label || c.key) + (c.why ? ' — ' + tr(c.why) : '')))));
+          } catch (e) { /* الشبكة وقعت: الزرار يفضل شغال والسيرفر بيرد بالسبب */ }
+        }
+      }
       // UJ-DEP-27: شروط التحرك — تظهر كلها، والزر يظهر لما تتحقق كلها
       let mvBox = null;
       try {
