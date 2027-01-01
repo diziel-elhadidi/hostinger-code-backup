@@ -13,13 +13,15 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let pass = 0, fail = 0;
 const t = (n, ok, x) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n + (x ? ' — ' + String(x).slice(0, 200) : ''))); };
 
-t('١) فيه سطر بيعلن إن أساس السعر شال التأمين', /أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح/.test(src));
-t('٢) السطر بيظهر مع أساس السعر (نفس عنصر paintBasis)', /insBasisNote\.style\.display = v === 'غير شامل' \? 'block' : 'none'/.test(src));
-t('٣) السطر مركّب تحت حقل أساس السعر', /basisSel, insBasisNote/.test(src));
+// INSURANCE-SURVIVES-REVIEW (١ يناير ٢٠٢٧): السطر التحذيري اتشال مع الفرض نفسه — بقى اختيار العميل
+//   هو المصدر الوحيد، ومفيش قاعدة شاشة بتلغي التأمين.
+t('١) مفيش فرض «غير مؤمن» من أساس السعر', !/v === 'غير شامل' && w\.ins_type/.test(src));
+t('٢) مفيش سطر تحذيري معلّق على أساس السعر', !/insBasisNote/.test(src));
+t('٣) اختيار العميل بيتحفظ في الموديل', /let insPicked/.test(src) && /insKeep\(\)/.test(src));
 t('٤) المراجعة بتقول السبب مش بتدّعي إنه اختيار العميل', /أساس السعر «غير شامل»\)/.test(src) && /_insBasis \? trf\('\{v\} \(أساس السعر/.test(src));
-t('٥) مفيش تبديل صامت: إسنادان بس — قاعدة أساس السعر + استرجاع الاختيار المحفوظ', (() => {
+t('٥) مفيش تبديل صامت: إسناد واحد بس — استرجاع اختيار العميل', (() => {
   const all = src.match(/w\.ins_type\.value\s*=\s*[^;]+;/g) || [];
-  return all.length === 2 && all.some((x) => /insPicked/.test(x)) && all.some((x) => /'غير مؤمن'/.test(x));
+  return all.length === 1 && /insPicked/.test(all[0] || '');
 })());
 t('٦) الـbody بيبعت insured لما الاختيار «مؤمن»', /\(\/\^\(مؤمن\|insured/.test(src) || /_ins\b/.test(src));
 t('٧) ins_type ليه name فبيتحفظ مع إعادة الرسم', /if \(!c\.name\) c\.name = k;/.test(src));
