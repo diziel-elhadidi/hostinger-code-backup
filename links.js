@@ -129,7 +129,7 @@ function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
   const ag = AG.activeAgent(agentCode); if (!ag || !isLinked(ag.code, partyCode)) throw bad('هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.');
   const cur = D.db.prepare("SELECT * FROM truck_agents WHERE truck=? AND status IN ('pending','active')").get(truck);
   if (cur && cur.status === 'active') throw bad('العربية لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.');
-  if (cur) throw bad('فيه تعيين بانتظار تأكيد الوكيل بالفعل.');
+  if (cur) throw bad('يوجد تعيين بانتظار تأكيد الوكيل بالفعل.');
   const id = D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at) VALUES(?,?,?,?,?)').run(truck, ag.code, partyCode, 'pending', D.now()).lastInsertRowid;
   D.audit(partyCode, 'truck_agent_assign', 'trucks', truck, { agent: ag.code });
   const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب إدارة عربية', body: `مالك بيطلب منك إدارة العربية ${t.head_plate || truck}. ادخل وردّ.`, url: '/', tag: 'ta-' + id , type: 'trucks', url: '/agent/#/trucks'}); });

@@ -1261,7 +1261,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     if (method === 'POST') {
       // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء — إعداد السقوف اتشال.
       throw forbid('مفيش ائتمان عملاء في النظام (قرار 046) — سقوف الائتمان اتشالت. طرق السداد «آجل» بأيام بتتسجل على العميل كمعلومة بس.');
-      if (!['admin', 'executive', 'acc_mgr', 'accountant'].includes(u.role)) throw forbid('تحديد سقف الائتمان للمحاسب والإدارة بس');
+      if (!['admin', 'executive', 'acc_mgr', 'accountant'].includes(u.role)) throw forbid('تحديد سقف الائتمان للمحاسب والإدارة فقط');
       const b = await readBody(req);
       const code = String((b && b.party_code) || '').trim();
       const amt = r2(N(b && b.limit_amount));

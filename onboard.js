@@ -258,7 +258,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       if (nid && !PN.validNid(nid)) throw bad('الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + nid.length + ' رقم.');
     }   // PARTY-CLIENT-CLASS (٢٥ ديسمبر): التصنيف بيتحفظ على الطرف نفسه مش على التسجيل بس — reqquote بيقرا parties.client_class
     let contact = clip(b.contact, 80); if (kind === 'agent') {   // للوكيل: الخانة دي = مجال الوكالة (UJ-AGENT-02)
-      if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل فيها');
+      if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل بها');
       if (!AG.TRACKS.includes(String(b.contact || ''))) throw bad('اختر مجال الوكالة: ' + AG.TRACKS.join(' · '));
       contact = String(b.contact);
     }

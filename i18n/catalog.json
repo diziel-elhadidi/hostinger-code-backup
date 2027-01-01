@@ -1280,7 +1280,7 @@
    "src": "error"
   },
   "err.0254": {
-   "ar": "لازم توافق على النصوص القانونية الأول (",
+   "ar": "يجب أن موافقة على النصوص القانونية الأول (",
    "en": "You must accept the legal texts first (",
    "src": "error"
   },
@@ -1525,7 +1525,7 @@
    "src": "error"
   },
   "err.0303": {
-   "ar": "تاريخ سريان السعر لازم يكون YYYY-MM-DD",
+   "ar": "تاريخ سريان السعر يجب أن يكون YYYY-MM-DD",
    "en": "The rate effective date must be YYYY-MM-DD",
    "src": "error"
   },
@@ -4556,7 +4556,7 @@
    "src": "ui"
   },
   "ui.0471": {
-   "ar": "اكتب المحافظة والمنطقة التي ستعمل فيها",
+   "ar": "اكتب المحافظة والمنطقة التي ستعمل بها",
    "en": "Enter the governorate and area you will cover",
    "src": "ui"
   },
@@ -9448,7 +9448,7 @@
    "src": "ui"
   },
   "ui.1450": {
-   "ar": "المالك 1 والمالك 2 لازم يكونوا مختلفين",
+   "ar": "المالك 1 والمالك 2 يجب أن يكونوا مختلفين",
    "en": "Owner 1 and owner 2 must be different",
    "src": "ui"
   },
@@ -10504,7 +10504,7 @@
    "src": "ui"
   },
   "ui.1661": {
-   "ar": "باقي {} مستند لازم يتعتمد قبل التفعيل.",
+   "ar": "باقي {} مستند يجب أن يتعتمد قبل التفعيل.",
    "en": "{} documents still need approval before activation.",
    "src": "ui"
   },
@@ -17759,7 +17759,7 @@
    "src": "ui"
   },
   "ui.3114": {
-   "ar": "مكان التسليم لازم يكون غير مكان التحميل",
+   "ar": "مكان التسليم يجب أن يكون غير مكان التحميل",
    "en": "The delivery place must differ from the loading place",
    "src": "ui"
   },
@@ -34821,7 +34821,7 @@
    "src": "error"
   },
   "err.0711": {
-   "ar": "إدارة قوالب البنود للإدارة والعمليات بس",
+   "ar": "إدارة قوالب البنود للإدارة والعمليات فقط",
    "en": "Managing item templates is for management and operations only",
    "src": "error"
   },
@@ -36196,7 +36196,7 @@
    "src": "error"
   },
   "err.0988": {
-   "ar": "البوليصة للتشغيل والحسابات والإدارة بس",
+   "ar": "البوليصة للتشغيل والحسابات والإدارة فقط",
    "en": "The waybill is for operations, accounting and management only",
    "src": "error"
   },
@@ -36606,7 +36606,7 @@
    "src": "error"
   },
   "err.1072": {
-   "ar": "الخطة فيها بنود: انقلها أو احذفها الأول",
+   "ar": "الخطة بها بنود: انقلها أو احذفها الأول",
    "en": "The plan has items: move or delete them first",
    "src": "error"
   },
@@ -36691,7 +36691,7 @@
    "src": "error"
   },
   "err.1091": {
-   "ar": "الراتب الأساسي: اكتب رقم (صفر أو أكتر)",
+   "ar": "الراتب الأساسي: اكتب رقم (صفر أو أكثر)",
    "en": "Base salary: enter a number (zero or more)",
    "src": "error"
   },
@@ -38236,7 +38236,7 @@
    "src": "error"
   },
   "err.1406": {
-   "ar": "تحديد سقف الائتمان للمحاسب والإدارة بس",
+   "ar": "تحديد سقف الائتمان للمحاسب والإدارة فقط",
    "en": "Setting the creditworthiness is for the accountant and management only",
    "src": "error"
   },
@@ -38701,7 +38701,7 @@
    "src": "error"
   },
   "err.1499": {
-   "ar": "حالة بوابة البوليصة للتشغيل والإدارة بس",
+   "ar": "حالة بوابة البوليصة للتشغيل والإدارة فقط",
    "en": "The waybill portal status is for operations and management only",
    "src": "error"
   },
@@ -39081,7 +39081,7 @@
    "src": "error"
   },
   "err.1575": {
-   "ar": "رقم التسجيل الضريبي: لازم يكون 9 أرقام",
+   "ar": "رقم التسجيل الضريبي: يجب أن يكون 9 أرقام",
    "en": "The tax registration number must be 9 digits",
    "src": "error"
   },
@@ -39456,7 +39456,7 @@
    "src": "error"
   },
   "err.1650": {
-   "ar": "صفحة الوكلاء لمدير النظام والتنفيذي بس",
+   "ar": "صفحة الوكلاء لمدير النظام والتنفيذي فقط",
    "en": "The agents page is for the system admin and the executive only",
    "src": "error"
   },
@@ -39736,7 +39736,7 @@
    "src": "error"
   },
   "err.1706": {
-   "ar": "فحص بوابة البوليصة للتشغيل والإدارة بس",
+   "ar": "فحص بوابة البوليصة للتشغيل والإدارة فقط",
    "en": "The waybill portal check is for operations and management only",
    "src": "error"
   },
@@ -39796,7 +39796,7 @@
    "src": "error"
   },
   "err.1718": {
-   "ar": "فيه تعيين بانتظار تأكيد الوكيل بالفعل.",
+   "ar": "يوجد تعيين بانتظار تأكيد الوكيل بالفعل.",
    "en": "An assignment awaiting the agent's confirmation already exists.",
    "src": "error"
   },
@@ -39861,7 +39861,7 @@
    "src": "error"
   },
   "err.1731": {
-   "ar": "فيها بيانات حساسة؟ اختار «نعم» أو «لا».",
+   "ar": "بها بيانات حساسة؟ اختر «نعم» أو «لا».",
    "en": "Does it contain sensitive data? Choose «Yes» or «No».",
    "src": "error"
   },
@@ -40496,7 +40496,7 @@
    "src": "error"
   },
   "err.1858": {
-   "ar": "مرجع الـAPI والجداول للأدمن والمالك بس",
+   "ar": "مرجع الـAPI والجداول للأدمن والمالك فقط",
    "en": "The API reference and tables are for the admin and the owner only",
    "src": "error"
   },
@@ -49671,7 +49671,7 @@
    "src": "ui"
   },
   "ui.7795": {
-   "ar": "لازم يكون عندي سجل تجاري وبطاقة ضريبية؟",
+   "ar": "يجب أن يكون عندي سجل تجاري وبطاقة ضريبية؟",
    "en": "Do I need a commercial register and tax card?",
    "src": "ui"
   },
@@ -79135,7 +79135,7 @@
    "src": "ui"
   },
   "ui.90209": {
-   "ar": "مسار «الأحمال بتاعتي» لبوابة المالك بس",
+   "ar": "مسار «الأحمال بتاعتي» لبوابة المالك فقط",
    "en": "The \"my loads\" route is for the owner portal only",
    "src": "ui"
   },
@@ -79270,7 +79270,7 @@
    "src": "ui"
   },
   "ui.90236": {
-   "ar": "رفض طرف من التحقق للإدارة والتنفيذي بس",
+   "ar": "رفض طرف من التحقق للإدارة والتنفيذي فقط",
    "en": "Rejecting a party from verification is for management and executive only",
    "src": "ui"
   },
@@ -79375,7 +79375,7 @@
    "src": "ui"
   },
   "ui.90257": {
-   "ar": "شاشة التدريب للسواق: وحداته واختباره بس",
+   "ar": "شاشة التدريب للسواق: وحداته واختباره فقط",
    "en": "The driver training screen shows only their modules and test",
    "src": "ui"
   },
@@ -86624,7 +86624,7 @@
    "src": "ui"
   },
   "ui.91705": {
-   "ar": "— خارج السماح، لازم موافقة التشغيل بسبب",
+   "ar": "— خارج السماح، يجب أن موافقة التشغيل بسبب",
    "en": "— outside the allowance; operations approval with a reason is required",
    "src": "ui"
   },
@@ -89834,7 +89834,7 @@
    "src": "ui"
   },
   "ui.92301": {
-   "ar": "تفويض السواق لازم يكون لسواق تاني مسجّل",
+   "ar": "تفويض السائق يجب أن يكون لسواق آخر مسجّل",
    "en": "A driver delegation must be to another registered driver",
    "src": "ui"
   },
@@ -90084,7 +90084,7 @@
    "src": "ui"
   },
   "ui.92351": {
-   "ar": "البديل لازم يكون موظف مسجل (كود الموظف)",
+   "ar": "البديل يجب أن يكون موظف مسجل (كود الموظف)",
    "en": "The substitute must be a registered employee (employee code)",
    "src": "ui"
   },
@@ -91813,7 +91813,7 @@
    "src": "ui"
   },
   "ui.92631": {
-   "ar": "— الترحيل نهائي، والرجوع بقيد عكسي بس.",
+   "ar": "— الترحيل نهائي، والرجوع بقيد عكسي فقط.",
    "en": "— posting is final; reverting is only by a reversing entry.",
    "src": "ui"
   },

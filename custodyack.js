@@ -121,7 +121,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
     const row = D.db.prepare('SELECT id, username, name, role, active FROM users WHERE username=? OR phone=? LIMIT 1').get(dn, dn);
     if (!row || !row.active) throw err(400, 'مفيش حساب بالموبايل/اسم المستخدم ده');
     if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية');
-    if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السواق لازم يكون لسواق تاني مسجّل');
+    if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السائق يجب أن يكون لسواق آخر مسجّل');
     du = row.username; dur = row.role;
   }
   const list = delegations(o);

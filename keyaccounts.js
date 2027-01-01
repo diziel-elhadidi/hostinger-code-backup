@@ -348,7 +348,7 @@ async function route(ctx) {
     const bak = b.backup == null ? (p0.account_manager_backup || null) : (String(b.backup || '').trim() || null);
     const scope = b.scope == null ? (p0.manager_scope || null) : (String(b.scope || '').trim() || null);
     if (mgr && !empName(mgr)) throw bad('مدير الحساب لازم يكون موظف مسجل (كود الموظف)');
-    if (bak && !empName(bak)) throw bad('البديل لازم يكون موظف مسجل (كود الموظف)');
+    if (bak && !empName(bak)) throw bad('البديل يجب أن يكون موظف مسجل (كود الموظف)');
     if (mgr && bak && mgr === bak) throw bad('البديل يجب أن يكون غير المدير نفسه');
     if (scope && !SCOPES.includes(scope)) throw bad('حد المسؤولية لازم يكون: ' + SCOPES.join(' / '));
     D.tx(() => {

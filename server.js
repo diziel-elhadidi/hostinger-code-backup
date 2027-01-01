@@ -943,7 +943,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   if (e === 'parties') {
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
-    if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: لازم يكون 9 أرقام'); out.tax_no = tx; }
+    if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: يجب أن يكون 9 أرقام'); out.tax_no = tx; }
     if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: لازم تكون بين 0 و 365 يوم');
     // PH-19-F19: نوع العميل (شركة / فرد / مقاول) بيتحدد صريح. العميل الجديد الافتراضي «شركة» والباطن «مقاول»، فلا يتحسب فرد بضريبة شركة بالغلط
     if (!existing && String(full.type || '').startsWith('عميل') && !full.tax_class) out.tax_class = full.tax_class = full.type === 'عميل باطن' ? 'مقاول' : 'شركة';
@@ -964,7 +964,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'trucks') {
     { try { if (full.head_plate) { const _ps = require('./identity').plateShape(full.head_plate); out.plate_needs_review = _ps.needs_review ? 'نعم' : 'لا'; if (_ps.needs_review) D.audit(u && u.username, 'truck_plate_review', 'trucks', existing ? existing.code : (out.code || ''), { plate: String(full.head_plate), letters: _ps.letters, digits: _ps.digits, other: _ps.other }); } } catch (e0) { require('./procsafe').note('swallowed_write', e0, { where: 'server.js:892' });} }
     for (const k of ['head_plate']) { const dup = comp.R.trucks.find(t => t.head_plate && full[k] && t.head_plate.replace(/\s/g, '') === String(full[k]).replace(/\s/g, '') && (!existing || t.code !== existing.code)); if (dup) throw bad(`لوحة الرأس موجودة بالفعل (${dup.code})`); }
-    if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
+    if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 يجب أن يكونوا مختلفين');
     // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
     { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
       if (_g.enforce && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
@@ -3202,7 +3202,7 @@ async function apiInner(req, res, url) {
       const LS = require('./legal'); const _st = LS.enforceState();
       if (_st.on) {
         let _pend = []; try { _pend = LS.pendingFor(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3038' }); _pend = []; }
-        if (_pend.length) return send(res, 403, { error: 'لازم توافق على النصوص القانونية الأول (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
+        if (_pend.length) return send(res, 403, { error: 'يجب أن موافقة على النصوص القانونية الأول (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
       }
     }
   }   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)
@@ -3685,7 +3685,7 @@ function pillsBody(u) {
       if (method === 'POST' && p[2] && (p[3] === 'freeze' || p[3] === 'unfreeze' || p[3] === 'freeze-mode')) { const r = (p[3] === 'freeze' ? PL.freeze : p[3] === 'freeze-mode' ? PL.freezeMode : PL.unfreeze)(p[2], await readBody(req), u.name || u.username, bad); if (!r) throw nf(); D.audit(u.username, 'devplan_' + p[3], 'devplan', String(p[2]), r); return send(res, 200, Object.assign({ ok: true }, r)); }
       if (method === 'POST' && p[2] && p[3] === 'phases') { const b = await readBody(req); PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf(b, bad); const r = PL.savePhase(p[2], b, bad); if (!r) throw nf(); PL.planLog(p[2], u.name || u.username, 'تسمية مرحلة', JSON.stringify(r).slice(0, 200), dec); D.audit(u.username, 'devplan_phase_name', 'devplan', String(p[2]), r); return send(res, 200, { ok: true }); }
       if (method === 'POST' && !p[2]) { const b = await readBody(req); if (b.id) PL.frozenGuard([b.id], bad, true); const dec = PL.decisionOf(b, bad); const r = PL.savePlan(b, u.name || u.username, bad); if (!r) throw nf(); PL.planLog(r.id, u.name || u.username, b.id ? 'تعديل الخطة' : 'إنشاء الخطة', r.name, dec); D.audit(u.username, 'devplan_plan_save', 'devplan', String(r.id), { name: r.name }); return send(res, 200, { ok: true, id: r.id }); }
-      if (method === 'DELETE' && p[2]) { PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf({ decision_id: dq }, bad); const n = PL.removePlanDef(p[2]); if (n > 0) PL.planLog(p[2], u.name || u.username, 'حذف الخطة', '', dec); if (n === -1) throw bad('الخطة فيها بنود: انقلها أو احذفها الأول'); if (!n) throw bad('الخطط الأساسية (النظام والأقسام) لا تُحذف'); D.audit(u.username, 'devplan_plan_delete', 'devplan', String(p[2]), {}); return send(res, 200, { ok: true }); }
+      if (method === 'DELETE' && p[2]) { PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf({ decision_id: dq }, bad); const n = PL.removePlanDef(p[2]); if (n > 0) PL.planLog(p[2], u.name || u.username, 'حذف الخطة', '', dec); if (n === -1) throw bad('الخطة بها بنود: انقلها أو احذفها الأول'); if (!n) throw bad('الخطط الأساسية (النظام والأقسام) لا تُحذف'); D.audit(u.username, 'devplan_plan_delete', 'devplan', String(p[2]), {}); return send(res, 200, { ok: true }); }
     }
     if (method === 'GET') { if (!readOk) throw forbid(); const pls = PL.plans(allowedPlan), ids = new Set(pls.map(x => x.id)); return send(res, 200, { rows: PL.list().filter(r => ids.has(r.plan_id)), plans: pls, editable: pls.filter(x => editPlan(x)).map(x => x.id), kinds: PL.KINDS, statuses: DDOC.STATUSES, doc_statuses: PL.DOC_ST, can_edit: mgr }); }
     if (method === 'POST' || method === 'DELETE') {   // بنود الخطة: المدير والتنفيذي لكل الخطط، ومسؤول القسم أو المسؤول الفرعي بصلاحية تعديل لخطة قسمه فقط

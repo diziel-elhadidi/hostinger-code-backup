@@ -208,7 +208,7 @@ async function apiRawCore(path, o = {}) {
   // بند 40 (دليل ملف:سطر — رجع مفتوح 2026-12-17، كان من غير مرجع متحقق): إظهار سبب فشل الحفظ موجود فعليًا
   // وموحّد في نقطة واحدة بتغطي كل استدعاءات api()/apiRaw() في التطبيق (مئات شاشات الحفظ/الإجراءات): لو السيرفر
   // رفض الطلب، السطر اللي تحت بيبني رسالة الخطأ من j.error الحقيقي الراجع من bad() في server.js (سبب محدد،
-  // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
+  // زي "رقم التسجيل الضريبي: يجب أن يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
   if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
   if (!r.ok) { const _m0 = errMsgOf(j); // LOGIN-SILENT-FAIL-06: خطأ wrong_app ليه بلوك على شاشة الدخول — ممنوع يتكرر كتوست تحته
@@ -20290,7 +20290,7 @@ function priceWizard(opt, o = {}) {
     if (st.ask) { const cur = ans.choices[st.ask.id] ?? 0; ans.choices[st.ask.id] = cur; ctl = h('div', { class: 'pw-opts', role: 'radiogroup', 'aria-label': st.q }, st.ask.options.map((x, j) => h('button', { class: 'pw-opt' + (j === cur ? ' on' : ''), role: 'radio', 'aria-checked': j === cur ? 'true' : 'false', onclick: (e) => { ans.choices[st.ask.id] = j; for (const b of e.currentTarget.parentNode.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } } }, x))); read = () => true; }
     else { const inp = h('input', { list: st.place ? dl : null, class: st.num ? 'numin' : '', inputmode: st.num ? 'decimal' : null, placeholder: st.ph, value: ans[st.k] || '', autocomplete: 'off', 'aria-label': st.q }); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); }); ctl = st.place ? pickPlace(inp) : inp; setTimeout(() => { if (document.activeElement === document.body || box.contains(document.activeElement)) inp.focus({ preventScroll: true }); }, 30);
       read = () => { const v = inp.value.trim(); if (!v) { err.textContent = tr(st.num ? 'اكتب الوزن بالطن' : 'اكتب اسم المدينة أو اختارها من القائمة'); inp.focus(); return null; }
-        if (st.num && !(+num(v) > 0)) { err.textContent = tr('اكتب رقم أكبر من صفر'); inp.focus(); return null; } if (st.k === 'to' && v === ans.from) { err.textContent = tr('مكان التسليم لازم يكون غير مكان التحميل'); return null; } ans[st.k] = v; return true; }; }
+        if (st.num && !(+num(v) > 0)) { err.textContent = tr('اكتب رقم أكبر من صفر'); inp.focus(); return null; } if (st.k === 'to' && v === ans.from) { err.textContent = tr('مكان التسليم يجب أن يكون غير مكان التحميل'); return null; } ans[st.k] = v; return true; }; }
     box.replaceChildren(h('div', { class: 'pw-prog', 'aria-hidden': 'true' }, steps.map((_, j) => h('i', { class: j < i ? 'done' : j === i ? 'now' : '' }))), h('small', { class: 'muted' }, `سؤال ${i + 1} من ${steps.length}`), h('h3', { class: 'pw-q' }, st.q), ctl, err,
       h('div', { class: 'pw-nav' }, h('button', { class: 'btn gold', onclick: next }, i === steps.length - 1 ? 'موافق، احسب السعر' : 'التالي'), i > 0 ? h('button', { class: 'btn ghost', onclick: () => { i--; draw(); } }, 'رجوع') : null)); };
   draw(); return h('div', { class: 'st-calc' }, h('datalist', { id: dl }, placeOpts(opt.places)), box);

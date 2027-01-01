@@ -104,7 +104,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
         if (!v('target_output')) miss.push('إلى أين — الناتج المطلوب (target_output)');
         if (!v('target_receiver')) miss.push('إلى أين — مَن يستلمه (target_receiver)');
         if (miss.length) throw bad('لن تُفتح المهمة قبل أن تحدّد: ' + miss.join(' · '));
-        if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('فيها بيانات حساسة؟ اختار «نعم» أو «لا».');
+        if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('بها بيانات حساسة؟ اختر «نعم» أو «لا».');
         if (!['عادي','حساس','سري'].includes(v('sec_level'))) throw bad('مستوى الحساسية: عادي أو حساس أو سري.');
       } }
     //     p57: لا شغل بدون بند — على المخرجات فقط. وظيفة الدور ليس لها بند
