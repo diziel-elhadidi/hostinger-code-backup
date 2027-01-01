@@ -15034,8 +15034,10 @@ const truckDocLabel = (k) => TRUCK_DOC_LABEL[k] || k;
 function noteText(note) {
   const s = String(note == null ? '' : note);
   const tail = (rest) => (String(rest || '').trim() ? ' · ' + String(rest).trim() : '');
-  if (s.indexOf('SELF|') === 0) return 'اعتماد ذاتي — محتاج معتمد تاني' + tail(s.slice(5));
-  if (s.indexOf('DUAL|') === 0) return 'محتاج اعتماد المدير التنفيذي' + tail(s.slice(5));
+  // I18N-OFFER-NOTE-TAIL (١ يناير ٢٠٢٧): النصين كانوا لزق عربي + متغير، فالحارس بيرفضهم ومفيش
+  //   ترجمة إنجليزية — مستخدم إنجليزي كان بيشوف عربي في tooltip الاعتماد. بقوا قالب واحد بـtrf.
+  if (s.indexOf('SELF|') === 0) return trf('اعتماد ذاتي — محتاج معتمد تاني{tail}', { tail: tail(s.slice(5)) });
+  if (s.indexOf('DUAL|') === 0) return trf('محتاج اعتماد المدير التنفيذي{tail}', { tail: tail(s.slice(5)) });
   return s;
 }
 function apprChip(t) {   // حالة الاعتماد بكلام صاحب العربية: معتمدة / بتتراجع / مرفوضة
