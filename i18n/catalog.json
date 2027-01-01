@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95185,
+   "ui": 95191,
    "enum": 1
   },
   "counts": {
-   "total": 20783,
+   "total": 20789,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103592,6 +103592,30 @@
   "ui.95184": {
    "ar": "الدفع — 14. السداد",
    "en": "Payment — 14. Settlement"
+  },
+  "ui.95185": {
+   "ar": "نوع النقل (محلي / دولي) *",
+   "en": "Transport type (domestic / international) *"
+  },
+  "ui.95186": {
+   "ar": "تصريح الشاحنة مطلوب؟ *",
+   "en": "Truck permit required? *"
+  },
+  "ui.95187": {
+   "ar": "العطلة *",
+   "en": "Detention *"
+  },
+  "ui.95188": {
+   "ar": "البوليصة *",
+   "en": "Bill of lading *"
+  },
+  "ui.95189": {
+   "ar": "تجهيزات أمان (مجانية) *",
+   "en": "Safety gear (free) *"
+  },
+  "ui.95190": {
+   "ar": "التصاريح والتفويضات والمصانع *",
+   "en": "Permits, authorizations and factories *"
   }
  }
 }

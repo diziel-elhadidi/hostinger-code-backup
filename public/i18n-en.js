@@ -20584,5 +20584,11 @@ window.I18N_EN={
   "التصاريح والتفويضات والمصانع":"Permits, authorizations and factories",
   "مش عارف — ديزل تحدد":"Not sure — Diziel decides",
   "السعر الاسترشادي محتاج: مكان التحميل · مكان التسليم.":"The indicative price needs: loading place · delivery place.",
-  "الدفع — 14. السداد":"Payment — 14. Settlement"
+  "الدفع — 14. السداد":"Payment — 14. Settlement",
+  "نوع النقل (محلي / دولي) *":"Transport type (domestic / international) *",
+  "تصريح الشاحنة مطلوب؟ *":"Truck permit required? *",
+  "العطلة *":"Detention *",
+  "البوليصة *":"Bill of lading *",
+  "تجهيزات أمان (مجانية) *":"Safety gear (free) *",
+  "التصاريح والتفويضات والمصانع *":"Permits, authorizations and factories *"
 };
