@@ -22,7 +22,10 @@ t('٥) intlBox مركّب في secTruck (مكان اختيار «دولي»)', /
 t('٦) مش بيتنقل لخطوة ١', !/stepType\.append\([^)]*intlBox/.test(src));
 t('٧) secTruck أبناؤه بينتقلوا لخطوة ٣', /\[\.\.\.secTruck\.children\]\.forEach\(\(n\) => stepGoods\.append\(n\)\)/.test(src));
 t('٨) الظهور مربوط بتغيير نوع النقل', /const syncIntl = \(\) => \{ intlBox\.style\.display = \/دولي\|دولى\|international\/i\.test/.test(src));
-t('٩) الإظهار بيتنادى عند التغيير', /tt\.addEventListener\('change', syncIntl\)/.test(src) && /tt\.addEventListener\('input', syncIntl\)/.test(src));
+// ١ يناير ٢٠٢٧: النطاق بقى في حقل مستقل (trip_type) بعد فصل «نوع النقل» عن «نوع الشاحنة»،
+//   والربط بقى حلقة على الحقلين + الحاوية بدل سطرين على tt. السلوك واحد، والإثبات السلوكي
+//   (اختيار «دولي» ⇒ حقل الدولة يظهر) في test/TRIP-VS-TRUCK-SPLIT.test.js.
+t('٩) الإظهار بيتنادى عند التغيير', /addEventListener\('change', syncIntl\)/.test(src) && /addEventListener\('input', syncIntl\)/.test(src) && /for \(const _f of \[w\.trip_type, w\.truck_type, ttSel\]\)/.test(src));
 t('١٠) التحقق بيطلب الدولة والمنفذ للدولي', /miss\.push\('الدولة'\)/.test(src) && /miss\.push\('المنفذ الجمركي'\)/.test(src));
 t('١١) مفيش اسم حقل مخترع (نفس أسماء السيرفر)', /'country'/.test(src) && /'customs_port'/.test(src) && /'customs_bearer'/.test(src));
 

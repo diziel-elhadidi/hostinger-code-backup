@@ -6,7 +6,9 @@ const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 const start = src.indexOf('clearMissMarks();   // UI-133');   // مرساة فريدة في send بتاع المعالج
 if (start < 0) { console.log('✗ مفيش دالة send بتاعة المعالج'); process.exit(1); }
-const body = src.slice(start, start + 12000);   // نافذة تغطي جسم send كله
+// ١ يناير ٢٠٢٧: النافذة اتوسّعت ١٢٠٠٠ ← ١٦٠٠٠ لأن إرسال نوع النقل/الشاحنة ضاف سطور جوه send،
+//   والمسودة وقعت على حد النافذة بالحرف (12000) — مش تغيير في السلوك، توسيع نافذة قياس بس.
+const body = src.slice(start, start + 16000);   // نافذة تغطي جسم send كله
 let pass = 0, fail = 0;
 const t = (n, ok) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n)); };
 t('١) from_place من الحالة الحية (موديل ثم DOM)', /(mv|domV)\('from_place'/.test(body));

@@ -2671,7 +2671,11 @@ async function pageOwnerAccounts(main) {
         try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
         catch (e) { toast(tr(e.message), true); }
       } }, 'موافقة تانية'));
+      // OWNER-ACCT-WHY-NOT-ACTIVE (١ يناير ٢٠٢٧): الصف بيفضل active=0 ومحدش عارف ليه — والسبب إن
+      //   **اللي سجّل الحساب ماينفعش يوافق عليه** (ownacct.canSecondApprove)، فلازم شخص تاني: المالك
+      //   نفسه أو حد عنده منحة owneracct:approve2. الشاشة بقت تقول الشرط بالنص بدل «مستني موافقة».
       if (isPortalRole && waiting2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني اعتماد الإدارة'));
+      if (!isPortalRole && waiting2 && !can2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني موافقة شخص تاني — اللي سجّله ماينفعش يوافق'));
       if (!isPortalRole && canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText(trf('سبب إيقاف حساب الصرف للمالك {owner}:', { owner: (a.owner_code || '') }), '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
@@ -2709,7 +2713,8 @@ async function pageOwnerAccounts(main) {
           try { await api('owner-accounts', { method: 'POST', body }); toast(String((S.me && S.me.role) || '') === 'portal' ? 'اتسجل الحساب — مستني اعتماد الإدارة عشان يتفعّل' : 'اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
         } }, 'أضف (موافقة أولى)')),
-      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.')));
+      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.'),
+      h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'الموافقة التانية: المالك نفسه، أو حد مصرّح له بالاسم على صلاحية owneracct:approve2 — ومش اللي سجّل الحساب.')));
   }
   await load();
 }
@@ -8616,7 +8621,9 @@ async function pageSalesQuote(main, code) {
   const [m, q0, parties, leadsAll] = await Promise.all([api('sales-quotes/meta'), isNew ? null : api('sales-quotes/' + encodeURIComponent(code)), load('parties').catch(() => []), S.meta.entities.leads ? load('leads').catch(() => []) : []]);
   const clients = (parties || []).filter(p => String(p.type || '').startsWith('عميل')); const leads = (leadsAll || []).filter(l => !l.client);   // الفرصة اللي اتحوّلت لعميل بتظهر كعميل
   const tSub = (t, v) => t.replace('{validity}', `${v} يومًا`);
-  const q = q0 || { brand: 'SNT', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
+  // OFFER-DEFAULT-BRAND-DIZEL (١ يناير ٢٠٢٧): الافتراضي كان 'SNT' — عرض السعر بيطلع باسم غلط للعميل.
+  //   الاسم اللاتيني المعتمد Diziel. (الحارس BRAND-LATIN-SPELLING على فرع البراند.)
+  const q = q0 || { brand: 'Diziel', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
   if (isNew && pre) { const c = pre.get('client') && clients.find(x => x.code === pre.get('client')), l = pre.get('lead') && leads.find(x => x.code === pre.get('lead')); if (c) { q.client = c.code; q.client_name = c.name; } else if (l) { q.lead = l.code; q.client_name = l.name; } }
   q.info = Object.assign({ basis: 'للرحلة' }, q.info || {});
   const ro = !q.can_edit || q.status !== 'مسودة'; let dirty = false;
@@ -14242,6 +14249,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const loadHint = async () => {
     priceHint = null; priceMsg.textContent = 'نجهّز السعر الاسترشادي…'; paintPrice();
+    // DAYCAB-VISIBLE-UNPRICED: مفيش عرض سعر لنوع مش متسعّر — ولا صفر ولا رسالة مبهمة.
+    if (/^ديل/.test(String((vehP && vehP.value) || domV('truck_type', w.truck_type) || '').replace(/\s*\(غير مسعّر\)\s*$/, '').trim())) {
+      priceMsg.textContent = 'النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا'; paintPrice(); return; }
+
     // PRICE-HINT-REFRESH (١ يناير ٢٠٢٧): القراءة من الـDOM بالاسم (زي domVal) — الحقول المرئية بتتبني من جديد،
     //   فالمتغيّر المقفول عليه بيفضل فاضي والسعر مايظهرش رغم إن الأماكن والحمولة مكتوبين.
     const _dv = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
@@ -14460,12 +14471,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const L = (PORTAL.home && PORTAL.home.lists) || {};
     const arr = (v) => (Array.isArray(v) ? v : []).map((x) => String(x || '').trim()).filter(Boolean);
     const ok = arr(L.truck_type_allowed);                 // السيرفر بيبعت اللي بيقبله فعلاً (typecode − الممنوع للعميل)
-    if (ok.length) return ok;
     const spec = Object.keys(L.truck_type_specs || {}).filter(Boolean);   // احتياطي: جدول المواصفات نفسه
-    if (spec.length) return spec;
     const old = arr(L.truck_types);
-    if (old.length) return old;
-    return TRUCK_KINDS;
+    const base = ok.length ? ok : (spec.length ? spec : (old.length ? old : TRUCK_KINDS));
+    // DAYCAB-VISIBLE-UNPRICED (١ يناير ٢٠٢٧ — أمر main): «ديل» نوع عربية حقيقي؛ إخفاؤه بيخلي العميل
+    //   يختار نوع غلط عشان يوصل للآخر. بيظهر، ومكتوب جنبه «غير مسعّر»، ولو اختاره مفيش عرض سعر بيتعمل.
+    return base.some((x) => String(x).indexOf('ديل') === 0) ? base : base.concat(['ديل (غير مسعّر)']);
   };
   const vehP = sheetPicker(TRUCK_KINDS_LIVE, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
@@ -14488,7 +14499,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   اللي بيحكم التسعير، (ب) نوع الشاحنة الحقيقي من قايمة السيرفر. قبل كده vehP كان بيتعرّف ومش بيتحط
   //   في الشاشة خالص (اتشال من ttSel ومن مكانه التاني)، فالحقل كان بيعرض النطاق بس والتحقق يرفض
   //   «اختار النوع نفسه مش محلي/دولي» — طريق مسدود لكل طلب عميل.
-  const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, vehP, tempP);
+  // TRIP-VS-TRUCK-SPLIT (١ يناير ٢٠٢٧ — أمر main): حقل واحد مكتوب عليه «نوع الشاحنة» كان جواه
+  //   نوع النقل (محلي/دولي) الأول ⇒ العميل يفتكر إنه اختار نوع عربية، والسعر يتبني على نطاق.
+  //   الحقل بقى **اتنين بأسماء واضحة**: «نوع النقل (محلي/دولي)» و«نوع الشاحنة»، ولكل واحد اسمه
+  //   في الـDOM (`trip_type` / `truck_type`) فالتحقق يقول الناقص باسمه.
+  const tripWrap = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
+  const truckWrap = h('div', { class: 'tpk' }, vehP);
+  Object.defineProperty(tripWrap, 'value', { get: () => String(scopeP.value || '') || String(prefType || ''), set: (v) => { try { scopeP.value = String(v || ''); syncScope(); } catch (e) { } } });
+  Object.defineProperty(truckWrap, 'value', { get: () => String((vehP && vehP.value) || ''), set: (v) => { try { vehP.value = String(v || ''); } catch (e) { } } });
+  const ttSel = h('div', { class: 'dz-ty2' }, fld('trip_type', '4. نوع النقل (محلي / دولي) *', tripWrap), fld('truck_type', '5. نوع الشاحنة *', truckWrap));
   if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
   // WIZ-TRUCK-TYPE-KEEP (٢٩ ديسمبر ٢٠٢٦): كان بيمسح نوع الشاحنة لو نوع النقل فاضي — والمعالج بيتفتح من
   // «طلب نقل جديد» بـPORTAL.reqType فاضي، فأي اختيار لنوع الشاحنة كان بيتمسح في نفس اللحظة (الزر يفضل placeholder
@@ -14512,7 +14531,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   });
   syncScope();
   const typeLine = h('div', { class: 'dz-tyline' }, '');
-  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع الشاحنة *', ttSel));
+  // TRIP-VS-TRUCK-SPLIT: الحقلين جوّه ttSel بأسمائهم — مفيش غلاف رابع باسم truck_type يغطي عليهم.
+  const typeWrap = h('div', { class: 'grid' }, ttSel);
   // 2026-12-06 (تليجرام 67751139): سؤال التفويض يفتح بس لما التصريح مطلوب
   const authFld = fld('permit_cargo_auth', 'هل فيه تفويض للحمولة؟', sel(['نعم', 'لا'], '— اختار —'), false, 'يظهر لما التصريح يكون مطلوب.');
   authFld.style.display = 'none';
@@ -14910,7 +14930,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('det_unload_yn', 'حسبة عطلة التفريغ *', detUnload, false, 'لو «نعم»: انتظار الشاحنة في التفريغ يُحسب بعد أيام السماح.')),
     h('div', { class: 'dz-sec-h' }, '16. التصاريح والتفويضات والمصانع'),
     h('div', { class: 'grid' },
-      fld('permit_req', 'تصريح الشاحنة مطلوب؟', sel(['مطلوب', 'مش مطلوب'], '— اختار —')), authFld,
+      // PERMIT-REQ-THREE (١ يناير ٢٠٢٧ — قرار main): «مش عارف» إجابة حقيقية مش فراغ. العميل اللي مش
+      //   عارف بيخمن، والتخمين أسوأ من السؤال. التالت بيتخزن «غير محدد» (قيمة مختلفة عن «مش مطلوب»)
+      //   ويروح للأوبريشن كبند محتاج قرار قبل النقلة. والحقل إجباري — مفيش فراغ.
+      fld('permit_req', 'تصريح الشاحنة مطلوب؟ *', h('select', {},
+        h('option', { value: '' }, '— اختار —'),
+        h('option', { value: 'مطلوب' }, 'مطلوب'),
+        h('option', { value: 'مش مطلوب' }, 'مش مطلوب'),
+        h('option', { value: 'غير محدد' }, 'مش عارف — ديزل تحدد'))), authFld,
       fld('permit_type', 'نوع التصريح', h('input', { placeholder: 'مثال: تصريح نقل دولي / تصريح حمولة زائدة' })),
       // REQ-PERMIT-FIELDS (٢٩ ديسمبر ٢٠٢٦): رقم التصريح وصلاحيته رجعوا لفورم طلب العميل — التصريح بيتصدر
       // للعميل نفسه (تصريح دخول)، وكان موجود في فورم التشغيل بس فطلب العميل كان بينزل ناقص.
@@ -15074,14 +15101,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (hm.pay_method && w.pay_method) w.pay_method.value = hm.pay_method;
   }
   {   // بند 8: الدولة والمنفذ الجمركي بيظهروا ويبقوا إجباريين لما نوع النقل دولي
-    const tt = w.truck_type; const syncIntl = () => { intlBox.style.display = /دولي|دولى|international/i.test(String(tt.value || '')) ? '' : 'none'; };
-    tt.addEventListener('change', syncIntl); tt.addEventListener('input', syncIntl); syncIntl();
+      const tt = w.trip_type || w.truck_type;   // TRIP-VS-TRUCK-SPLIT: النطاق بقى في trip_type مش في truck_type
+    const syncIntl = () => { intlBox.style.display = /دولي|دولى|international/i.test(String(domV('trip_type', w.trip_type) || '')) ? '' : 'none'; };
+    for (const _f of [w.trip_type, w.truck_type, ttSel]) { if (!_f) continue; _f.addEventListener('change', syncIntl); _f.addEventListener('input', syncIntl); }
+    syncIntl();
     const syncType = () => {   // 2026-12-07: لو النوع اتغيّر والوصف مش مناسب يتشال
       const ok = DESC_LIST; const cur = String(tDescSel.value || '');
       if (cur && !ok.includes(cur)) { tDescSel.value = ''; }
       paintTypeBox();
     };
-    tt.addEventListener('change', syncType); tt.addEventListener('input', syncType); syncType(); syncJumboLbl();
+    for (const _f of [w.trip_type, w.truck_type, ttSel]) { if (!_f) continue; _f.addEventListener('change', syncType); _f.addEventListener('input', syncType); }
+    syncType(); syncJumboLbl();
   }
   {   // رجوع من مرحلة لمرحلة: استرجاع اللي اتكتب
     const d0 = PORTAL.reqDraft;
@@ -15114,11 +15144,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!(domVal('deliver_by', dlv) || wiz1.deliver_by)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
       if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate) || wiz1.pickup_date, _pt = domVal('pickup_time', ptime) || wiz1.pickup_time; if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
-      if (!domV('truck_type', w.truck_type)) miss.push('محلي/دولي ونوع الشاحنة');
+      // TRIP-VS-TRUCK-SPLIT: كل حقل بيتقال باسمه — «نوع النقل» مش «نوع الشاحنة».
+      if (!String(domV('trip_type', w.trip_type) || '').trim()) miss.push('نوع النقل');
+      if (!String(domV('truck_type', w.truck_type) || '').trim()) miss.push('نوع الشاحنة');
       // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
       // ومكانش لهم أي تحقق — طلب دولي كان بيعدّي من غيرهم. الشرط بيتفعّل بس للنوع الدولي
       // (نفس كشف إظهار intlBox). الرسالة بتظهر في خطوة الحقول نفسها (١) زي أي حقل تاني.
-      if (/دولي|دولى|international/i.test(String(domV('truck_type', w.truck_type) || ''))) {
+      if (/دولي|دولى|international/i.test(String(domV('trip_type', w.trip_type) || ''))) {
         if (!String((w.country && domV('country', w.country)) || '').trim()) miss.push('الدولة');
         if (!String((w.customs_port && domV('customs_port', w.customs_port)) || '').trim()) miss.push('المنفذ الجمركي');
       }
@@ -15165,6 +15197,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     }
     if (n === 4) {
       // DETENTION-ON-OWN-STEP: الحقلين هنا (stepOps) — الفحص في نفس الخطوة اللي فيها الكنترول
+      if (!String(domV('permit_req', w.permit_req) || '').trim()) miss.push('تصريح الشاحنة');
       if (!domV('det_load_yn', w.det_load_yn)) miss.push('حسبة عطلة التحميل');
       if (!domV('det_unload_yn', w.det_unload_yn)) miss.push('حسبة عطلة التفريغ');
       // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): «أساس السعر» بيتحقق في الخطوة اللي الحقل ظاهر فيها (٤) مش في ٢.
@@ -15189,7 +15222,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   validate(1) وبعدين stepMissing كان بيرميهم لأن كلماتهم مش في القايمة — فخطوة ٣ كانت بتعدّي
     //   من غير وزن ولا وحدة. الكلمتين اتضافوا: نقلة من غير وزن = تسعير بلا أساس.
     3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة', 'الكمية المطلوبة', 'وحدة الحساب'],
-    4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر', 'حسبة عطلة'],   // DETENTION-ON-OWN-STEP: الحقلين في خطوة ٤
+    // PERMIT-REQ-THREE (١ يناير ٢٠٢٧): «تصريح» (بلا «ال») اتضافت — رسالة «تصريح الشاحنة» كانت بتترمي
+    //   من الفلتر لأن القايمة فيها «التصريح» بس، فالحقل الإجباري الجديد ماكانش بيوقف الطلب.
+    4: ['التصريح', 'تصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر', 'حسبة عطلة'],   // DETENTION-ON-OWN-STEP: الحقلين في خطوة ٤
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
   };
@@ -15207,10 +15242,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     'البوليصة: إزاي تتسلم؟': ['unload_papers', 2], 'البوليصة': ['unload_papers', 2],
     'ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)': ['priceBtns', 2], 'ردّك على السعر': ['priceBtns', 2],
     'السعر المقترح': ['counterIn', 2],
-    'محلي/دولي ونوع الشاحنة': ['truck_type', 3], 'وصف الشاحنة': ['truck_desc2', 3], 'وصف البضاعة': ['cargo', 3],
+    'محلي/دولي ونوع الشاحنة': ['truck_type', 3], 'نوع النقل': ['trip_type', 3], 'نوع الشاحنة': ['truck_type', 3], 'وصف الشاحنة': ['truck_desc2', 3], 'وصف البضاعة': ['cargo', 3],
     'نوع البضاعة (اكتبه في خانة «أخرى»)': ['cargo', 3], 'طول الشاحنة': ['jumboSel', 3], 'الكمية المطلوبة': ['tons', 3],
     'وحدة الحساب': ['unit', 3], 'التأمين على البضاعة': ['ins_type', 3], 'القيمة المعلنة للبضاعة': ['cargo_value', 3],
-    'حسبة عطلة التحميل': ['det_load_yn', 4], 'حسبة عطلة التفريغ': ['det_unload_yn', 4], 'أساس السعر': ['basisSel', 4],
+    'حسبة عطلة التحميل': ['det_load_yn', 4], 'حسبة عطلة التفريغ': ['det_unload_yn', 4], 'أساس السعر': ['basisSel', 4], 'تصريح الشاحنة': ['permit_req', 4],
     'نوع التصريح': ['permit_type', 4], 'رقم التصريح': ['permit_no', 4], 'صلاحية التصريح': ['permit_exp', 4],
     'هل فيه تفويض للحمولة': ['permit_cargo_auth', 4],
   };
@@ -15367,13 +15402,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     if (/^(محلي|دولي|دولى|local|international)$/i.test(t)) return "";   // TRUCK-TYPE-FIELD-DEAD-END-53: النطاق مش نوع شاحنة
-    return TRUCK_TYPE_ALIAS[t] || t;
+    // DAYCAB-VISIBLE-UNPRICED: لاحقة العرض «(غير مسعّر)» مش جزء من النوع — المخزّن «ديل».
+    const t2 = t.replace(/\s*\(غير مسعّر\)\s*$/, '').trim();
+    return TRUCK_TYPE_ALIAS[t2] || t2;
   };
   // SUBMIT-NO-FEEDBACK-58 (١ يناير ٢٠٢٧): مفيش تأكيد بعد ٢٠٠، فالعميل يدوس تاني ⇒ طلبين.
   //   حارس إرسال واحد: ضغطة أثناء الإرسال بتتجاهل، والزرار بيتقفل، والتأكيد بيوصل بكود الطلب.
   let _sending = false;
   const send = async () => {
     if (_sending) return;
+    // DAYCAB-VISIBLE-UNPRICED: «ديل» مش في جدول التسعير — مفيش طلب بيتعمل عليها، والرسالة بتقول السبب.
+    if (/^ديل/.test(String(truckTypeBare() || '').trim())) { const _m = 'النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا'; err.textContent = _m; try { toast(_m, true); } catch (e) { } return; }
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
@@ -15383,7 +15422,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   وكذلك terms_ack من حالة قسم الشروط (ptChk) أو القبول المسجل على السيرفر (ptInfo.accepted).
     const _priceOk = (String(priceState || '') === 'accepted') || !!(priceAckBox && priceAckBox.checked);
     const _termsOk = !!(ptChk || (ptInfo && ptInfo.accepted) || (termsAckBox && termsAckBox.checked));
-    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: mv('from_place', w.from_place).trim(), to_place: mv('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), trip_type: String(domV('trip_type', w.trip_type) || '').trim(), from_place: mv('from_place', w.from_place).trim(), to_place: mv('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -15413,11 +15452,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (overSel.value) { b.cargo_overhang = overSel.value; b.cargo = (String(b.cargo || '') + trf(' · بروز: {v}', { v: overSel.value })).slice(0, 300); }
       }
     }
-    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(pdate.value); b.pickup_time = ptime.value; }
+    // SUBMIT-FROM-DOM (١ يناير ٢٠٢٧): الميعاد كان بيتقرا من المتغيّر المقفول عليه — بعد أي إعادة بناء
+    //   للحقول العنصر القديم بيفضل فاضي والميعاد يتبعت فاضي. القراءة بقت من الشاشة الحية بالاسم.
+    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(domVal('pickup_date', pdate)); b.pickup_time = String(domVal('pickup_time', ptime) || ''); }
     if (cargoSel.size) { const cc = [...cargoSel].filter(x => x !== '__other'); if (cc.length) b.cargo_codes = cc; }
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
       const dl = mv('det_load_yn', w.det_load_yn) === 'نعم', du = mv('det_unload_yn', w.det_unload_yn) === 'نعم';
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
+      // DET-DECLARED-NO (١ يناير ٢٠٢٧): «الاتنين لأ» كان بيتبعت **ولا حاجة** — فالسيرفر بيسجّل NULL،
+      //   و«مختارش» و«قال لأ» بيبقوا نفس الحاجة في القاعدة. الإقرار الصريح بيتنزل في det_declared.
+      else b.det_declared = 'لا';
       // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
     // PRICE-APPROVE-NO-PRICE-51: مستحيل تتبعت موافقة على سعر مش موجود — حتى لو الحالة اتزرعت بالكود.
