@@ -2671,7 +2671,11 @@ async function pageOwnerAccounts(main) {
         try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
         catch (e) { toast(tr(e.message), true); }
       } }, 'موافقة تانية'));
+      // OWNER-ACCT-WHY-NOT-ACTIVE (١ يناير ٢٠٢٧): الصف بيفضل active=0 ومحدش عارف ليه — والسبب إن
+      //   **اللي سجّل الحساب ماينفعش يوافق عليه** (ownacct.canSecondApprove)، فلازم شخص تاني: المالك
+      //   نفسه أو حد عنده منحة owneracct:approve2. الشاشة بقت تقول الشرط بالنص بدل «مستني موافقة».
       if (isPortalRole && waiting2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني اعتماد الإدارة'));
+      if (!isPortalRole && waiting2 && !can2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني موافقة شخص تاني — اللي سجّله ماينفعش يوافق'));
       if (!isPortalRole && canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText(trf('سبب إيقاف حساب الصرف للمالك {owner}:', { owner: (a.owner_code || '') }), '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
@@ -2709,7 +2713,8 @@ async function pageOwnerAccounts(main) {
           try { await api('owner-accounts', { method: 'POST', body }); toast(String((S.me && S.me.role) || '') === 'portal' ? 'اتسجل الحساب — مستني اعتماد الإدارة عشان يتفعّل' : 'اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
         } }, 'أضف (موافقة أولى)')),
-      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.')));
+      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.'),
+      h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'الموافقة التانية: المالك نفسه، أو حد مصرّح له بالاسم على صلاحية owneracct:approve2 — ومش اللي سجّل الحساب.')));
   }
   await load();
 }
