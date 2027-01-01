@@ -582,6 +582,9 @@ function prepare(e, input, u, existing, opts = {}) {
           //   مع طريقة الحساب ⇒ رفض صريح بالوحدات المسموحة. ممنوع تصحيح صامت يغيّر وحدة صح اختارها المستخدم.
           //   الوحدة المش معروفة خالص تفضل على DEF-337 (تحويل للوحدة الأساسية + سطر audit).
           const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
+          // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧): الرفض بيتسجل بالتدقيق قبل ما يرمي — عشان يبان في الأثر
+          //   إن المحاولة حصلت وإن السبب تعارض وحدة/طريقة حساب، مش خطأ عابر.
+          if (_knownUnit) { try { D.audit((u && u.username) || 'system', 'offer_unit_rejected', 'offers', String((existing && existing.code) || 'new'), { got: _u2, calc: _calcNow, allowed: _okList }); } catch (e5) { } }
           if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '». المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
           const _canonU = UNIT_BY_CALC[_ck];
           const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
