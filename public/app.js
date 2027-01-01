@@ -741,6 +741,9 @@ function otpSay(el, txt) {
   el.replaceChildren(h('span', {}, a ? tr(a) : ''), h('bdi', { dir: 'ltr', style: 'display:block;margin:5px 0;font-weight:700;font-size:15px;letter-spacing:.3px' }, m[0]), b ? h('span', {}, tr(b)) : '');
 }
 function showLogin(note) { siteEvent('login'); siteEntryState('#login');
+  // GUEST-IS-NOT-ERROR (١ يناير ٢٠٢٧): ٤٠١ من /api/me أو /api/meta = زائر، مش فشل. شاشة الدخول لازم تظهر
+  //   فورًا — والسبليش كانت بتفضل عالقة فوقها فالمستخدم يشوف شاشة ميتة. الشيل هنا مش بديل عن شبكة الأمان.
+  try { hideSplash(); } catch (e) { }
   assistRemove(); const app = APP || 'staff';
   const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto', inputmode: 'text', autocapitalize: 'off', spellcheck: false }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1' });
   // UI-292: أرقام عربي (٠١٠…) ما كانتش بتتحول — اللي بيكتب رقمه بأرقام عربي كان بيفشل دخول من غير ما يفهم ليه
@@ -3344,7 +3347,11 @@ async function boot() {
   try { if (!window.__dzArea) { const _r0 = await fetch('/api/me', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' });
     if (_r0.ok) { const _j0 = await _r0.json(); const _rl = _j0 && _j0.user && _j0.user.role;
       window.__dzArea = _rl === 'portal' ? 'client' : (_rl === 'driver' ? 'driver' : (_rl === 'agent' ? 'agent' : '')); } } } catch (e) {}
-  try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
+  // GUEST-IS-NOT-ERROR (١ يناير ٢٠٢٧): ٤٠١ من meta = زائر، مش فشل. قبل كده كان بيطلع فوق فيرمي،
+  //   والسبليش تفضل عالقة والمستخدم مش شايف مدخل. الزائر بيمشي على مسار الدخول وخلاص.
+  try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) {
+    if (e0 && (e0.status === 401 || e0.code === 'AUTH_REQUIRED' || (e0.data && (e0.data.code === 'AUTH_REQUIRED' || e0.data.error)))) { S.meta = null; try { hideSplash(); } catch (e) { } showEntry(); return; }
+    if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
@@ -16047,6 +16054,7 @@ function pwLabelFor(kind, pub) {
 
 // ---------- إنشاء حساب جديد ----------
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
+  try { hideSplash(); } catch (e) { }   // GUEST-IS-NOT-ERROR
   assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client'); if (!APP && !SITE_KINDS[kind]) kind = 'client';   // CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE: على الموقع الأنواع من SITE_KINDS بس
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
   const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', national_id: '', accept_terms: false };   // UJ-CLIENT-01: الرقم القومي في حالة الفورم من الأول   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
@@ -17542,12 +17550,15 @@ function siteDock(pub) {
 function siteEntryState(hash) { if (SITE && !S.meta && location.hash !== hash) history.pushState({ entry: hash }, '', location.pathname + hash); }
 function siteBackHome() { if (history.state && history.state.entry) history.back(); else { history.replaceState(null, '', location.pathname); siteNavTo(location.pathname + location.search, false); } }
 // زرار الرجوع في المتصفح جوه الموقع: من التسجيل/الدخول للرئيسية والعكس
-if (SITE) window.addEventListener('popstate', () => { if (S.meta) return; const hs = location.hash; if (hs === '#signup') showSignup(); else if (hs === '#login') showLogin(); else if (!/^#\//.test(hs)) siteNavTo(location.pathname + location.search, false); });
+if (SITE) window.addEventListener('popstate', () => { if (S.meta) return; const hs = location.hash; if (hs === '#signup' || hs === '#/signup') showSignup(); else if (hs === '#login' || hs === '#/login') showLogin(); else if (!/^#\//.test(hs)) siteNavTo(location.pathname + location.search, false); });
 function entryWrap(card) { return SITE ? h('div', { class: 'dz site sb lx-site' }, siteTop(), h('main', { class: 'dz-entry' }, h('div', { class: 'lx-entry' }, h('button', { class: 'lx-backbtn', type: 'button', onclick: siteBackHome }, '→ ', 'رجوع للرئيسية'), card)), siteFoot(S.pub)) : card; }
 function showEntry() {
+  // ROUTE-LOGIN-ANY-MODE (١ يناير ٢٠٢٧): راوت الدخول والتسجيل بيتحسم **قبل** شرط SITE. قبل كده كان جوّه
+  //   `if (SITE && !S.after)`، وSITE = !APP — فأي وضع تطبيق (أو S.after متحقق) بيتخطى الفرع كله
+  //   ويفتح اللاندنج، والمستخدم مش لاقي مدخل. الدخول مش خاصية موقع — هو مدخل كل الأوضاع.
+  if (location.hash === '#login' || location.hash === '#/login') return showLogin();
+  if (location.hash === '#signup' || location.hash === '#/signup') return showSignup('client');
   if (SITE && !S.after) {
-    if (location.hash === '#login') return showLogin();
-    if (location.hash === '#signup') return showSignup('client');
     return siteNavTo(location.pathname + location.search, false);
   }
   else if (AGENT_URL && /^#\/?signup/.test(location.hash)) showSignup(APP);   // 2026-12-09: التسجيل بقى بمطلب صريح #/signup
@@ -19148,6 +19159,20 @@ function openAccount() { if (!/^#\//.test(location.hash)) history.replaceState(n
   // STAFF-APP-IGNORES-NEXT-AFTER-LOGIN (٣١ ديسمبر ٢٠٢٦): لو الموظف فاتح لينك فيه ?next وهو **مسجّل دخول أصلاً**
   // (أشهر حالة: بيضغط لينك من رسالة/إيميل)، الـboot كان بيقف عند شل العميل وdzLoginNext() ما كانتش بتتنادى خالص.
   try { await boot(); dzLoginNext(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); dzLoginNext(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
+
+// SPLASH-STUCK (١ يناير ٢٠٢٧): السبليش كانت بتفضل عالقة على اللاندنج (الفحص: ٢٥ ثانية ولا شاشة).
+//   شبكة أمان: بعد ٦ ثواني، لو السبليش لسه ظاهرة، نشيلها ونعرض سبب مرئي بدل شاشة ميتة.
+setTimeout(function () {
+  try {
+    var sp = document.getElementById('splash');
+    if (!sp || sp.classList.contains('out')) return;
+    var a = document.getElementById('app');
+    var empty = !a || !a.childElementCount;
+    try { console.error('[boot] splash still visible after 6s · app empty=' + empty); } catch (_) { }
+    if (empty) { hideSplash(); try { bootFail(new Error('الشاشة مافتحتش — جرّب إعادة التحميل')); } catch (_) { } }
+    else { hideSplash(); }   // المحتوى موجود والسبليش بس هي اللي عالقة
+  } catch (_) { }
+}, 6000);
 
 // شبكة أمان (2026-12-07): لو الشاشة فضلت فاضية بعد التحميل، بنفتح الدخول بدل ما المستخدم يقعد على السبلاش.
 setTimeout(function () {
