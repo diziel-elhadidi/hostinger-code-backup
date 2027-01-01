@@ -115,7 +115,7 @@ function negotiationStepPct() { return 0; }
 // (MONEY-KEYS: مفتاح مالي بره بيته = مخالفة).
 function ownerPct() {
   try { const v = +(D.getSettings() || {}).truck_pct; if (v > 0 && v < 1) return v; } catch (e) { }
-  return require('./ratedefaults').DEFAULT_TRUCK_PCT;
+  return RD.DEFAULT_TRUCK_PCT;
 }
 
 // أجرة السواق — إعداد المالك (settings.driver_pct)، الافتراضي ١٥٪ من النولون (قرار محمد ٢٤ ديسمبر).
