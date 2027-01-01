@@ -17,12 +17,23 @@ const fs = require('node:fs'), path = require('node:path');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const i = SRC.indexOf('const validate = (n) => {');
-const j = SRC.indexOf('const STEP_WORDS = {');
-const k = SRC.indexOf('const stepMissing');
-ok(i > 0 && j > i && k > j, '١) لقيت validate() وSTEP_WORDS في public/app.js', [i, j, k]);
-const vBody = SRC.slice(i, j), swBody = SRC.slice(j, k);
+const SRC = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+// STRICT-SLICE (١ يناير ٢٠٢٧): القطع بالنص اللي بعده كان بيسحب أقواس بعيدة (زي REQ_KINDS) فتطلع
+//   كلمات من بره STEP_WORDS وتخلّي الحارس أخضر كذاب. بنقطع بمطابقة الأقواس بالظبط.
+function blockAfter(src, marker) {
+  const at = src.indexOf(marker); if (at < 0) return '';
+  let i = src.indexOf('{', at); if (i < 0) return '';
+  let depth = 0;
+  for (let n = i; n < src.length; n++) {
+    const c = src[n];
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return src.slice(at, n + 1); }
+  }
+  return src.slice(at);
+}
+const vBody = blockAfter(SRC, 'const validate = (n) => {');
+const swBody = blockAfter(SRC, 'const STEP_WORDS = {');
+ok(vBody.length > 200 && swBody.length > 50, '١) لقيت validate() وSTEP_WORDS في public/app.js', [vBody.length, swBody.length]);
 
 const steps = {};
 for (const m of swBody.matchAll(/(\d+):\s*\[([^\]]*)\]/g)) {
