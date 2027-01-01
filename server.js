@@ -6456,11 +6456,14 @@ function warmStart() {
   setTimeout(() => {
     const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
       'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
-    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6287' }); } }
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'demo'];
+    // WARM-MODULES-NAMED (١ يناير ٢٠٢٧): العدّاد كان رقم — 'employees' اسم ميت خلّى ٢٩/٣٠ دايمًا،
+    //   فأي موديول حقيقي يضيع كان بيختفي في نفس الضجيج. دلوقتي الناقص بيتقال **بالاسم**.
+    let ok = 0; const missing = [];
+    for (const m of mods) { try { require('./' + m); ok++; } catch (e) { missing.push(m); require('./procsafe').note('swallowed_read', e, { where: 'server.js:6287' }); } }
     const tC = Date.now(); try { K.computeAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6288' }); }
-    global.__dzWarm = { scheduled: true, modules: ok, total: mods.length, computeAllMs: Date.now() - tC, totalMs: Date.now() - t0, at: Date.now() };
-    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6290' }); }
+    global.__dzWarm = { scheduled: true, modules: ok, total: mods.length, missing: missing, computeAllMs: Date.now() - tC, totalMs: Date.now() - t0, at: Date.now() };
+    try { console.log('[warmup] modules ' + ok + '/' + mods.length + (missing.length ? (' · ناقص: ' + missing.join(', ')) : '') + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6290' }); }
   }, 1200).unref();
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6292' }); /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6292' });} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
 }
@@ -6483,9 +6486,10 @@ function warmNow() {
     if (process.env.DZ_WARM_FORCE_FAIL === '1') throw new Error('forced warm failure (DZ_WARM_FORCE_FAIL)');
     const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
       'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'demo'];
     res.total = mods.length;
-    for (const m of mods) { try { require('./' + m); res.modules++; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6315' }); } }
+    res.missing = [];
+    for (const m of mods) { try { require('./' + m); res.modules++; } catch (e) { res.missing.push(m); require('./procsafe').note('swallowed_read', e, { where: 'server.js:6315' }); } }
     const tC = Date.now(); try { K.computeAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6316' }); } res.computeAllMs = Date.now() - tC;
     const tQ = Date.now(); try { D.db.prepare('SELECT 1 AS x').get(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6251' }); } res.queryMs = Date.now() - tQ;
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6318' }); res.ok = false; res.error = (e && e.message) || String(e); }
