@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94499,
+   "ui": 94506,
    "enum": 1
   },
   "counts": {
-   "total": 20164,
+   "total": 20171,
    "error": 2099,
-   "ui": 17628,
+   "ui": 17635,
    "enum": 181
   }
  },
@@ -100957,6 +100957,41 @@
   "ui.94498": {
    "ar": "— اختار الطول —",
    "en": "— Choose the length —",
+   "src": "ui"
+  },
+  "ui.94499": {
+   "ar": "تاريخ التحميل في الماضي",
+   "en": "The loading date is in the past",
+   "src": "ui"
+  },
+  "ui.94500": {
+   "ar": "آخر ميعاد تسليم بعد تاريخ التحميل",
+   "en": "The latest delivery date cannot be before the loading date",
+   "src": "ui"
+  },
+  "ui.94501": {
+   "ar": "مكان التسليم",
+   "en": "Delivery place",
+   "src": "ui"
+  },
+  "ui.94502": {
+   "ar": "البوليصة: إزاي تتسلم؟",
+   "en": "Waybill: how is it delivered?",
+   "src": "ui"
+  },
+  "ui.94503": {
+   "ar": "ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)",
+   "en": "Your reply on the price (accept / suggest a price / request pricing from owners)",
+   "src": "ui"
+  },
+  "ui.94504": {
+   "ar": "ردّك على السعر",
+   "en": "Your reply on the price",
+   "src": "ui"
+  },
+  "ui.94505": {
+   "ar": "هل فيه تفويض للحمولة",
+   "en": "Is there a permit for the load?",
    "src": "ui"
   }
  }

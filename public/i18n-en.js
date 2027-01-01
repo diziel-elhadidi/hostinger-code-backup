@@ -19969,5 +19969,12 @@ window.I18N_EN={
   "الزيارات الميدانية":"Field visits",
   "الزيارات الميدانية — مطلوبة قبل الاعتماد":"Field visits — required before approval",
   "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.":"You must set it before the request goes to pricing. The recorded schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit terms can change it. Your choice here is a request for an offer — Diziel sets the binding terms, which appear after you send.",
-  "— اختار الطول —":"— Choose the length —"
+  "— اختار الطول —":"— Choose the length —",
+  "تاريخ التحميل في الماضي":"The loading date is in the past",
+  "آخر ميعاد تسليم بعد تاريخ التحميل":"The latest delivery date cannot be before the loading date",
+  "مكان التسليم":"Delivery place",
+  "البوليصة: إزاي تتسلم؟":"Waybill: how is it delivered?",
+  "ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)":"Your reply on the price (accept / suggest a price / request pricing from owners)",
+  "ردّك على السعر":"Your reply on the price",
+  "هل فيه تفويض للحمولة":"Is there a permit for the load?"
 };

@@ -89,6 +89,15 @@ if (before) {
   ok(oldBad.length > 0, '٨) القديم كان فيه مخالفات أصلًا', oldBad.length);
 }
 
+// ---------- ٥) لغة الرسالة: كل رسالة في العقد ليها إنجليزي (MISS-LANG) ----------
+const cat = JSON.parse(fs.readFileSync(path.join(R, 'i18n', 'catalog.json'), 'utf8'));
+const ar2en = new Map();
+for (const k of Object.keys(cat.entries)) { const e = cat.entries[k]; if (e && e.ar) ar2en.set(e.ar, e.en); }
+const noEn = [...now.contract.keys()].filter((lbl) => !ar2en.get(lbl));
+ok(noEn.length === 0, '٩) كل رسالة في العقد لها ترجمة إنجليزية في القاموس', noEn);
+ok(/rest\.map\(\(x\) => tr\(x\)\)\.join/.test(app), '١٠) missMsg بيمرّر كل ليبل على tr() قبل الجمع');
+ok(/tr\('لازم تكمل:'\)/.test(app), '١١) وبادئة الرسالة كمان بتمر على tr()');
+
 console.log('\nVALIDATION-KEYS-HAVE-CONTROLS: ' + pass + ' ✓ / ' + fail + ' ✗');
 if (now.bad.length) console.log('مخالفات حالية: ' + JSON.stringify(now.bad, null, 1));
 process.exit(fail ? 1 : 0);

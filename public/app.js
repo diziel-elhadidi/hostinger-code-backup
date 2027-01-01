@@ -13875,7 +13875,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
   const modePicked = () => !!mode.value || !!wiz1.mode || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
-  const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
+  // MISS-LANG (١ يناير ٢٠٢٧): الرسالة كانت بتجمع الليبلات العربي زي ما هي حتى في الواجهة الإنجليزية —
+  //   «You must complete: Price basis, Waybill: ازاي تتسلم؟». كل ليبل بيمر على tr() قبل الجمع.
+  const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = tr('لازم تكمل:') + ' ' + rest.map((x) => tr(x)).join('، '); if (veh.length) s += (rest.length ? '\n' : '') + tr('مطلوب لنوع المركبة المختار:') + ' ' + veh.map((x) => tr(x)).join('، '); return s; };   // PH-REQMSG
   // UI-133 (قرار محمد ٢٥ ديسمبر): علامة حمرا جنب كل حقل ناقص، مش سطر أخطاء واحد تحت الفورم الطويل.
   const clearMissMarks = () => { const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
     root.querySelectorAll('.dz-miss-mark').forEach((n) => n.remove());
