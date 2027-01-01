@@ -35,18 +35,32 @@ function clientClass(code) {
   return { kind: null, why: 'نوع العميل «' + cls + '» مش معروف — لازم يتحدد فرد أو شركة' };
 }
 
+// CLIENT-DOCS-GATE-PARTIAL (١ يناير ٢٠٢٧): مطابقة نوع المستند من مصدر واحد (docreqs) بدل قايمة أسماء هنا.
+//   العيب: شاشة «مستنداتي» بترفع النوع باسم docreqs («بطاقة الرقم القومي للمسؤول»)، والبوابة كانت
+//   بتقارن بالاسم القديم («بطاقة الرقم القومي») فتقول «ناقص» على مستند مرفوع ومعتمد — العميل يقفل البوابة مستحيل.
+const DQ = require('./docreqs');
+
 function clientDocs(code) {
   const rows = D.db.prepare("SELECT id, kind, COALESCE(review,'') AS review FROM attachments WHERE entity='parties' AND ref_code=?").all(String(code));
-  const has = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')));
-  const approved = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')) && String(r.review) === DOC_APPROVED);
   const cc = clientClass(code);
   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): قايمة المطلوب من مصدر واحد — idverify.requirements — مش قايمة تالتة هنا.
-  //   فرد = بطاقة الرقم القومي · شركة = السجل التجاري + البطاقة الضريبية (زي meta.js وidverify).
+  //   فرد = بطاقة الرقم القومي · شركة = السجل التجاري + البطاقة الضريبية (+ تحقيق الشخصية، قرار ٣١ ديسمبر).
   const IV = require('./idverify');
+  // مفتاح النوع: docreqs.typeOf (بيغطي أسماء الشاشة والبدائل) ⇒ وإلا الأسماء القديمة للهوية ⇒ وإلا تطبيع نصي.
+  const keyOf = (k) => {
+    const s = String(k == null ? '' : k).trim();
+    if (!s) return '';
+    const t = DQ.typeOf(s);
+    if (t) return t.key;
+    if (ID_KINDS.includes(s)) return 'national_id';
+    return 'x:' + IV.norm(s);
+  };
+  const keys = rows.map((r) => ({ key: keyOf(r.kind), review: String(r.review) }));
+  const has = (n) => keys.some((r) => r.key === keyOf(n));
+  const approved = (n) => keys.some((r) => r.key === keyOf(n) && r.review === DOC_APPROVED);
   const need = cc.kind ? IV.requirements('client', cc.kind === 'company' ? 'شركة' : 'فرد') : [];
-  const matchOf = (k) => (k === IV.NID ? ID_KINDS : (k === IV.CR ? REG_KINDS : (k === IV.TAX ? TAX_KINDS : [k])));
-  const missing = need.filter((n) => !has(matchOf(n)));
-  const unapproved = need.filter((n) => has(matchOf(n)) && !approved(matchOf(n)));
+  const missing = need.filter((n) => !has(n));
+  const unapproved = need.filter((n) => has(n) && !approved(n));
   return { kind: cc.kind, why: cc.why, need, missing, unapproved, ok: cc.kind !== null && missing.length === 0 };
 }
 

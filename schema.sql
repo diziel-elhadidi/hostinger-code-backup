@@ -5419,3 +5419,156 @@ CREATE TABLE IF NOT EXISTS after_hours_alerts (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);
+
+-- ============================================================================
+-- 2027-01-01 (MISSING-15-TABLES / DEF-138): ١٢ جدول كانوا بيتعملوا «كسول» جوه الموديولات
+--   (CREATE TABLE IF NOT EXISTS عند أول استخدام) ⇒ قاعدة مبنية من schema.sql لوحده كانت ناقصاهم،
+--   وأول قراءة فيهم ترمي «no such table». الفيوين v_ledger_unified وv_fin_by_currency كانوا هنا خلاص.
+--   الإضافة بس: كلهم IF NOT EXISTS، من غير أي لمس لداتا. المصدر: نص الـCREATE الحرفي من الموديول المالك.
+-- ============================================================================
+
+-- reqsteps.js — خطوات طلب العميل (٢–٥)
+CREATE TABLE IF NOT EXISTS request_steps (party_code TEXT PRIMARY KEY, shipment TEXT, contact TEXT, insurance TEXT, updated_at TEXT);
+
+-- wallet.js — المحفظة المزدوجة القيد
+CREATE TABLE IF NOT EXISTS wallet_accounts(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_type TEXT NOT NULL,
+    owner_code TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'جنيه',
+    allow_negative INTEGER NOT NULL DEFAULT 0,
+    max_debit REAL NOT NULL DEFAULT 0,
+    note TEXT,
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    created_by TEXT,
+    UNIQUE(owner_type, owner_code, currency)
+  );
+CREATE TABLE IF NOT EXISTS wallet_entries(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    wallet_id INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    direction TEXT NOT NULL,
+    amount REAL NOT NULL,
+    currency TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    ref_type TEXT NOT NULL,
+    ref_code TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    approved_by TEXT,
+    approved_at TEXT,
+    void INTEGER NOT NULL DEFAULT 0,
+    void_reason TEXT,
+    fx_rate REAL,
+    fx_date TEXT,
+    idem_key TEXT,
+    note TEXT,
+    gl_entry_id INTEGER,
+    ledger_code TEXT,
+    created_at TEXT NOT NULL,
+    created_by TEXT
+  );
+
+-- clientwallet.js — محفظة العميل (حركة/شحن/استرداد)
+CREATE TABLE IF NOT EXISTS wallet_moves (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party_code TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'جنيه',
+  kind TEXT NOT NULL,
+  amount REAL NOT NULL,
+  direction TEXT NOT NULL,
+  ref TEXT,
+  idem TEXT,
+  status TEXT NOT NULL DEFAULT 'منفذة',
+  invoice_no TEXT,
+  op_code TEXT,
+  topup_id INTEGER,
+  refund_id INTEGER,
+  note TEXT,
+  at TEXT NOT NULL,
+  by TEXT
+);
+CREATE TABLE IF NOT EXISTS wallet_refunds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party_code TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'جنيه',
+  amount REAL NOT NULL,
+  channel TEXT,
+  reason TEXT,
+  status TEXT NOT NULL DEFAULT 'بانتظار الاعتماد',
+  idem TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  decided_at TEXT,
+  decided_by TEXT,
+  decision_note TEXT
+);
+CREATE TABLE IF NOT EXISTS wallet_topups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party_code TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'جنيه',
+  amount REAL NOT NULL,
+  method TEXT NOT NULL,
+  ref_no TEXT,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'بانتظار التأكيد',
+  idem TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  decided_at TEXT,
+  decided_by TEXT,
+  decision_note TEXT,
+  credit_id INTEGER
+);
+
+-- diversions.js — تحويلات النقلة
+CREATE TABLE IF NOT EXISTS trip_diversions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      op_code TEXT NOT NULL,
+      party_code TEXT NOT NULL,
+      from_place TEXT, to_place TEXT,
+      new_from TEXT, new_to TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'client',
+      reporter TEXT,
+      old_distance_km REAL, new_distance_km REAL, delta_km REAL,
+      review_state TEXT NOT NULL DEFAULT 'مراجعة سعر',
+      review_closed_at TEXT,
+      old_price REAL, new_price REAL, delta REAL, cur TEXT NOT NULL DEFAULT 'EGP',
+      status TEXT NOT NULL DEFAULT 'مطلوب',
+      requested_by TEXT, requested_at TEXT NOT NULL,
+      priced_by TEXT, priced_at TEXT,
+      approved_price REAL, approved_by TEXT, approved_at TEXT,
+      rejected_reason TEXT, rejected_at TEXT,
+      applied_by TEXT, applied_at TEXT,
+      updated_at TEXT NOT NULL
+    );
+
+-- pubtrack.js — إلغاء روابط التتبع
+CREATE TABLE IF NOT EXISTS track_revocations(track_no TEXT PRIMARY KEY, at TEXT, by TEXT);
+
+-- clientprefs.js — تفضيلات المستخدم
+CREATE TABLE IF NOT EXISTS user_prefs (
+    user_id INTEGER PRIMARY KEY,
+    theme TEXT,
+    lang TEXT,
+    updated_at TEXT
+  );
+
+-- weather.js — تنبيهات الطقس
+CREATE TABLE IF NOT EXISTS weather_alerts(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      op TEXT NOT NULL, metric TEXT NOT NULL, day TEXT NOT NULL,
+      value REAL, threshold REAL, at TEXT NOT NULL, users INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(op, metric, day));
+
+-- shipmentno.js — رقم الشحنة
+CREATE TABLE IF NOT EXISTS shipments(
+    shipment_no TEXT PRIMARY KEY,
+    op_code TEXT NOT NULL UNIQUE,
+    bol_no TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_by TEXT, created_at TEXT NOT NULL,
+    closed_at TEXT
+  );
+CREATE TABLE IF NOT EXISTS shipment_seq(year INTEGER PRIMARY KEY, last INTEGER NOT NULL DEFAULT 0);

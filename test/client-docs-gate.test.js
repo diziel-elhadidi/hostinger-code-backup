@@ -66,7 +66,9 @@ try {
   let r = call(['quote-req'], { p: { code: cl }, body: { from_place: 'القاهرة', to_place: 'الإسكندرية' } });
   ok(!!r.err, '١) بلا أوراق: طلب العرض مرفوض', r.sent ? 'عدّى' : '');
   ok(r.status === 400, '١) الرفض ٤٠٠ مش خطأ سيرفر', String(r.status));
-  ok(/لازم تكون أوراقك مرفوعة/.test(String(r.err && r.err.message)), '١) الرسالة بتشرح المطلوب', String(r.err && r.err.message));
+  // ١ يناير ٢٠٢٧: الرسالة اتغيّرت (ORDER-SUBMIT-BLOCKED-BY-DOCS) وبقت تجمّع الناقص كله بالاسم — الشرط بقى:
+  //   «قبل أي طلب نقل» + اسم المستند الناقص، مش الجملة القديمة «لازم تكون أوراقك مرفوعة».
+  ok(/قبل أي طلب نقل/.test(String(r.err && r.err.message)) && /بطاقة الرقم القومي/.test(String(r.err && r.err.message)), '١) الرسالة بتشرح المطلوب', String(r.err && r.err.message));
   ok(/بطاقة الرقم القومي/.test(String(r.err && r.err.message)), '١) الرسالة بتسمّي المطلوب للفرد', String(r.err && r.err.message).slice(0, 80));
   ok(!r.sent, '١) مفيش أي صف اتكتب', JSON.stringify(r.sent));
 
@@ -97,7 +99,7 @@ try {
   const qid = Number(D.db.prepare("INSERT INTO client_contracts (party_code,kind,from_place,to_place,status,price,created_at) VALUES(?,?,?,?,?,?,?)")
     .run(other, 'quote', 'القاهرة', 'أسوان', 'مسعّر', 15000, D.now()).lastInsertRowid);
   r = call(['quote-req', String(qid), 'order'], { p: { code: other }, body: {} });
-  ok(!!r.err && /لازم تكون أوراقك مرفوعة/.test(String(r.err.message)), '٦) تحويل العرض من غير أوراق مرفوض', String(r.err && r.err.message));
+  ok(!!r.err && /قبل أي طلب نقل/.test(String(r.err.message)) && /بطاقة الرقم القومي/.test(String(r.err.message)), '٦) تحويل العرض من غير أوراق مرفوض', String(r.err && r.err.message));
   ok(!r.sent, '٦) مفيش عرض (offer) اتكتب');
 
   // ---------- ٧) وبعد ما الأوراق تترفع ⇒ التحويل بيعدّي ----------
@@ -132,7 +134,16 @@ try {
   // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
   const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');
-  ok(APP.indexOf("value: 'بطاقة / سجل تجاري'") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة');
+  // ١ يناير ٢٠٢٧ (CLIENT-DOCS-GATE-PARTIAL): القايمة بقت من رد السيرفر (docreqs) — الاختبار القديم كان
+  //   بيدوّر على نوع مكتوب بإيد في app.js. الأهم: النوع اللي الشاشة بتبعته لازم **يفتح** البوابة.
+  ok(/const _kindsAll = Array\.isArray\(d\.types\)/.test(APP), '١٠) قايمة الأنواع بتيجي من السيرفر مش مكتوبة بإيد');
+  const DQ = require('../docreqs');
+  const personNeeds = DQ.requiredFor('فرد');
+  ok(personNeeds.length > 0, '١٠) للفرد مستند مطلوب في قايمة الشاشة', JSON.stringify(personNeeds));
+  const k10 = mkParty('QAJ عميل رفع بنوع الشاشة');
+  addDoc(k10, personNeeds[0]);
+  r = call(['quote-req'], { p: { code: k10 }, body: { from_place: 'قنا', to_place: 'سوهاج' } });
+  ok(!r.err && !!r.sent && r.sent.ok === true, '١٠) النوع اللي الشاشة بتبعته بيفتح البوابة', String(r.err && r.err.message) + ' | ' + JSON.stringify(personNeeds));
 
 } finally {
   cleanup();

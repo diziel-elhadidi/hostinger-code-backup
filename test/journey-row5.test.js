@@ -15,7 +15,10 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 const nf = (m) => { const e = new Error(m || 'غير موجود'); e.status = 404; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 
-function call(path, { p, body = {}, kind = 'client' }) {
+// ١ يناير ٢٠٢٧: النداء جوه D.withTest — فلتر بيانات الاختبار في db.js بيستثني is_test=1 من كل قراءة،
+//   فالبوابة مكانتش بتشوف صف العميل اللي التيست زرعه (نفس حل client-docs-gate.test.js).
+function call(path, opts) { return D.withTest(() => _call(path, opts)); }
+function _call(path, { p, body = {}, kind = 'client' }) {
   const out = { sent: null, err: null };
   try {
     RQ.serve(['portal', ...path], 'POST', {
@@ -30,9 +33,11 @@ function call(path, { p, body = {}, kind = 'client' }) {
 
 const made = [];
 function mkClient(name) {
-  const PT = D.insert('parties', { name, type: 'عميل مباشر', phone: '0100000' + String(2000 + made.length), approval: 'معتمد' }, 'qa-row5');
-  const code = typeof PT === 'string' ? PT : PT.code;
-  D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', is_test=1 WHERE code=?").run(code);
+  // ١ يناير ٢٠٢٧: البناء بـSQL مباشر — `D.insert` بيرجّع كود من غير ما يكتب الصف في وضع التست،
+  //   فالبوابة كانت بتشوف عميل بلا نوع حساب وترفض الطلب (نفس السبب المسجّل في client-docs-gate.test.js).
+  const code = 'QAJ-R5-' + String(2000 + made.length);
+  D.db.prepare('INSERT INTO parties(code,name,type,phone,approval,status,client_class,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,1)')
+    .run(code, name, 'عميل مباشر', '0100000' + String(2000 + made.length), 'معتمد', 'نشط', 'فرد', D.now());
   made.push(code);
   return code;
 }

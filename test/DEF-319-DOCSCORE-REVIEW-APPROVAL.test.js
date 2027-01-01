@@ -23,6 +23,7 @@ try {
   mkParty('D319R-OK');
   addAtt('D319R-OK', 'السجل التجاري', 'معتمد');
   addAtt('D319R-OK', 'البطاقة الضريبية', 'معتمد');
+  addAtt('D319R-OK', 'بطاقة الرقم القومي للمسؤول', 'معتمد');   // ١ يناير: قرار ٣١ ديسمبر — الشركة تلاتة (تحقيق شخصية كمان)
   let c = comp('D319R-OK');
   ok(c.required_done === 2, '١) الورقين المعتمدين من المراجعة اتحسبوا في النسبة (كان ٠)', 'required_done=' + c.required_done + '/' + c.required_total);
   ok(c.score > 0, '٢) النسبة بقت أكبر من صفر', 'score=' + c.score);
@@ -61,7 +62,7 @@ try {
 
   // ---------- ٦) البوابة والعدّ بقوا على نفس الرقم ----------
   const gate = RQ.clientDocs('D319R-OK');
-  ok(gate.ok === true && gate.missing.length === 0, '١٠) بوابة الطلب بتعدّي بالورقين', JSON.stringify(gate.missing));
+  ok(gate.ok === true && gate.missing.length === 0, '١٠) بوابة الطلب بتعدّي بالتلاتة (سجل + ضريبية + تحقيق شخصية)', JSON.stringify(gate.missing));
   ok(comp('D319R-OK').required_done === 2, '١١) docscore بيقول ٢ likewise — مصدر واحد مش اتنين', comp('D319R-OK').required_done);
 
   // ---------- ٧) الشاحنات: مسار الحقل مااتأثرش ----------
