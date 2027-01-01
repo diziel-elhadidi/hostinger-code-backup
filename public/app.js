@@ -12168,7 +12168,7 @@ function stageEventsPanel(row) {
           h('td', { style: 'white-space:nowrap;color:' + stCol }, stTxt || h('span', { class: 'muted' }, '—')),
           h('td', { style: 'white-space:nowrap' }, src),
           h('td', {}, e && e.reason ? e.reason : ''),
-          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? (gcell[n] = h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت')) : null));
+          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? (gcell[n] = h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, n === 15 ? 'إغلاق النقلة' : 'سجّل الوقت')) : null));   // TRIP-CLOSE: المرحلة ١٥ اسمها على الزرار «إغلاق النقلة» — إجراء واضح مش «سجّل الوقت»
       });
       // STAGE-GATE-REASON-VISIBLE (١ يناير ٢٠٢٧ — قرار محمد): المرحلة كانت بتقف بـ«ممنوع» بعد الضغط،
       // من غير ما المكتب يعرف السبب. دلوقتي الشاشة بتسأل نقطة القراءة (GET /op-stages/:code/gate)
@@ -17050,6 +17050,41 @@ function podButton(x) {
     try { const up = await fileToUpload(f); await api('driver/pod', { method: 'POST', body: { code: x.code, name: up.name, data: up.data } }); toast('تم رفع إثبات التسليم'); driverApp(); } catch (e) { msg.textContent = dzSilent(e) ? '' : tr(e.message); } finally { inp.value = ''; } };
   return h('div', { class: 'drv-pod' }, h('button', { class: 'btn ' + (x.pod ? 'ghost sm' : 'gold'), onclick: () => inp.click() }, x.pod ? 'إضافة صورة أخرى' : 'ارفع صورة إثبات التسليم'), inp, x.pod ? null : h('small', { class: 'muted' }, 'صوّر إيصال الاستلام الموقع من العميل. بدونه لا يُصرف مستحق الرحلة.'), msg);
 }
+// DRIVER-STAGE-GATE-REASON-ONLY-AFTER-CLICK (٢ يناير ٢٠٢٧ — قاعدة محمد: «كل شرط منع يظهر قبل الضغط كسبب
+//   مقفول، مش رفض بعد ما المستخدم يمشي في نص الشاشة»). نفس منطق لوحة الأوبريشن على شاشة السواق:
+//   الشروط بتتحسب من السيرفر (`GET driver/stages/gates`) قبل أي ضغطة، والزرار بيتقفل بسبب مكتوب تحته.
+//   مفيش مودال تأكيد يفتح لمرحلة مقفولة أصلًا.
+const DRV_STAGE_EVENT_OF = { 6: 'depart_load', 11: 'depart_drop' };   // مراحل التحرك بتمشي على مسار أحداث المراحل
+function drvStagesBox(t) {
+  if (!t || !t.code) return null;
+  const box = h('div', { class: 'panel drv-stages' }, h('h4', { style: 'margin:0 0 6px' }, 'مراحل الرحلة'), h('div', { class: 'muted' }, 'بيتحمّل…'));
+  const msg = h('small', { class: 'muted' });
+  const draw = (d) => {
+    const rows = (d && Array.isArray(d.stages)) ? d.stages : [];
+    if (!rows.length) { box.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'مراحل الرحلة'), h('div', { class: 'muted' }, 'مفيش مراحل متاحة على النقلة دي.')); return; }
+    const kids = [h('h4', { style: 'margin:0 0 6px' }, 'مراحل الرحلة')];
+    for (const r of rows) {
+      if (r.done) { kids.push(h('div', { class: 'det-line drv-st-done' }, h('span', {}, '✓ ' + String(r.label || '')), h('span', { class: 'muted' }, 'مسجلة'))); continue; }
+      const b = h('button', { class: 'btn sm ' + (r.ok ? 'gold' : 'ghost'), type: 'button', 'data-stage': String(r.stage) }, String(r.label || ''));
+      if (!r.ok) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = String(r.why || ''); }
+      b.onclick = async () => {
+        if (!r.ok) return;
+        if (!await askConfirm('تأكيد: ' + String(r.label || '') + '؟')) return;
+        b.disabled = true; msg.textContent = 'جاري التسجيل…';
+        try {
+          if (DRV_STAGE_EVENT_OF[r.stage]) await api('driver/stage-event', { method: 'POST', body: { trip_code: t.code, stage: DRV_STAGE_EVENT_OF[r.stage], kind: 'stage', action: 'ok', client_event_id: 'web-' + Date.now() + '-' + r.stage, captured_at: new Date().toISOString() } });
+          else { const g = await drvGeo(); await api('driver/stage', { method: 'POST', body: Object.assign({ stage: r.stage, code: t.code }, g || {}) }); }
+          toast('تم تسجيل: ' + String(r.label || '')); drvStageRefusal = null; driverApp();
+        } catch (e) { b.disabled = false; msg.textContent = dzSilent(e) ? '' : tr(e.message); drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: null }; driverApp(); }
+      };
+      kids.push(h('div', { class: 'drv-st-row', style: 'margin:6px 0' }, b, r.why ? h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, 'مقفول: ' + String(r.why)) : null));
+    }
+    kids.push(msg);
+    box.replaceChildren(...kids);
+  };
+  api('driver/stages/gates').then(draw).catch(() => box.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'مراحل الرحلة'), h('div', { class: 'err' }, 'تعذر جلب شروط المراحل — حدّث الصفحة.')));
+  return box;
+}
 // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — اسم + توقيع بالرسم (ماوس/إصبع).
 //   التوقيع بيتحول صورة PNG وبيتبعت للسيرفر يتحفظ **مرفق** بنوع «توقيع المستلم» (نفس حماية أدلة التسليم)،
 //   والاسم في operations.recv_name. الاتنين شرط لإتمام «تم التسليم»، ومابيتعدلوش بعد الحفظ.
@@ -17339,6 +17374,7 @@ function drawDriver() {
     h('main', { class: 'p-main' },
       drvLinkPanel(),
       t ? h('div', { class: 'panel drv-trip' }, h('small', { class: 'muted' }, 'رحلتك الحالية'), h('h3', {}, tripTitle(t)), h('div', { class: 'muted' }, [t.truck ? 'عربية ' + t.truck : '', t.plate ? 'الشاحنة ' + t.plate : '', t.cargo, t.tons ? t.tons + ' طن' : '', 'رحلة ' + t.code].filter(Boolean).join(' • ')), stepper(t, P_STAGES), chatBtn(t.code),
+          drvStagesBox(t),
           t.code ? tripWeighInline(t.code) : null, t.calc ? calcChip(t.calc.terms) : null, t.det ? h('div', {}, detParty(t.det), t.det.status ? h('div', { class: 'det-line' }, h('span', {}, `أيام الانتظار في التحميل: ${fmtNum(t.det.load_days || 0)}`), h('span', {}, `أيام الانتظار في التعتيق: ${fmtNum(t.det.unload_days || 0)}`), h('span', { class: 'badge', style: 'background:' + (DET_BG[t.det.status] || '#eee') }, t.det.status)) : h('small', { class: 'muted' }, 'إذا تعطلت الشاحنة أثناء التحميل أو التفريغ فأبلغ الشركة لتُسجَّل.')) : null,
           DRV.sharing ? h('div', { class: 'drv-share' }, h('div', { id: 'drv-state', class: 'drv-state warn' }, h('span', { class: 'dot' }), h('b', { id: 'drv-stxt' }, 'جاري تحديد موقعك…')), h('div', { class: 'muted', id: 'drv-last' }, 'لم يُرسل موقع بعد'), h('div', { class: 'asst-chk warn' }, 'سيب التطبيق مفتوح والشاشة شغالة طول الرحلة. لو قفلته المشاركة بتقف لحد ما ترجع له.'), h('button', { class: 'btn ghost', onclick: () => drvStop(false) }, 'إيقاف المشاركة مؤقتاً'))
             : h('div', { class: 'drv-share' }, h('button', { class: 'btn big go', onclick: drvStart }, icon(IC.pin, 24), h('span', {}, 'ابدأ مشاركة الموقع')), h('small', { class: 'muted' }, 'الشركة والعميل سيتابعان مكان الشاحنة في هذه الرحلة فقط.')),
