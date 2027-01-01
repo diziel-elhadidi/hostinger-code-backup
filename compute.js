@@ -191,10 +191,15 @@ function creditNoteLedgerRows() {
   }
   return out;
 }
+// CACHE-REBUILD-COUNTER (١ يناير ٢٠٢٧، طلب main): رقم واحد يقول الكاش بيتبني كام مرة — من غيره
+//   مش بنعرف إن إعادة الحساب بقت كتير إلا بعد ما الأداء يقع. بيظهر في /api/health.
+let _rebuilds = 0, _hits = 0;
+function cacheStats() { return { rebuilds: _rebuilds, hits: _hits, has_cache: !!cache, cache_day: cacheDay || null }; }
 function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
   const sc = (opts && opts.scope) || null;
-  if (!sc && cache && cacheV === v && cacheDay === day) return cache;
+  if (!sc && cache && cacheV === v && cacheDay === day) { _hits++; return cache; }
+  if (!sc) _rebuilds++;
   const S = D.getSettings(); const today = day;
   const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
   // 2026-12-19: صف واحد في parties نوعه NULL كان بيوقّع computeAll كله (p.type.startsWith) وكل الشاشات 500.
@@ -1273,4 +1278,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { cacheStats, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
