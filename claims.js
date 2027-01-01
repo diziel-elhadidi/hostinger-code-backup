@@ -77,7 +77,15 @@ function postClaim(code, u, b, bad, nf) {
   if (!(amt > 0)) throw bad('مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول');
   if (!inc.party) throw bad('الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد');
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  if (inc.claim_ledger) { let ex = null; try { ex = D.db.prepare('SELECT code,review FROM ledger WHERE code=?').get(String(inc.claim_ledger)); } catch (e) {} if (ex) throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')'); }
+  // ١ يناير ٢٠٢٧ (قرار main): «اتقيدت بالفعل» معناها القيد **حي**. قيد اتلغى من مسار الدفتر العام
+  //   (POST /api/ledger/:code/void) كان بيسدّ الباب للأبد: claim_ledger بيفضل مربوط بصف ملغي والرسالة
+  //   بتقول «اتقيدت بالفعل» — والمطالبة ما ينفعش تتقيد تاني. الفحص بقى على void، وإعادة القيد بتكتب
+  //   قيد جديد وتحدّث claim_ledger عليه (القيد القديم بيفضل في الدفتر ملغي بدليله — مفيش حذف).
+  const prevLedger = String(inc.claim_ledger || '');
+  if (prevLedger) {
+    let ex = null; try { ex = D.db.prepare('SELECT code,review,void FROM ledger WHERE code=?').get(prevLedger); } catch (e) { ex = null; }
+    if (ex && String(ex.void || '').trim() !== 'نعم') throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')');
+  }
   const types = LEDGER_TYPES();
   const type = String((b && b.type) || '').trim();
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
@@ -91,7 +99,7 @@ function postClaim(code, u, b, bad, nf) {
   }, u.username);
   D.db.prepare('UPDATE incidents SET claim_ledger=? WHERE id=?').run(lg, inc.id);
   // SILENT-CATCH-MONEY: مطالبة نزاع بتتقيد في الدفتر — سطر تدقيقها مايتبلعش.
-  try { D.audit(u.username, 'incident_claim_post', 'incidents', inc.code, { ledger: lg, amount: amt, type, currency: cur }); }
+  try { D.audit(u.username, 'incident_claim_post', 'incidents', inc.code, { ledger: lg, amount: amt, type, currency: cur, replaces: prevLedger || null }); }
   catch (e) { try { require('./auditfail').write({ action: 'incident_claim_post', entity: 'incidents', entity_id: inc.code, username: u.username, detail: { ledger: lg, amount: amt } }, e); } catch (x) {} }
   return { ok: true, ledger: lg, amount: amt, type, currency: cur };
 }
