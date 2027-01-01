@@ -408,7 +408,13 @@ function compound(key, dep) {
   return undefined;
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
-function trq(s, dep, strict) { const key = dzKeyNorm(s); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+function trq(s, dep, strict) {
+  let key = dzKeyNorm(s); if (!AR_RE.test(key)) return key;
+  // WIZ-LABEL-TR: نفس قاعدتين tr — ليبل مرقّم «2. نص *» وعلامة إجباري « *» (المسار ده بيترجم
+  //   النصوص اللي بتتكتب بـtextContent كمان، فلازم يفهمهم هنا كمان مش في tr بس)
+  { const m = /^(\d+\.\s*)([\s\S]+)$/.exec(key); if (m && AR_RE.test(m[2])) { const r2 = trq(m[2], dep || 0, strict); if (r2 !== undefined && !AR_RE.test(r2)) return m[1] + r2; } }
+  { const m = /^([\s\S]*?)(\s*\*)$/.exec(key); if (m && m[1] && AR_RE.test(m[1])) { const r2 = trq(m[1], dep || 0, strict); if (r2 !== undefined && !AR_RE.test(r2)) return r2 + m[2]; } }
+  const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
 // محرك المفاتيح الصريحة (dash.*) — بيرجّع '' لما مفيش ترجمة عشان المنادي يرجع للعربي الافتراضي.
 // نفس الدالة اللي بترجم النص العربي: مفيش طريقتين للترجمة في نفس الصفحة.
 try { if (typeof window !== 'undefined') window.dzI18nKey = (k) => { const t = trq(String(k == null ? '' : k), 0, true); return t === undefined ? '' : t; }; } catch (e) {}
