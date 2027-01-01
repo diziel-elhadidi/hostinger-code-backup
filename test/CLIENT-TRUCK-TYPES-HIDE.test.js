@@ -37,8 +37,11 @@ build(PORTAL, sandbox);
 const { TRUCK_TYPES, VEHICLES_FOR, CLIENT_HIDDEN_TYPES } = sandbox;
 
 // ---- ١) الأساس: القايمة الكاملة ١٨ نوع في meta.js (typecode.LABELS — TRUCK-TYPE-LIST-ONE-SOURCE-53) ----
-ok(Array.isArray(LIVE) && LIVE.length === 19, 'meta.js truck_types ١٩ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
-ok(TRUCK_TYPES().length === 19, 'TRUCK_TYPES() بترجّع الـ١٩ من meta.js', TRUCK_TYPES().length);
+// DINA-REMOVED (قرار محمد ٤:٤٧م، كوميت 18dce452): «دينا» اتشالت من النظام كله، فالقايمة بقت ١٨
+// مش ١٩. الرقم ده اتأكد من المصدر الوحيد (typecode.LABELS = ١٨ و DEFAULT_LISTS مشتقة منه = ١٨) —
+// التيست كان لسه بيطلب ١٩ وده كان تعارض بين تعليق الملف نفسه (مكتوب فيه ١٨) والشرط.
+ok(Array.isArray(LIVE) && LIVE.length === 18, 'meta.js truck_types ١٨ نوع بعد شيل «دينا» (المالك بيسجّل عربيته)', LIVE && LIVE.length);
+ok(TRUCK_TYPES().length === 18, 'TRUCK_TYPES() بترجّع الـ١٨ من meta.js', TRUCK_TYPES().length);
 
 // ---- ٢) الفلتر موجود وبيغطي الستة ----
 const FORBIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
