@@ -62,7 +62,7 @@ function addAsset(body, u) {
   if (!name) throw bad('اسم الأصل مطلوب');
   if (!(cost > 0)) throw bad('تكلفة الأصل يجب أن تكون أكبر من صفر');
   if (salvage < 0 || salvage >= cost) throw bad('القيمة المتبقية لازم تكون من صفر لأقل من التكلفة');
-  if (!(months > 0 && months <= 600)) throw bad('عدد شهور الإهلاك لازم يكون بين ١ و٦٠٠');
+  if (!(months > 0 && months <= 600)) throw bad('عدد شهور الإهلاك يجب أن يكون بين ١ و٦٠٠');
   if (!/^\d{4}-\d{2}$/.test(start)) throw bad('شهر البداية لازم يكون YYYY-MM');
   D.db.prepare('INSERT INTO fixed_assets(code,name,cost,salvage,months,start_month,currency,created_by,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,?,?)')
     .run(code, name, cost, salvage, months, start, (body && body.currency) || null, (u && u.username) || null, D.now(), (body && body.is_test) ? 1 : 0);

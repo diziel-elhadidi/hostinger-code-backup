@@ -310,7 +310,7 @@ async function route(ctx) {
     need(TIER_ROLES, 'التصنيف اليدوي للإدارة فقط');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.party || '').trim(); const tier = String(b.tier || '').trim();
     if (!code) throw bad('حدد العميل');
-    if (tier && !TIERS.includes(tier)) throw bad('التصنيف لازم يكون A أو B أو C');
+    if (tier && !TIERS.includes(tier)) throw bad('التصنيف يجب أن يكون A أو B أو C');
     const p0 = D.db.prepare('SELECT code, tier FROM parties WHERE code=?').get(code); if (!p0) throw nf('العميل غير موجود');
     const reason = String(b.reason || '').trim(); if (tier && !reason) throw bad('اكتب سبب التصنيف اليدوي');
     D.tx(() => {

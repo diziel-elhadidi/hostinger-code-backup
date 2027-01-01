@@ -71,7 +71,7 @@ function saveWeights(body, actor, bad) {
   for (const k of KEYS) {
     if (!(k in src)) continue;
     const v = +src[k];
-    if (!Number.isFinite(v) || v < 0 || v > 5) throw bad('الوزن لازم يكون رقم من 0 لـ 5');
+    if (!Number.isFinite(v) || v < 0 || v > 5) throw bad('الوزن يجب أن يكون رقم من 0 لـ 5');
     next[k] = Math.round(v * 10) / 10;
   }
   if (!Object.keys(next).length) throw bad('لا أوزان في الطلب');

@@ -16374,7 +16374,7 @@
    "src": "ui"
   },
   "ui.2837": {
-   "ar": "لازم كل المستندات المطلوبة تتعتمد أولاً. الباقي: {}",
+   "ar": "يجب كل المستندات المطلوبة تتعتمد أولاً. الباقي: {}",
    "en": "All required documents must be approved first. Remaining: {}",
    "src": "ui"
   },
@@ -33275,7 +33275,7 @@
    "src": "error"
   },
   "err.0544": {
-   "ar": "محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.",
+   "ar": "يحتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.",
    "en": "A token is required. Send Authorization: Bearer <token> or X-Doc-Token.",
    "src": "error"
   },
@@ -36741,7 +36741,7 @@
    "src": "error"
   },
   "err.1103": {
-   "ar": "الرد لازم يكون موافقة أو رفض أو ملاحظة",
+   "ar": "الرد يجب أن يكون موافقة أو رفض أو ملاحظة",
    "en": "The response must be approve, reject or a note",
    "src": "error"
   },
@@ -38031,7 +38031,7 @@
    "src": "error"
   },
   "err.1365": {
-   "ar": "الوزن لازم يكون رقم من 0 لـ 5",
+   "ar": "الوزن يجب أن يكون رقم من 0 لـ 5",
    "en": "The weight must be a number from 0 to 5",
    "src": "error"
   },
@@ -39141,7 +39141,7 @@
    "src": "error"
   },
   "err.1587": {
-   "ar": "رقم المستند: حروف وأرقام و - / . _ بس.",
+   "ar": "رقم المستند: حروف وأرقام و - / . _ فقط.",
    "en": "The document number may contain letters, digits and - / . _ only.",
    "src": "error"
   },
@@ -39476,7 +39476,7 @@
    "src": "error"
   },
   "err.1654": {
-   "ar": "صور البضاعة: JPG أو PNG أو WEBP بس",
+   "ar": "صور البضاعة: JPG أو PNG أو WEBP فقط",
    "en": "Goods photos: JPG, PNG or WEBP only",
    "src": "error"
   },
@@ -39601,7 +39601,7 @@
    "src": "error"
   },
   "err.1679": {
-   "ar": "عدد المحاور: لازم يكون بين 1 و 20",
+   "ar": "عدد المحاور: يجب أن يكون بين 1 و 20",
    "en": "Axle count: must be between 1 and 20",
    "src": "error"
   },
@@ -39956,7 +39956,7 @@
    "src": "error"
   },
   "err.1750": {
-   "ar": "قلت إن فيه مقطورة — اكتب لوحة المقطورة",
+   "ar": "قلت إن توجد مقطورة — اكتب لوحة المقطورة",
    "en": "You indicated there is a trailer — enter the trailer plate",
    "src": "error"
   },
@@ -40366,7 +40366,7 @@
    "src": "error"
   },
   "err.1832": {
-   "ar": "لينك الشاشة لازم يبدأ بـ http أو https",
+   "ar": "لينك الشاشة يجب أن يبدأ بـ http أو https",
    "en": "The screen link must start with http or https",
    "src": "error"
   },
@@ -40476,7 +40476,7 @@
    "src": "error"
   },
   "err.1854": {
-   "ar": "مدة السداد: لازم تكون بين 0 و 365 يوم",
+   "ar": "مدة السداد: يجب أن تكون بين 0 و 365 يوم",
    "en": "The payment term must be between 0 and 365 days",
    "src": "error"
   },
@@ -41136,7 +41136,7 @@
    "src": "error"
   },
   "err.1987": {
-   "ar": "نسخة المقاس لازم تكون صورة JPEG أو PNG.",
+   "ar": "نسخة المقاس يجب أن تكون صورة JPEG أو PNG.",
    "en": "The size copy must be a JPEG or PNG image.",
    "src": "error"
   },
@@ -47806,7 +47806,7 @@
    "src": "ui"
   },
   "ui.7422": {
-   "ar": "لو عندي أكتر من شحنة في نفس الوقت؟",
+   "ar": "لو عندي أكثر من شحنة في نفس الوقت؟",
    "en": "What if I have more than one shipment at the same time?",
    "src": "ui"
   },
@@ -51191,7 +51191,7 @@
    "src": "ui"
   },
   "ui.8099": {
-   "ar": "ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.",
+   "ar": "ما تقفل الشاشة. لو ضاع، يجب أن إعادة ضبط.",
    "en": "you close the screen. If it is lost, a reset is required.",
    "src": "ui"
   },
@@ -60729,7 +60729,7 @@
    "src": "ui"
   },
   "ui.10047": {
-   "ar": "· ⚠ الصف فيه تعارض في الصورة (المطبوع",
+   "ar": "· ⚠ الصف يوجد تعارض في الصورة (المطبوع",
    "en": "· ⚠ the row has a conflict in the image (printed",
    "src": "ui"
   },
@@ -72314,7 +72314,7 @@
    "src": "ui"
   },
   "ui.12364": {
-   "ar": "فيها تكرار أو تسلسل واضح (1234 أو aaaa)",
+   "ar": "بها تكرار أو تسلسل واضح (1234 أو aaaa)",
    "en": "It has an obvious repetition or sequence (1234 or aaaa)",
    "src": "ui"
   },
@@ -81445,7 +81445,7 @@
    "src": "ui"
   },
   "ui.90671": {
-   "ar": "سعر الباقة لازم يكون رقم صفر أو أكتر",
+   "ar": "سعر الباقة يجب أن يكون رقم صفر أو أكثر",
    "en": "The package price must be zero or more",
    "src": "ui"
   },
@@ -89789,7 +89789,7 @@
    "src": "ui"
   },
   "ui.92292": {
-   "ar": "الرد على التفويض من حق المفوَّض نفسه بس",
+   "ar": "الرد على التفويض من حق المفوَّض نفسه فقط",
    "en": "Only the delegate themselves may answer the delegation",
    "src": "ui"
   },
@@ -90064,7 +90064,7 @@
    "src": "ui"
   },
   "ui.92347": {
-   "ar": "التصنيف لازم يكون A أو B أو C",
+   "ar": "التصنيف يجب أن يكون A أو B أو C",
    "en": "The tier must be A, B or C",
    "src": "ui"
   },
@@ -90664,7 +90664,7 @@
    "src": "ui"
   },
   "ui.92467": {
-   "ar": "مبلغ مزود الخدمة لازم يكون أكبر من صفر",
+   "ar": "مبلغ مزود الخدمة يجب أن يكون أكبر من صفر",
    "en": "The service provider amount must be greater than zero",
    "src": "ui"
   },
@@ -92943,7 +92943,7 @@
    "src": "ui"
   },
   "ui.92946": {
-   "ar": "رسم البوليصة لازم يكون رقم صفر أو أكتر",
+   "ar": "رسم البوليصة يجب أن يكون رقم صفر أو أكثر",
    "en": "The bill of lading fee must be zero or more",
    "src": "ui"
   },
@@ -93088,7 +93088,7 @@
    "src": "ui"
   },
   "ui.92975": {
-   "ar": "عدد شهور الإهلاك لازم يكون بين ١ و٦٠٠",
+   "ar": "عدد شهور الإهلاك يجب أن يكون بين ١ و٦٠٠",
    "en": "The number of depreciation months must be between 1 and 600",
    "src": "ui"
   },
@@ -97473,7 +97473,7 @@
    "src": "ui"
   },
   "ui.93852": {
-   "ar": "رابط الفيديو لازم يبدأ بـ https:// أو /",
+   "ar": "رابط الفيديو يجب أن يبدأ بـ https:// أو /",
    "en": "The video link must start with https:// or /",
    "src": "ui"
   },
@@ -99324,7 +99324,7 @@
    "en": "Invoice number is required"
   },
   "ui.94163": {
-   "ar": "قيمة الاستلام لازم تكون رقم صفر أو أكبر",
+   "ar": "قيمة الاستلام يجب أن تكون رقم صفر أو أكبر",
    "en": "The received amount must be zero or greater"
   },
   "ui.94164": {

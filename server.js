@@ -922,7 +922,7 @@ function prepare(e, input, u, existing, opts = {}) {
     const maxYr = new Date().getFullYear() + 1;
     if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}`);
     if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
-    if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: لازم يكون بين 1 و 20');
+    if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: يجب أن يكون بين 1 و 20');
   }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
@@ -931,7 +931,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'parties') {
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
     if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: يجب أن يكون 9 أرقام'); out.tax_no = tx; }
-    if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: لازم تكون بين 0 و 365 يوم');
+    if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: يجب أن تكون بين 0 و 365 يوم');
     // PH-19-F19: نوع العميل (شركة / فرد / مقاول) بيتحدد صريح. العميل الجديد الافتراضي «شركة» والباطن «مقاول»، فلا يتحسب فرد بضريبة شركة بالغلط
     if (!existing && String(full.type || '').startsWith('عميل') && !full.tax_class) out.tax_class = full.tax_class = full.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     if ('tax_class' in out && out.tax_class != null && !M.FIXED.tax_classes.includes(out.tax_class)) throw bad('نوع العميل لازم يكون شركة أو فرد أو مقاول');
@@ -1539,7 +1539,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!dv) { delete out.doc_no; }
     else {
       if (dv.length > 40) throw bad('رقم المستند طويل — 40 حرف كحد أقصى.');
-      if (!/^[0-9A-Za-z\u0600-\u06FF][0-9A-Za-z\u0600-\u06FF\-\/._ ]*$/.test(dv)) throw bad('رقم المستند: حروف وأرقام و - / . _ بس.');
+      if (!/^[0-9A-Za-z\u0600-\u06FF][0-9A-Za-z\u0600-\u06FF\-\/._ ]*$/.test(dv)) throw bad('رقم المستند: حروف وأرقام و - / . _ فقط.');
       let dup = null;
       try {
         dup = D.db.prepare('SELECT code FROM "' + e + '" WHERE lower(trim(COALESCE(doc_no,\'\'))) = lower(?) AND lower(trim(COALESCE(void,\'\'))) <> \'نعم\'' + (existing ? ' AND code <> ?' : '') + ' LIMIT 1').get(...(existing ? [dv, existing.code] : [dv]));
@@ -2233,7 +2233,7 @@ async function apiInner(req, res, url) {
     if (!require('./itperms').isOwner(u)) throw forbid('القرارات للمالك فقط');
     const b = await readBody(req) || {};
     const id = String(b.id || '').trim(); if (!id) throw bad('لا يوجد معرّف للقرار');
-    const answer = String(b.answer || '').trim(); if (!['approve', 'reject', 'note'].includes(answer)) throw bad('الرد لازم يكون موافقة أو رفض أو ملاحظة');
+    const answer = String(b.answer || '').trim(); if (!['approve', 'reject', 'note'].includes(answer)) throw bad('الرد يجب أن يكون موافقة أو رفض أو ملاحظة');
     const note = String(b.note || '').slice(0, 1000);
     ensureOpenTables();
     D.db.prepare('INSERT INTO open_decisions(id,answer,note,decided_at,decided_by) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET answer=excluded.answer, note=excluded.note, decided_at=excluded.decided_at, decided_by=excluded.decided_by').run(id, answer, note, new Date().toISOString(), u.username);
