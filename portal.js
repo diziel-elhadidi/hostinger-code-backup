@@ -1181,7 +1181,7 @@ function requestView(f, perms, c, owner) {
   //   العميل بيدخله ومابيشوفهوش تاني، وprice_basis بيغيّر اللي بيدفعه. الحقول الداخلية (price_accepted ·
   //   terms_ack · credit_kind) مش بتترجع عن قصد: مش حقول عرض، وبعضها قرار سيرفر.
   Object.assign(r, {
-    price_basis: f.price_basis || null, unload_papers: f.unload_papers || null, unload_papers_addr: f.unload_papers_addr || null,
+    det_declared: f.det_declared || null, price_basis: f.price_basis || null, unload_papers: f.unload_papers || null, unload_papers_addr: f.unload_papers_addr || null,
     need_waybill: f.need_waybill || null, ins_type: f.ins_type || null, cargo_value: f.cargo_value == null ? null : +f.cargo_value,
     hazardous: f.hazardous || null, temp_req: f.temp_req || null, notes: f.notes || null, pay_notes: f.pay_notes || null,
     pay_due_date: f.pay_due_date || null, qty_plan: f.qty_plan || null, trailer_len: f.trailer_len == null ? null : +f.trailer_len,
