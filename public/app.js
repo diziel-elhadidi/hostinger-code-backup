@@ -11827,6 +11827,18 @@ function dzDomV(nm, el) { const pv = (e) => { if (!e) return ''; if (/^(INPUT|SE
     return (e.value === undefined || e.value === null) ? '' : e.value; };
   try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(pv(last)); } catch (e) { }
   return String(pv(el)); }
+// DRAFTS-REACHABLE: شيت بيعرض المسودات المفتوحة بأزرار «كمّل» و«امسح» — مخرج من سدّ «مسودات كتير».
+window.dzDraftsSheet = function (codes, tr) {
+  const T = (x) => (typeof tr === 'function' ? tr(x) : x);
+  const list = (codes || []).slice(0, 20).map((c) => h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#eee)' },
+    h('b', { dir: 'ltr' }, String(c)),
+    h('div', { style: 'display:flex;gap:6px' },
+      h('button', { class: 'btn sm', onclick: () => { try { closeModal(); } catch (e) { } location.hash = '#/order/' + encodeURIComponent(String(c)); } }, T('كمّل')),
+      h('button', { class: 'btn ghost sm', onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true;
+        try { await api('portal/requests/' + encodeURIComponent(String(c)), { method: 'DELETE' }); bt.textContent = T('اتمسحت'); }
+        catch (er) { bt.disabled = false; bt.textContent = T('تعذر المسح'); } } }, T('امسح')))));
+  modal(T('عندك مسودات مفتوحة'), h('div', {}, h('p', { class: 'muted' }, T('كمّل واحدة منها أو امسح اللي مش محتاجه — وبعدها ابعت طلبك.')), ...list), [h('button', { class: 'btn', onclick: () => closeModal() }, T('قفل'))]);
+};
 function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !d.message) return null;
   const red = String(d.level || '') === 'تنبيه محاسب';
   return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + String(d.message)); }
@@ -15211,7 +15223,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.
-    catch (e) { _sending = false; try { const _sb2 = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb2) { _sb2.disabled = false; _sb2.textContent = tr('ابدأ الطلب'); } } catch (e3) { } if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { _sending = false; try { const _sb2 = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb2) { _sb2.disabled = false; _sb2.textContent = tr('ابدأ الطلب'); } } catch (e3) { }
+      // DRAFTS-REACHABLE (١ يناير ٢٠٢٧): رسالة «مسودات كتير مفتوحة» كانت سدّ من غير مخرج — مفيش شاشة ولا زرار
+      //   يوصل للمسودات، وكل محاولة جديدة بتزوّد العدد. بقى السيرفر بيرجّع أكواد المسودات، والشاشة بتعرضها
+      //   بأزرار «كمّل» و«امسح» — مخرج حقيقي بدل سدّ.
+      const _dd = (e && e.data && Array.isArray(e.data.drafts)) ? e.data.drafts : null;
+      if (_dd && _dd.length && typeof window !== 'undefined' && window.dzDraftsSheet) { try { window.dzDraftsSheet(_dd, tr); return; } catch (e4) { } }
+      if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   let maxStep = step;
   const toTop = () => { const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
@@ -15366,6 +15384,20 @@ function portalRequests() {
   if (R.some(x => x.market && x.market.left > 0)) PORTAL.timer = setInterval(() => { if (!modalEl && !document.querySelector('.overlay.dlg')) portalRoute(); }, 30000);   // العروض بتوصل والعميل فاتح الصفحة
   portalShell('requests', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'طلباتي'), h('span', { class: 'sp' }), PORTAL.home.perms.request ? h('button', { class: 'btn gold', onclick: () => { PORTAL.reqType = ''; startRequest(); } }, icon(IC.plus, 18), h('span', {}, 'طلب نقل جديد')) : null),
     ctrKindBox(),
+    // DRAFTS-COUNT (١ يناير ٢٠٢٧): قسم «مسودات» ظاهر دايمًا لما فيه مسودات + تحذير قبل الحد (٥).
+    (() => { const n = Number(PORTAL.home && PORTAL.home.drafts_count || 0); const codes = (PORTAL.home && PORTAL.home.drafts) || [];
+      if (!n) return null;
+      return h('div', { class: 'panel', style: 'margin:10px 0' },
+        h('h4', { style: 'margin:0 0 6px' }, trf('مسوداتك المفتوحة ({n})', { n: String(n) })),
+        n >= 3 ? h('div', { class: 'err', style: 'margin-bottom:8px' }, trf('عندك {n} مسودات مفتوحة — أقفل واحدة قبل ما تبدأ جديد.', { n: String(n) })) : null,
+        ...codes.map((c) => h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#eee)' },
+          h('b', { dir: 'ltr' }, String(c)),
+          h('div', { style: 'display:flex;gap:6px' },
+            h('button', { class: 'btn sm', onclick: () => { location.hash = '#/order/' + encodeURIComponent(String(c)); } }, tr('كمّل')),
+            h('button', { class: 'btn ghost sm', onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true;
+              try { await api('portal/requests/' + encodeURIComponent(String(c)), { method: 'DELETE' }); toast(tr('اتمسحت')); PORTAL.home = null; portalRoute(); }
+              catch (er) { bt.disabled = false; toast(tr('تعذر المسح'), true); } } }, tr('امسح'))))));
+    })(),
     h('h4', { style: 'margin:8px 0 6px' }, 'نقلة واحدة'),
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, trf('طلب رقم {code}', { code: x.code })), h('span', { class: 'badge', style: 'margin-inline-start:6px' }, 'نقلة واحدة'), h('span', { class: 'badge', style: 'background:' + (REQ7_BG[reqStatus7(x)] || '#eee') }, reqStatus7(x))),
       h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : '', x.trips ? trf('تم تنفيذ {n} رحلة', { n: x.trips }) : ''].filter(Boolean).join(' • ')), x.note ? h('div', { class: 'err' }, x.note) : null,
