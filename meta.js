@@ -284,11 +284,22 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
 const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+// DEF-TRUCKTYPE-MINTONS (١ يناير ٢٠٢٧): القاعدة كانت شغالة على المفتاح القديم «ترلة» بس،
+//   والأنواع المستخدمة فعلاً في الفورمات والقوايم من typecode هي «تريلا» و«تريلا ستارة»… —
+//   مفيش فيهم «ترلة»، فالحد الأدنى كان بيرجّع صفر لكل التريلات (نقلة ١٢ طن بتتحاسب على ١٢).
+//   الإصلاح مطابقة الكلمة مش القيمة: بنطبّع الطرفين (تشكيل/تطويل · أإآ→ا · ى→ي · ة→ه · الياء
+//   والهاء الأخيرة مش بتفرّق) فـ«تريلا» و«ترلة» و«ترلا» و«تريلّة» كلمة واحدة.
+//   القيم نفسها (٣٠ · ٠) زي ما هي — دي قرار محمد، مش بيتغير هنا.
+const _minNorm = (s) => String(s == null ? '' : s)
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')      // حركات وتشديد وتطويل: «تريلّة» = «تريلة»
+  .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+const _minWord = (s) => _minNorm(s).replace(/ي/g, '').replace(/ه(?=$| )/g, 'ا');
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = String(truckType || ''); let best = 0;
-  for (const k of Object.keys(map || {})) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; }
+  const t = _minWord(truckType); let best = 0;
+  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
