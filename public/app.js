@@ -17498,9 +17498,15 @@ function roadExpenseBox(d, t) {
         closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
       } catch (e) { go.disabled = false; er.textContent = dzSilent(e) ? '' : tr(e.message); }
     };
-    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }), h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
-      h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
-      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
+    // DRIVER-EXPENSE-MODAL-STUCK (٢ يناير ٢٠٢٧، عيب محمد على /driver/): النداء كان بيبعت الحقول كـ**وسائط
+    //   متتالية** لـ`modal(title, body, actions, width, opts)` — فالحقل التاني بقى «الأزرار» والتالت بقى
+    //   «العرض»، و`er` بقى الخيارات، و`[go]` و`460` اتلغوا. النتيجة: **مفيش زرار حفظ** («ارفع الإيصال»
+    //   كان واحد من الوسائط الضايعة)، والمودال بلا فوتر سليم فمش بيتقفل. النداء بقى بالشكل الصح:
+    //   جسم واحد فيه كل الحقول، والأزرار `[go]`، والعرض ٤٦٠.
+    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }),
+      h('div', {}, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+        h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
+        h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er), [go], 460);
   };
   return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
 }
