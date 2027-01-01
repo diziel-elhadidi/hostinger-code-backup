@@ -13587,7 +13587,11 @@ const sheetPicker = (vals, ph) => {
   const lbl = h('span', { class: 'spk-txt' }, ph || 'اختر…');
   const btn = h('button', { type: 'button', class: 'spk-btn', onclick: () => openSheet() }, lbl, h('span', { class: 'spk-ar' }, '\u25BE'));
   wrap.append(btn);
-  const paint = () => { const on = !!cur; lbl.textContent = on ? cur : (ph || 'اختر…'); lbl.classList.toggle('ph', !on); btn.classList.toggle('on', on); };
+  // TRUCK-TYPE-I18N-PAIRS: البيكر بيقبل نص أو {value,label} — القيمة اللي بتتبعت للسيرفر غير النص المعروض
+  const _valOf = (x) => (x && typeof x === 'object') ? String(x.value == null ? '' : x.value) : String(x == null ? '' : x);
+  const _labOf = (x) => (x && typeof x === 'object') ? String(x.label == null ? x.value : x.label) : String(x == null ? '' : x);
+  const _labelFor = (v) => { try { const arr = (typeof vals === 'function' ? vals() : (vals || [])); const hit = (arr || []).find((x) => _valOf(x) === v); return hit ? _labOf(hit) : v; } catch (e) { return v; } };
+  const paint = () => { const on = !!cur; lbl.textContent = on ? _labelFor(cur) : (ph || 'اختر…'); lbl.classList.toggle('ph', !on); btn.classList.toggle('on', on); };
   const set = (v, fire) => { cur = String(v || ''); paint(); if (fire) wrap.dispatchEvent(new Event('change')); };
   Object.defineProperty(wrap, 'value', { get: () => cur, set: (v) => set(v, false) });
   const openSheet = () => {
@@ -13596,8 +13600,8 @@ const sheetPicker = (vals, ph) => {
     const box = h('div', { class: 'spk-list' });
     const draw = () => {
       const s = String(q.value || '').trim();
-      const items = list.filter((x) => !s || String(x).includes(s));
-      box.replaceChildren(...(items.length ? items.map((x) => h('button', { type: 'button', class: 'spk-item' + (x === cur ? ' on' : ''), onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); set(x, true); close(); } }, x)) : [h('div', { class: 'spk-empty' }, 'لا توجد نتائج')]));
+      const items = list.filter((x) => !s || (_labOf(x) + ' ' + _valOf(x)).includes(s));
+      box.replaceChildren(...(items.length ? items.map((x) => h('button', { type: 'button', class: 'spk-item' + (_valOf(x) === cur ? ' on' : ''), onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); set(_valOf(x), true); close(); } }, _labOf(x))) : [h('div', { class: 'spk-empty' }, 'لا توجد نتائج')]));
     };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -14017,7 +14021,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (old.length) return old;
     return TRUCK_KINDS;
   };
-  const vehP = sheetPicker(TRUCK_KINDS_LIVE, 'اختار نوع الشاحنة');
+  // TRUCK-TYPE-I18N-PAIRS (١ يناير ٢٠٢٧): في الواجهة الإنجليزية النوع بيتعرض بالإنجليزي
+  //   (من truck_types_i18n اللي السيرفر بيبعته)، والقيمة اللي بتتبعت تفضل الاسم العربي اللي السيرفر بيقبله.
+  const TRUCK_KINDS_PAIRS = () => {
+    const ar = TRUCK_KINDS_LIVE();
+    const en = String((typeof window !== 'undefined' && window.dzGetLang && window.dzGetLang()) || 'ar') === 'en';
+    if (!en) return ar;
+    let map = {};
+    try { const rows = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; for (const r of rows) if (r && r.ar && r.en) map[String(r.ar)] = String(r.en); } catch (e) { map = {}; }
+    return ar.map((v) => ({ value: v, label: map[v] || v }));
+  };
+  const vehP = sheetPicker(TRUCK_KINDS_PAIRS, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
   // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.

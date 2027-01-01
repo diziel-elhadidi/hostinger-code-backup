@@ -116,7 +116,9 @@ const TT_I18N = {
 };
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((x) => {
   const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
-  const m = TT_I18N[ar] || null;
+  // TRUCK-TYPE-I18N-PAIRS: أي نوع جديد (زي «جرار») لازم يبقى له إنجليزي — مفيش عنصر بلا en
+  let m = TT_I18N[ar] || null;
+  if (!m || !m[1]) { try { const _c = require('./typecode').codeOf(ar); const _e = _c ? require('./typecode').LABELS_EN[_c] : null; if (_c && _e) m = [m ? m[0] : _c, _e]; } catch (e) { } }
   return { code: m ? m[0] : null, ar, en: m ? m[1] : null, name_ar: ar, name_en: m ? m[1] : null };   // 2026-12-17: نفس المفاتيح اللي الستاف بتستقبلها (name_ar/name_en) مع الحفاظ على ar/en
 });
 const STATUS_CODES = { 'جاري التنفيذ': 'IN_PROGRESS', 'تم التحميل': 'LOADED', 'في الطريق': 'IN_TRANSIT', 'تم التسليم': 'DELIVERED', 'مقفلة مالياً': 'SETTLED', 'ملغاة': 'CANCELLED', 'جديد': 'NEW', 'مقبول': 'ACCEPTED' };
