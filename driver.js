@@ -70,6 +70,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_ack_text: (() => { try { return require('./custodyack').ackTextInfo(); } catch (e) { return null; } })(), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     // UI-015 (2026-12-22): الشاشة كانت بتقرا can_load_photo/load_photos ومش بيوصلوا من السيرفر أبدًا
     load_photos: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c; } catch (e) { return 0; } })(),
+    recv_name: o.recv_name || '', recv_sign: o.recv_sign || '',   // TRIP-13: إقرار استلام المستلم — الشاشة تعرف مسجل ولا ناقص
     can_load_photo: ['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || '')),
     load_arrived_at: o.load_arrived_at || null, load_done_at: o.load_done_at || null,
     det: (() => { try { return require('./dwell').driverDet(o); } catch (e) { return K.detView(o, 'supplier', false, true); } })(), calc: K.calcView(o), stageEventsActive: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, o.code); } catch (e) { return false; } })() }; };
@@ -136,6 +137,26 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
       try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
       return send(res, 200, { ok: true, load_arrived_at: _at }), true;
+    }
+    // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — الاسم في operations.recv_name،
+    //   والتوقيع **مرفق** بنوع «توقيع المستلم» في نفس جدول attachments (نفس حماية أدلة التسليم)،
+    //   والمرجع في operations.recv_sign. مفيش تعديل بعد الحفظ: المحاولة التانية بترفض.
+    if (p[1] === 'receiver' && method === 'POST') {
+      if (TR.tooMany('drvrecv|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const b = (await readBody(req, require('./uploadlimits').BODY_MAX)) || {};
+      const o = ops.find((x2) => x2.code === String(b.code || '').trim()); if (!o) throw nf('الرحلة غير موجودة');
+      const nm = String(b.name || '').trim().slice(0, 120);
+      if (!nm) throw bad('اكتب اسم المستلم — إجباري لإقرار الاستلام');
+      const row = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(o.code) || {};
+      if (row.recv_sign) throw bad('إقرار الاستلام متسجل بالفعل على هذه النقلة — مابيتعدلش بعد الحفظ.');
+      if (!String(b.data || '').trim()) throw bad('التوقيع مطلوب — ارسم توقيع المستلم قبل الحفظ');
+      const f = EX.storeUpload(b.sign_name || 'recv-sign.png', b.data, bad, ['.png', '.jpg', '.jpeg']);
+      D.tx(() => {
+        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'توقيع المستلم', f.name, f.mime, f.size, f.stored, 'إقرار استلام — المستلم: ' + nm, D.now(), u.username);
+        D.update('operations', o.code, { recv_name: nm, recv_sign: f.stored }, u.username);
+      });
+      D.audit(u.username, 'receiver_ack', 'operations', o.code, { name: nm, stored: f.stored });
+      return send(res, 200, { ok: true, recv_name: nm, recv_sign: f.stored }), true;
     }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
       if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
@@ -237,6 +258,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           // اللي مالوش مكافئ حرفي بيرجع ٤٠٩ زي ما هو.
           const _DSE = require('./driver-stage-events');
           const _stMap = _DSE.legacyStatusStage(STAGES[STAGES.indexOf(cur.status) + 1]);
+          // TRIP-13: «تم التسليم» مابيتمّش من غير إقرار استلام المستلم (اسم + توقيع محفوظ كدليل)
+          if (_stMap === 'unload_end') {
+            const _ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(cur.code) || {};
+            if (!String(_ra.recv_name || '').trim()) { const _e = bad('اكتب اسم المستلم في «إقرار استلام المستلم» قبل تسجيل التسليم'); _e.extra = { code: 'RECV_NAME_REQUIRED' }; throw _e; }
+            if (!String(_ra.recv_sign || '').trim()) { const _e = bad('توقيع المستلم مطلوب قبل تسجيل التسليم — ارسمه في «إقرار استلام المستلم»'); _e.extra = { code: 'RECV_SIGN_REQUIRED' }; throw _e; }
+          }
           if (_stMap) {
             let _evOut;
             try {
@@ -244,6 +271,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             } catch (e3) { _evOut = null; try { require('./auditfail').write({ action: 'web_stage_map_failed', entity: 'operations', entity_id: cur.code, detail: { stage: _stMap } }, e3); } catch (x) { } }
             if (_evOut) {
               try { D.audit(u.username, 'stage_event', 'operations', cur.code, { stage: _stMap, kind: 'stage', action: 'ok', via: 'web_legacy_status' }); D.bump(); } catch (e4) { }
+              // TRIP-06/TRIP-10 (٢ يناير ٢٠٢٧): الحدث كان بيتكتب في driver_stage_events بس، ومرحلة المكتب
+              //   (op_stage_events) وحالة النقلة ماكانوش بيتحركوا — فالسواق يسجّل «اتحركت» والنقلة تفضل زي ما هي
+              //   في شاشة الأوبريشن والتتبع. بقى: نفس اللي المسار القديم بيعمله (stages.rec + تحديث الحالة)،
+              //   بشرط عدم التكرار (لو المرحلة متسجلة بالفعل مش بنكتبها تاني).
+              try {
+                const SGm = require('./stages');
+                const _oS = _DSE.OFFICE_STAGE_OF ? _DSE.OFFICE_STAGE_OF[_stMap] : null;
+                if (_oS && !SGm.has(cur.code, _oS)) SGm.rec(cur.code, _oS, { user: u.username, role: u.role, lat: null, lng: null, reason: 'من مسار أحداث المراحل (web)' });
+              } catch (e5) { try { require('./auditfail').write({ action: 'stage_office_sync_failed', entity: 'operations', entity_id: cur.code }, e5); } catch (x) { } }
+              { const _to2 = STAGES[STAGES.indexOf(cur.status) + 1];
+                if (_to2 && _to2 !== cur.status && ['تم التحميل', 'في الطريق', 'تم التسليم'].includes(_to2)) {
+                  try { D.tx(() => D.update('operations', cur.code, { status: _to2 }, u.username)); } catch (e6) { }
+                } }
               return send(res, _evOut.status, _evOut.json), true;
             }
           }
@@ -290,6 +330,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
       // TRIP-AGREE-GATE (قرار محمد ٢٨ ديسمبر ٢٨٤٩٦٩٠٩٧): مفيش «في الطريق» قبل ما العميل يأكد اتفاق الأرقام في التطبيق
       if (to === 'في الطريق') { const _ag = require('./tripagree').startGate(cur.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: cur.code }; throw _e; } }
+      // TRIP-13 / UJ-LOAD-27: إقرار استلام المستلم (اسم + توقيع) شرط لإتمام «تم التسليم»
+      if (to === 'تم التسليم') {
+        const _ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(cur.code) || {};
+        if (!String(_ra.recv_name || '').trim()) { const _e = bad('اكتب اسم المستلم في «إقرار استلام المستلم» قبل تسجيل التسليم'); _e.extra = { code: 'RECV_NAME_REQUIRED' }; throw _e; }
+        if (!String(_ra.recv_sign || '').trim()) { const _e = bad('توقيع المستلم مطلوب قبل تسجيل التسليم — ارسمه في «إقرار استلام المستلم»'); _e.extra = { code: 'RECV_SIGN_REQUIRED' }; throw _e; }
+      }
       // UJ-MOVE-GATE-WIRE (2026-12-22): مسار السائق كان بيعدي من غير بوابة المقدم — نفس الحارس المشترك
       // اللي على مسار الإدارة في stages.js، مش نسخة تانية من المنطق.
       if (to === 'في الطريق') require('./paygate').guardMove(cur.code, u, b);
