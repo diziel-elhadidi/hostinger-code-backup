@@ -20981,5 +20981,8 @@ window.I18N_EN={
   "عتبة الانحراف يجب أن تكون رقم أكبر من صفر، أو فاضية لإلغائها":"The deviation threshold must be a number greater than zero, or empty to disable it",
   "الإقرار الورقي يجب أن معاه رقم المستند الموقّع أو صورة مرفقة.":"The paper acknowledgement must carry the signed document number or an attached image.",
   "التكلفة الإجمالية يجب أن تكون أكبر من صفر قبل التقديم للاعتماد":"The total cost must be greater than zero before submitting for approval",
-  "سعر الباطن للعميل المسجّل فقط — غير المسجّل بياخد سعر المباشر":"The subcontract price is for registered clients only — unregistered ones get the direct price"
+  "سعر الباطن للعميل المسجّل فقط — غير المسجّل بياخد سعر المباشر":"The subcontract price is for registered clients only — unregistered ones get the direct price",
+  "الحد الأدنى للمبلغ":"Minimum amount",
+  "كلمة سر النسخة يجب أن تكون {} حرف على الأقل.":"The backup passphrase must be at least {} characters.",
+  "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.":"Licence data is incomplete ({}) — complete it before approval."
 };
