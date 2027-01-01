@@ -72,7 +72,7 @@ function confirm({ code, user, hash, device, ip }) {
   if (r && r.agree_at) throw err(409, 'الاتفاق متأكد بالفعل في ' + r.agree_at + ' — مفيش تأكيد تاني.');
   const given = String(hash || '').trim().toLowerCase();
   if (!given) throw err(400, 'التأكيد لازم يتبعت بالبصمة اللي الشاشة عرضتها (agree_hash).');
-  if (given !== c.hash) throw err(409, 'الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة تاني واقرأ الأرقام الحالية.');
+  if (given !== c.hash) throw err(409, 'الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة آخر واقرأ الأرقام الحالية.');
   const at = D.now();
   D.db.prepare('UPDATE operations SET agree_hash=?, agree_at=?, agree_by=?, agree_device=?, agree_total=?, agree_lines=? WHERE code=?')
     .run(c.hash, at, String((user && user.username) || ''), String(device || '').slice(0, 120) || null, c.subtotal, JSON.stringify(c.lines), c.code);

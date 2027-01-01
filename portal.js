@@ -3737,7 +3737,7 @@ async function route(ctx) {
       }
       // ---- العميل يرفع صورة التحويل: تُحفظ على ملفه وتذهب إلى الحسابات لتسجيلها (لا قيد يُعمل تلقائيًا) ----
       if (p[1] === 'payments' && !p[2] && kind === 'client') {
-        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
+        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع تحتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
@@ -3882,7 +3882,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, trailer: tcode, created: !ex }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('رفع مستندات العربيات تحتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mine) throw nf('العربية غير موجودة');
@@ -4572,16 +4572,16 @@ async function route(ctx) {
     }
     if (p[1] === 'statement' && p[2] === 'print' && method === 'GET') {   // UI-288: صفحة طباعة/PDF للكشف
       const xs = context(u); if (!xs) throw noParty();
-      if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const sp = statement(u, url.searchParams.get('cur'));
       if (!sp) throw forbid('غير مسموح');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
       res.end(statementPrintHtml(sp, xs));
       return true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
 
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
       // DEF-021 (UI-270): «مفيش تصدير Excel/CSV، طباعة PDF بس» — التصدير على نفس مسار الكشف وبنفس صلاحيته،
       //   بنفس أعمدة الجدول اللي على الشاشة. BOM في الأول عشان العربي يفتح صح في Excel، والتنسيق CSV (Excel بيفتحه مباشرة).
       const _fmt = String((url && url.searchParams.get('format')) || '').toLowerCase();

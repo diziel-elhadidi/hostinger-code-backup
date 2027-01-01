@@ -1090,7 +1090,7 @@
    "src": "error"
   },
   "err.0216": {
-   "ar": "رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "رفع إيصالات الدفع تحتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.",
    "en": "Uploading payment receipts needs the accounts permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -1110,7 +1110,7 @@
    "src": "error"
   },
   "err.0220": {
-   "ar": "رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "رفع مستندات العربيات تحتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
    "en": "Uploading truck documents needs the fleet permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -1180,7 +1180,7 @@
    "src": "error"
   },
   "err.0234": {
-   "ar": "كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
    "en": "The account statement needs the «accounts and prices» permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -2000,7 +2000,7 @@
    "src": "error"
   },
   "err.0398": {
-   "ar": "تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.",
+   "ar": "تعديل مبلغ بعد الإصدار أو التحصيل يحتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.",
    "en": "Editing an amount after issue or collection needs a written reason — send the X-Edit-Reason header.",
    "src": "error"
   },
@@ -9488,7 +9488,7 @@
    "src": "ui"
   },
   "ui.1458": {
-   "ar": "المبلغ لازم يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)",
+   "ar": "المبلغ يجب أن يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)",
    "en": "The amount must be greater than zero (to correct an entry: void it with a reason and record a new one)",
    "src": "ui"
   },
@@ -15559,7 +15559,7 @@
    "src": "ui"
   },
   "ui.2672": {
-   "ar": "فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.",
+   "ar": "توجد دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.",
    "en": "There are supplier payments recorded on the trip. Void their entries first from the Accounts page.",
    "src": "ui"
   },
@@ -16569,7 +16569,7 @@
    "src": "ui"
   },
   "ui.2876": {
-   "ar": "لما سعر السولار يتغيّر، غيّر السعر الحالي هنا بس والأسعار كلها تتعدّل.",
+   "ar": "لما سعر السولار يتغيّر، غيّر السعر الحالي هنا فقط والأسعار كلها تتعدّل.",
    "en": "When the diesel price changes, change only the current price here and all prices adjust.",
    "src": "ui"
   },
@@ -16639,7 +16639,7 @@
    "src": "ui"
   },
   "ui.2890": {
-   "ar": "لو فيه خطأ: افتح القيد من \"الحسابات\" واضغط \"إلغاء القيد\" واكتب السبب.",
+   "ar": "لو يوجد خطأ: افتح القيد من \"الحسابات\" واضغط \"إلغاء القيد\" واكتب السبب.",
    "en": "If there's a mistake: open the entry from \"Accounts\", press \"Void entry\" and write the reason.",
    "src": "ui"
   },
@@ -22979,7 +22979,7 @@
    "src": "ui"
   },
   "ui.4159": {
-   "ar": "بتكسب {} عرض من {} بس، ونسبة الربح {}% عالية. جرّب تنزل السعر لـ {} جنيه.",
+   "ar": "بتكسب {} عرض من {} فقط، ونسبة الربح {}% عالية. جرّب تنزل السعر لـ {} جنيه.",
    "en": "You win only {} of {} quotations and the profit of {}% is high. Try lowering the price to EGP {}.",
    "src": "ui"
   },
@@ -24759,7 +24759,7 @@
    "src": "ui"
   },
   "ui.4515": {
-   "ar": "فيه فترة إيجار انتهت ولسه ما اتفوترتش. سجّل فاتورتها قبل القفل المالي.",
+   "ar": "توجد فترة إيجار انتهت ولسه ما اتفوترتش. سجّل فاتورتها قبل القفل المالي.",
    "en": "A rental period has ended and is not invoiced yet. Record its invoice before the financial close.",
    "src": "ui"
   },
@@ -34706,7 +34706,7 @@
    "src": "error"
   },
   "err.0688": {
-   "ar": "stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.",
+   "ar": "stops يجب أن تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.",
    "en": "stops must be an ordered array of stops. Send it as a JSON array of objects.",
    "src": "error"
   },
@@ -40486,7 +40486,7 @@
    "src": "error"
   },
   "err.1856": {
-   "ar": "مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.",
+   "ar": "مدير التشغيل يقدر يعمل خطوة واحدة فقط على الطلب: تحويله لأمر شغل بعد الاعتماد.",
    "en": "The operations manager can take one step only on the request: convert it to a work order after approval.",
    "src": "error"
   },
@@ -49781,7 +49781,7 @@
    "src": "ui"
   },
   "ui.7817": {
-   "ar": "الأجولة لازم تفضل ناشفة: الستارة أو المشمع بيحموها من المطر والرطوبة.",
+   "ar": "الأجولة يجب أن تفضل ناشفة: الستارة أو المشمع بيحموها من المطر والرطوبة.",
    "en": "The sacks must stay dry: the curtain or tarpaulin protects them from rain and damp.",
    "src": "ui"
   },
@@ -62829,7 +62829,7 @@
    "src": "ui"
   },
   "ui.10467": {
-   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤوليته.",
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ بها مسؤوليته.",
    "en": "The cargo description, weight, quantity, destination and consignee details are the client's responsibility, and any error in them is theirs.",
    "src": "ui"
   },
@@ -75674,7 +75674,7 @@
    "src": "error"
   },
   "err.2108": {
-   "ar": "لا يمكن فتح نقلة على عرض حالته «جديد» — العرض لازم يكون «تم الاتفاق» الأول.",
+   "ar": "لا يمكن فتح نقلة على عرض حالته «جديد» — العرض يجب أن يكون «تم الاتفاق» الأول.",
    "en": "You cannot open a trip on an offer whose status is \"New\" — the offer must be \"Agreed\" first.",
    "src": "error"
   },
@@ -84640,7 +84640,7 @@
    "src": "ui"
   },
   "ui.91310": {
-   "ar": "المخزون ملكك — الرصيد بيتحسب من الحركات بس، ومفيش رصيد بيتكتب بإيد.",
+   "ar": "المخزون ملكك — الرصيد بيتحسب من الحركات فقط، ومفيش رصيد بيتكتب بإيد.",
    "en": "The stock is yours — the balance is computed from movements only, and no balance is entered by hand.",
    "src": "ui"
   },
@@ -94203,7 +94203,7 @@
    "src": "ui"
   },
   "ui.93198": {
-   "ar": "الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة تاني واقرأ الأرقام الحالية.",
+   "ar": "الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة آخر واقرأ الأرقام الحالية.",
    "en": "The figures changed after we showed them to you — open the card again and read the current figures.",
    "src": "ui"
   },

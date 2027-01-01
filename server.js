@@ -1367,7 +1367,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if ((full.net == null || full.net === '') && nz(full.wht_base) && nz(full.wht_rate)) out.net = full.net = K.mul(full.wht_base, full.wht_rate);
       if (nz(full.wht_base) && +full.net > +full.wht_base) throw bad('مبلغ الخصم أكبر من المبلغ الخاضع له'); }
     else if (nz(full.wht_base) || nz(full.wht_rate)) throw bad('المبلغ الخاضع ونسبة الخصم لقيود الخصم الضريبي فقط');
-    if (!(+full.net > 0)) throw bad('المبلغ لازم يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)');
+    if (!(+full.net > 0)) throw bad('المبلغ يجب أن يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)');
     if (full.operation && ['فاتورة عميل', 'فاتورة مورد'].includes(full.type) && !(existing && existing.merged)) { const o = comp.maps.ops.get(full.operation); if (o && (full.party === o.client || full.party === o.supplier)) throw bad('مستحق النقلة يُحسب تلقائيًا من بيانات العملية (النولون والإضافات والخصومات). سجّل هنا الدفعات فقط.'); }
     // العملة: الحركة المربوطة بنقلة بتاخد عملة حساب الطرف عليها (العميل: عملة حسابه أو عملة العمولة لو مختلفة. المورد: عملة حسابه). غير المربوطة: أي عملة من القائمة (الفاضي = جنيه)
     if (!existing && full.operation) { const o9 = comp.maps.ops.get(full.operation); if (o9) { const mine = isCl ? [o9.c_cur, ...(o9._kx ? [o9.k_cur] : [])] : full.party === o9.supplier ? [o9.s_cur] : null;
@@ -2987,7 +2987,7 @@ async function apiInner(req, res, url) {
     if (method === 'POST') { if (!isLockOwner(u)) throw forbid('الإغلاق الطارئ للمالك فقط'); const b = await readBody(req); reauth(u, b); const on = b.on === true; const note = String(b.note || '').trim().slice(0, 200); if (on && note.length < 3) throw bad('اكتب سبب الإغلاق (3 أحرف على الأقل)');
       D.db.prepare("INSERT INTO sys_flags(k,v,by_user,at,note) VALUES('lockdown',?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, by_user=excluded.by_user, at=excluded.at, note=excluded.note").run(on ? '1' : '0', u.username, new Date().toISOString(), note); D.audit(u.username, on ? 'lockdown_on' : 'lockdown_off', 'settings', 'lockdown', { note }); return send(res, 200, { on }); }
   }
-  if (lockdownOn() && method !== 'GET' && p[0] !== 'logout' && !isLockOwner(u)) throw new HttpErr(503, 'النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة بس متاحة).');
+  if (lockdownOn() && method !== 'GET' && p[0] !== 'logout' && !isLockOwner(u)) throw new HttpErr(503, 'النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة فقط متاحة).');
   if (u.role === PG.ROLE) PG.wrapRes(res, u, p);   // شريك الشركة: الأرقام الحساسة غير الممنوحة بتتخفي من كل رد قبل ما يخرج
   // ME-WHOAMI (٣١ ديسمبر ٢٠٢٦): GET /api/me كان مالهوش راوت — أي حساب موظف (مبيعات · عمليات · محاسب · أدمن)
   //   كان بياخد ٤٠٣ «غير مسموح لك بهذه العملية» على مسار «مين أنا»، لأن الطلب كان بيسقط على الراوتر العام.
@@ -4565,7 +4565,7 @@ const SETTINGS_NOT_SAVED = [];
     if ('insurance_reserve_pct' in b) { if (u.role !== 'admin') throw forbid('التأمينات المحجوزة: إعداد مالك فقط'); const v = numIn(b.insurance_reserve_pct); if (!(v >= 0 && v < 0.9)) throw bad('التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)'); const _before = require('./pricelayer').insuranceReservePct(); D.setSetting('insurance_reserve_pct', v); try { D.audit(u.username, 'insurance_reserve_pct', 'settings', 'insurance_reserve_pct', { before: _before, after: v }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4327' });} }
     if ('agent_commission_pct' in b) { const v = numIn(b.agent_commission_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة الوكيل: اكتب نسبة من 0 لـ 0.5 (مثال 0.02 يعني 2%)'); const _cur = require('./pricelayer').ratesFor('single'); require('./tripsplit').saveCfg({ admin_fee_pct: _cur.admin_pct, diesel_margin_pct: _cur.comm_pct, agent_commission_pct: v }); try { D.audit(u.username, 'agent_commission_pct', 'settings', 'pricing.sales_layer.cases.single.agent_pct', { before: _cur.agent_pct, after: v }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4328' });} }
     // بند 340 (الموانع): مفتاح طوارئ مؤقت لعطل البريد — ساعتين لحد 6 ساعات من دلوقتي بس، ومسجّل في التدقيق وقت الضبط
-    if ('otp_breakglass_until' in b) { const raw = b.otp_breakglass_until; if (!raw) { D.setSetting('otp_breakglass_until', ''); D.audit(u.username, 'otp_breakglass_cleared', 'settings', 'otp_breakglass_until', {}); } else { const t = Date.parse(raw); if (!isFinite(t)) throw bad('مفتاح طوارئ البريد: تاريخ ووقت غير صالح'); const maxT = Date.now() + 6 * 3600 * 1000; if (!(t > Date.now() && t <= maxT)) throw bad('مفتاح طوارئ البريد: لازم يكون في المستقبل وبحد أقصى 6 ساعات من الآن'); const iso = new Date(t).toISOString(); D.setSetting('otp_breakglass_until', iso); D.audit(u.username, 'otp_breakglass_set', 'settings', 'otp_breakglass_until', { until: iso }); } }
+    if ('otp_breakglass_until' in b) { const raw = b.otp_breakglass_until; if (!raw) { D.setSetting('otp_breakglass_until', ''); D.audit(u.username, 'otp_breakglass_cleared', 'settings', 'otp_breakglass_until', {}); } else { const t = Date.parse(raw); if (!isFinite(t)) throw bad('مفتاح طوارئ البريد: تاريخ ووقت غير صالح'); const maxT = Date.now() + 6 * 3600 * 1000; if (!(t > Date.now() && t <= maxT)) throw bad('مفتاح طوارئ البريد: يجب أن يكون في المستقبل وبحد أقصى 6 ساعات من الآن'); const iso = new Date(t).toISOString(); D.setSetting('otp_breakglass_until', iso); D.audit(u.username, 'otp_breakglass_set', 'settings', 'otp_breakglass_until', { until: iso }); } }
     if ('licgate_allow' in b) { const raw = b.licgate_allow; const list = (Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(/[\s,]+/)).map((x) => String(x == null ? '' : x).trim()).filter(Boolean); if (list.length > 200) throw bad('قايمة السماح المؤقت: 200 كود كتير'); const bad0 = list.filter((c) => !/^[A-Za-z0-9_.-]{2,24}$/.test(c)); if (bad0.length) throw bad('كود غير صالح في قايمة السماح: ' + bad0.slice(0, 3).join('، ')); const prev = (D.getSettings().licgate_allow || []); D.setSetting('licgate_allow', list); D.audit(u.username, 'licgate_allow_set', 'settings', 'licgate_allow', { from: prev, to: list }); }   // قرار محمد 88092791: سماح مؤقت بكودات بأسمائها والباقي مقفول
     if ('gps_required_on_pod' in b) { if (u.role !== 'admin') throw forbid('مفتاح تصريح الموقع لمدير النظام فقط'); const v = b.gps_required_on_pod === true || b.gps_required_on_pod === 1 || b.gps_required_on_pod === '1'; D.setSetting('gps_required_on_pod', v); D.audit(u.username, 'gps_required_on_pod', 'settings', 'gps_required_on_pod', { value: v }); }
     if ('pricing_factor' in b) { if (u.role !== 'admin') throw forbid('معامل معادلة التسعير لمدير النظام فقط'); const v = numIn(b.pricing_factor); if (!(v > 0 && v <= 1000)) throw bad('معامل المعادلة يجب أن يكون أكبر من صفر'); D.setSetting('pricing_factor', v); D.audit(u.username, 'pricing_factor', 'settings', 'pricing_factor', { value: v }); }
@@ -5117,7 +5117,7 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
-    if (o._slinked > 0) throw bad('فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
+    if (o._slinked > 0) throw bad('توجد دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
     D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) { require('./procsafe').note('swallowed_read', e1, { where: 'server.js:4873' });} });
     return send(res, 200, { ok: true });
   }
@@ -5557,7 +5557,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!SK.isApproved(ex.approval)) throw bad('الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.');
       b = await readBody(req, 20000);
       const _ks = Object.keys(b || {});
-      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
+      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة فقط على الطلب: تحويله لأمر شغل بعد الاعتماد.');
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
     // CRM-WIN-AUTOCONVERTS-CLIENT (٣١ ديسمبر ٢٠٢٦): «تم الفوز» كانت بتعمل عميل تلقائي من غير عرض سعر
     //   ومن غير خطوة تحويل — يعني طرف جديد بيتخلق في الحسابات بمجرد ما حد يغيّر مرحلة. القرار بقى:

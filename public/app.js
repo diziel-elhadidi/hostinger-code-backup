@@ -2170,7 +2170,7 @@ function axleLine(truckCode, tons) {
   const cfg = axleCfgByCode(t.axle_config);
   if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, trf('الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', { v1: truckCode }), h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
   const _lim = cfg.effective != null ? cfg.effective : cfg.tons;
-  const head = trf('الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}', { v1: truckCode, v2: _lim, v3: cfg.code, v4: (cfg.axles || []).join(' + '), v5: (cfg.provisional ? trf(' الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).', { v1: cfg.tons, v2: cfg.sum }) : '') });
+  const head = trf('الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}', { v1: truckCode, v2: _lim, v3: cfg.code, v4: (cfg.axles || []).join(' + '), v5: (cfg.provisional ? trf(' الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).', { v1: cfg.tons, v2: cfg.sum }) : '') });
   const v = axleVerdict(cfg, tons);
   if (!v) return h('div', { class: 'muted', style: 'margin:4px 0' }, head);
   if (v.band === 'ok') return h('div', { class: 'muted', style: 'margin:4px 0' }, head + trf(' الوزن {v1} طن داخل الحد.', { v1: v.weight }));
@@ -22255,7 +22255,7 @@ async function portalParts() {
     wrap.replaceChildren(
       h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'قطع الغيار'),
         h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => newWh() }, 'مخزن جديد'), h('button', { class: 'btn', onclick: () => newItem(wh) }, 'صنف جديد'))),
-      h('p', { class: 'muted' }, 'المخزون ملكك — الرصيد بيتحسب من الحركات بس، ومفيش رصيد بيتكتب بإيد.'),
+      h('p', { class: 'muted' }, 'المخزون ملكك — الرصيد بيتحسب من الحركات فقط، ومفيش رصيد بيتكتب بإيد.'),
       h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0' },
         h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'أصناف'), h('b', { style: 'font-size:20px' }, num(items.length))),
         h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'تحت حد الطلب'), h('b', { style: 'font-size:20px' }, num(low.length))),
