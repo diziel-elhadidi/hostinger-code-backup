@@ -1132,6 +1132,9 @@ function prepare(e, input, u, existing, opts = {}) {
     const cp = of_ ? comp.maps.par.get(of_.client) : null;
     if (!existing) { if (!full.c_class) out.c_class = full.c_class = K.classOf(cp) || null; if (full.c_vat_rate == null) out.c_vat_rate = full.c_vat_rate = +comp.S.vat_rate; }
     const tc = full.c_class || K.classOf(cp); const flex = K.FLEX_CLASSES.includes(tc);
+    // C-CLASS-UNKNOWN (١ يناير ٢٠٢٧): قيمة غلط تترفض ٤٠٠ · الفاضي يعدّي زي دلوقتي بالحرف.
+    // برود فيه ٢٧ طرف فاضي (٦٣٪) و١ نقلة فاضية — رفضهم بيقفل نص القاعدة. القايمة في cclass.js.
+    if ('c_class' in out) { const _cc = require('./cclass').check(out.c_class); if (!_cc.ok) throw new HttpErr(_cc.status || 400, _cc.message); out.c_class = _cc.blank ? null : _cc.value; }
     // ضريبة القيمة المضافة: اختيارية لكل العملاء، والحسابات هي التي تؤكدها بعد الفاتورة النهائية (الكمية الفعلية معتمدة). وتُحسب على إجمالي الفاتورة
     if ('c_vat' in out && (out.c_vat || '') !== ((existing && existing.c_vat) || '')) {
       // 2026-12-25 (بند VAT-PER-BOL-QUESTION — قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
