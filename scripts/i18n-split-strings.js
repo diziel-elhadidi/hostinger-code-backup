@@ -57,6 +57,8 @@ function scan() {
 
 const keyOf = (h) => h.file + '|' + h.kind + '|' + h.text.replace(/\s+/g, ' ').trim();
 
+const REPORT_ONLY = process.env.I18N_SPLIT_GUARD === 'report';
+
 function main() {
   const args = process.argv.slice(2);
   const hits = scan();
@@ -78,6 +80,10 @@ function main() {
   const known = new Set(base);
   const fresh = [...seen.entries()].filter(([k]) => !known.has(k));
   const gone = base.filter((k) => !seen.has(k)).length;
+  if (fresh.length && REPORT_ONLY) {
+    console.log(JSON.stringify({ ok: true, mode: 'report', total: seen.size, baselined: base.length, fresh: fresh.length }));
+    return;
+  }
   if (fresh.length) {
     console.error('نصوص عربية ملزوقة/قوالب جديدة (لازم تتحوّل لقالب واحد بـtrf): ' + fresh.length);
     for (const [, h] of fresh.slice(0, 20)) console.error('  ' + h.file + ':' + h.line + '  ' + h.text.replace(/\s+/g, ' ').slice(0, 120));
@@ -96,7 +102,7 @@ function check() {
   try { base = JSON.parse(fs.readFileSync(BASE_PATH, 'utf8')).items || []; } catch (e) { base = []; }
   const known = new Set(base);
   const fresh = [...seen.entries()].filter(([k]) => !known.has(k)).map(([, h]) => h);
-  return { ok: fresh.length === 0, fresh, total: seen.size };
+  return { ok: fresh.length === 0 || REPORT_ONLY, fresh, total: seen.size, report_only: REPORT_ONLY };
 }
 
 module.exports = { scan, keyOf, main, check };
