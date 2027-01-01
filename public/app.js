@@ -499,8 +499,13 @@ function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); l
     t.setAttribute('role', 'alert');
     const x = h('button', { type: 'button', class: 'toast-x', 'aria-label': tr('إغلاق'), title: tr('إغلاق'), onclick: () => t.remove() }, '×');
     t.append(x);
-    const MAX_ERR = 4; const errs = [..._c.children].filter((n) => n.classList && n.classList.contains('e'));
-    while (errs.length > MAX_ERR) { const old = errs.shift(); if (old && old.parentNode === _c) old.remove(); }
+    // TOAST-NEVER-DISMISSES (١ يناير ٢٠٢٧): ٤ توستات متطابقة فضلت دقايق ومغطّية الشاشة. بقى: واحد بس في المرة،
+    //   المتطابق بيتشال الأول (مش بيتراكم)، وبينتهي بعد ٦ ثواني — والرسالة نفسها بتتكتب جنب الحقل كمان.
+    const _txt = String(msg || '').trim();
+    for (const n of [..._c.children]) { if (n.classList && n.classList.contains('e') && String(n.textContent || '').replace('×', '').trim() === _txt) n.remove(); }
+    const errs = [..._c.children].filter((n) => n.classList && n.classList.contains('e'));
+    while (errs.length >= 1) { const old = errs.shift(); if (old && old.parentNode === _c) old.remove(); }
+    setTimeout(() => { try { if (t.parentNode === _c) t.remove(); } catch (e) { } }, 6000);
     return;
   }
   setTimeout(() => t.remove(), 3000); }
@@ -14075,12 +14080,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     });
     counterIn.style.display = priceState === 'counter' ? '' : 'none';
   };
+  // WEIGHT-UNIT-AWARE (١ يناير ٢٠٢٧): الوزن بالطن من الحقل الظاهر حسب الوحدة — كل مسار (السعر/الـbody/المراجعة)
+  //   بياخد الرقم من هنا، مش من `tons` على العموم. كيلو ⇒ ÷١٠٠٠، وغير كده الرقم زي ما هو.
+  const wizWeightTons = () => {
+    const u = String((unitSel && unitSel.value) || ''), isTon = /طن/.test(u), isKg = /كيلو|كجم|kg/i.test(u);
+    const raw = isTon ? domV('tons', tons) : domV('weightIn', weightIn);
+    const n = +String(raw || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660) || 0;
+    if (!(n > 0)) return 0;
+    return isKg ? Math.round((n / 1000) * 1000) / 1000 : n;
+  };
   const loadHint = async () => {
     priceHint = null; priceMsg.textContent = 'نجهّز السعر الاسترشادي…'; paintPrice();
     // PRICE-HINT-REFRESH (١ يناير ٢٠٢٧): القراءة من الـDOM بالاسم (زي domVal) — الحقول المرئية بتتبني من جديد،
     //   فالمتغيّر المقفول عليه بيفضل فاضي والسعر مايظهرش رغم إن الأماكن والحمولة مكتوبين.
     const _dv = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
-    const f0 = _dv('from_place', w.from_place).trim(), t0 = _dv('to_place', w.to_place).trim(), tv = +(_dv('tons', tons) || 0);
+    const f0 = _dv('from_place', w.from_place).trim(), t0 = _dv('to_place', w.to_place).trim(), tv = wizWeightTons();   // WEIGHT-UNIT-AWARE: كيلو ⇒ طن
     if (!f0 || !t0 || !(tv > 0)) { priceMsg.textContent = 'السعر الاسترشادي يظهر بعد ما تحدد مكان التحميل والتسليم وتكتب الحمولة.'; paintPrice(); return; }
     try {
       let choices = {};
@@ -15028,7 +15042,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
     add('من', w.from_place && domV('from_place', w.from_place)); add('إلى', w.to_place && domV('to_place', w.to_place));
     add('وصف الشاحنة', w.truck_desc2 && domV('truck_desc2', w.truck_desc2));
-    add('البضاعة', w.cargo && domV('cargo', w.cargo)); add('الوزن (طن)', tons.value);
+    // REVIEW-WEIGHT-LABEL-TONS (١ يناير ٢٠٢٧): الرقم كان بيتعرض بالكيلو ومسمّى «طن». التسمية والقيمة من الوحدة.
+    add('البضاعة', w.cargo && domV('cargo', w.cargo));
+    { const _u = String((unitSel && unitSel.value) || ''); const _isTon = /طن/.test(_u);
+      const _raw = _isTon ? domV('tons', tons) : domV('weightIn', weightIn);
+      if (String(_raw || '').trim()) add(_isTon ? 'الوزن (طن)' : ('الوزن (' + _u + ')'), _raw); }
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
     add('وحدة الحساب', unitSel && unitSel.value);
@@ -15122,7 +15140,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   وكذلك terms_ack من حالة قسم الشروط (ptChk) أو القبول المسجل على السيرفر (ptInfo.accepted).
     const _priceOk = (String(priceState || '') === 'accepted') || !!(priceAckBox && priceAckBox.checked);
     const _termsOk = !!(ptChk || (ptInfo && ptInfo.accepted) || (termsAckBox && termsAckBox.checked));
-    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -15166,7 +15184,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + '\u00A0' + curLabel()); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
-    b.ins_type = domV('ins_type', w.ins_type) === 'مؤمن' ? 'insured' : 'uninsured';
+    // INSURANCE-SELECTION-LOST (١ يناير ٢٠٢٧): القيمة كانت بتتقارن بـ«مؤمن» العربي بس؛ البيكر بيرجّع
+    //   «Insured» في الواجهة الإنجليزية أو كود، فالاختيار يضيع ويتبعت uninsured. بنقرا القيمة القانونية.
+    { const _ins = String(domV('ins_type', w.ins_type) || '').trim().toLowerCase();
+      b.ins_type = (/^(مؤمن|insured|insured_yes|yes|1)$/.test(_ins) || /مؤمن/.test(_ins)) ? 'insured' : 'uninsured'; }
     { const _cv = String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); if (_cv) b.cargo_value = _cv; }   // WIZ-CARGO-VALUE-ALWAYS: القيمة المعلنة بتتبعت دايمًا مش بس مع التأمين
     for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) { const v = domV(k, w[k]); if (v) b[k] = v; }   // SUBMIT-FROM-DOM: من الـDOM بالاسم، مش المتغيّر المقفول
     reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
