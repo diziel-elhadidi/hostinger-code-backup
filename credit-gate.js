@@ -140,7 +140,10 @@ function tripValue(op, offerRow) {
 function prepaidOn() {
   try {
     const D = require('./db'); const s = D.getSettings() || {};
-    const v = String(s.credit_balance_from_receipts == null ? 'off' : s.credit_balance_from_receipts).trim().toLowerCase();
+    // PREPAID-CREDIT-ON (قرار محمد ١ يناير ٢٠٢٧): البوابة بقت مفعّلة افتراضيًا.
+    //   كانت 'off' لحد موافقة محمد؛ الموافقة جت. القراءة من ledger (COLLECTED-TWO-SOURCES).
+    //   الإعداد لسه بيقدر يقفلها: credit_balance_from_receipts='off'.
+    const v = String(s.credit_balance_from_receipts == null ? 'on' : s.credit_balance_from_receipts).trim().toLowerCase();
     return v === 'on' || v === 'true' || v === '1' || v === 'yes';
   } catch (e) { return false; }
 }
