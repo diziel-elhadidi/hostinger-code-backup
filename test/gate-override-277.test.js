@@ -54,7 +54,7 @@ const tryMove = (username, extra) => {
 {
   const a = tryMove('adm', { pay_gate_override: 'سبب واضح للاستثناء' });
   const o = tryMove(OWNER_USER, { pay_gate_override: 'سبب واضح للاستثناء' });
-  ok(a.threw === true && o.threw === true, '١) مفيش منحة ⇒ مفيش استثناء (لا أدمن ولا مالك تلقائي)', JSON.stringify({ admin: a.msg, owner: o.msg }).slice(0, 300));
+  ok(a.threw === true && o.threw === true, '١) مفيش منحة ⇒ مفيش استثناء (لا أدمن ولا مالك تلقائي)', JSON.stringify({ adminThrew: a.threw, ownerThrew: o.threw, admin: String(a.msg).slice(0,120), owner: String(o.msg).slice(0,120) }));
 }
 
 // ===== ٢) المالك يمنحها لشخص بالاسم ⇒ الاستثناء يشتغل =====
@@ -102,7 +102,11 @@ const tryMove = (username, extra) => {
 // ===== استثناء الشركات (CLIENT_EXEMPT) ما اتغيّرش =====
 {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'paygate.js'), 'utf8');
-  ok(/CLIENT_EXEMPT/.test(src) && /EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(src), '٧) استثناء الشركات في البوابة زي ما هو');
+  // 2027-01-01 (أمر main): الفحص كان بيثبّت **نص عربي مكتوب** (`EXEMPT_CLASSES = ['شركة','مصنع']`).
+  //   الكود بقى بياخد القيمة من الثابت ST.CLIENT_COMPANY (GATES-ARABIC: «القيمة من الثابت مش نص») —
+  //   يعني الاستثناء بقى أقوى مش أضعف، والتيست كان بيثبّت الشكل القديم.
+  //   السلوك المطلوب: الشركة بتعدّي بـCLIENT_EXEMPT من الثابت.
+  ok(/CLIENT_EXEMPT/.test(src) && /ST\.CLIENT_COMPANY/.test(src), '٧) استثناء الشركات في البوابة زي ما هو (من الثابت)');
   ok(/require\('\.\/gateoverride'\)\.decide/.test(src), '٨) البوابة بقت بتسأل الصلاحية الشخصية');
 }
 

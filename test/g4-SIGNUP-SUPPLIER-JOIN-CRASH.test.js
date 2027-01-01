@@ -37,17 +37,21 @@ async function signup(body, ip) {
 
 (async () => {
   console.log('== SIGNUP-SUPPLIER-JOIN-CRASH: طلب انضمام مورد ==');
-  let r = await signup({ kind: 'supplier', name: 'مورد عام للاختبار', phone: '01111113001', supplier_class: 'عام' });
+  // 2027-01-01 (أمر main): الإيميل بقى **إجباري في التسجيل** بقرار محمد ٣١ ديسمبر ٢٠٢٦
+  //   (onboard.js:268 — «الإيميل إجباري في التسجيل»). التيست ده كان بيسجّل من غير إيميل وبيتوقع ٢٠٠،
+  //   والمسار بيرد ٤٠٠ «الإيميل مطلوب» — السلوك الجديد صح والتيست بيوصف السلوك القديم.
+  //   التحديث: إيميل لكل طلب. الفحوص نفسها ما اتغيّرتش.
+  let r = await signup({ kind: 'supplier', name: 'مورد عام للاختبار', phone: '01111113001', supplier_class: 'عام', email: 'sup1@example.com' });
   ok('مورد نوع «عام» من غير باسورد ⇒ ٢٠٠ pending (مش ٥٠٠)', r.status === 200 && !!(r.payload && r.payload.pending), JSON.stringify({ status: r.status, error: r.error, payload: r.payload }));
   const row = D.db.prepare("SELECT kind,name,phone,supplier_class,status,no_account FROM signups WHERE phone='01111113001'").get();
   ok('الصف اتسجل في signups بحالة الانتظار', !!row && String(row.status).length > 0, row);
   ok('supplier_class اتخزن على الصف', !!row && String(row.supplier_class) === 'عام', row && row.supplier_class);
   ok('الطلب مسجل كـ«من غير حساب» (no_account=1)', !!row && Number(row.no_account) === 1, row && row.no_account);
 
-  r = await signup({ kind: 'supplier', name: 'مزود خدمة للاختبار', phone: '01111113002', supplier_class: 'خدمة', provider_specialty: 'قطع غيار' });
+  r = await signup({ kind: 'supplier', name: 'مزود خدمة للاختبار', phone: '01111113002', supplier_class: 'خدمة', provider_specialty: 'قطع غيار', email: 'sup2@example.com' });
   ok('مورد نوع «خدمة» بتخصص ⇒ ٢٠٠ pending', r.status === 200 && !!(r.payload && r.payload.pending), JSON.stringify({ status: r.status, error: r.error }));
 
-  r = await signup({ kind: 'supplier', name: 'مورد بدون نوع', phone: '01111113003' });
+  r = await signup({ kind: 'supplier', name: 'مورد بدون نوع', phone: '01111113003', email: 'sup3@example.com' });
   ok('مورد من غير نوع ⇒ ٤٠٠ برسالة واضحة', r.status === 400 && /نوع المورد/.test(String(r.error || '')), r.error);
 
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
