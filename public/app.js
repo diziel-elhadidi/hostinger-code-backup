@@ -553,8 +553,12 @@ function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); l
     // TOAST-NEVER-DISMISSES (١ يناير ٢٠٢٧): ٤ توستات متطابقة فضلت دقايق ومغطّية الشاشة. بقى: واحد بس في المرة،
     //   المتطابق بيتشال الأول (مش بيتراكم)، وبينتهي بعد ٦ ثواني — والرسالة نفسها بتتكتب جنب الحقل كمان.
     const _txt = String(msg || '').trim();
-    for (const n of [..._c.children]) { if (n.classList && n.classList.contains('e') && String(n.textContent || '').replace('×', '').trim() === _txt) n.remove(); }
-    const errs = [..._c.children].filter((n) => n.classList && n.classList.contains('e'));
+    // TOAST-ERROR-NEVER-SHOWN (٢ يناير ٢٠٢٧): التوست الجديد بيتضاف قبل البلوك ده (`_c.append(t)` فوق)،
+    //   والتنضيف كان بيشيل **كل** رسائل الخطأ — بما فيها اللي لسه اتضافت — فكل رفض من السيرفر كان
+    //   بيتبلع: الشاشة تفضل زي ما هي والمستخدم مش شايف أي سبب (ده اللي خلّى «إلغاء طلب الفك» يبان ميت).
+    //   التنضيف بقى بيستثني التوست الجديد: واحد بس ظاهر، وهو نفسه اللي بيفضل.
+    for (const n of [..._c.children]) { if (n !== t && n.classList && n.classList.contains('e') && String(n.textContent || '').replace('×', '').trim() === _txt) n.remove(); }
+    const errs = [..._c.children].filter((n) => n !== t && n.classList && n.classList.contains('e'));
     while (errs.length >= 1) { const old = errs.shift(); if (old && old.parentNode === _c) old.remove(); }
     setTimeout(() => { try { if (t.parentNode === _c) t.remove(); } catch (e) { } }, 6000);
     return;
@@ -11847,10 +11851,16 @@ function portalAccountsBox(p) {
     const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' });
     // UJ-PARTY-EMAIL: البريد لازم في الـbody — من غيره مستحيل يتبعت للطرف بيانات دخوله
     const em = h('input', { type: 'email', dir: 'ltr', value: p.email || '', placeholder: 'name@example.com' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
-    modal(trf('حساب دخول جديد — {v}', { v: p.name }), h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
-      h('div', { class: 'field' }, h('label', {}, 'البريد الإلكتروني للطرف'), em),
-      h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm),
-      [h('button', { class: 'btn', onclick: async () => { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = 'اكتب بريد صحيح للطرف قبل إنشاء الحساب'; em.focus(); return; } try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إنشاء الحساب')], 560);
+    // MODAL-ARGS-FAMILY (٢ يناير ٢٠٢٧): نفس عيلة «مصروف طريق» — النداء كان بيبعت الحقول كوسائط متتالية
+    //   لـ`modal(title, body, actions, width, opts)`، فحقل البريد بقى «الأزرار» وحقل الاسم بقى «العرض»
+    //   والقايمة `[زرار إنشاء الحساب]` اتلغت ⇒ **مفيش زرار إنشاء** والمودال مش بيتقفل صح.
+    //   بقى جسم واحد فيه كل الحقول والخطأ، والأزرار قايمة، والعرض ٦٢٠.
+    modal(trf('حساب دخول جديد — {v}', { v: p.name }),
+      h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'),
+        h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm),
+        h('div', { class: 'field' }, h('label', {}, 'البريد الإلكتروني للطرف'), em),
+        h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
+      [h('button', { class: 'btn', onclick: async () => { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = 'اكتب بريد صحيح للطرف قبل إنشاء الحساب'; em.focus(); return; } try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إنشاء الحساب')], 620);
   };
   const put = async (a, body, done) => { try { const r = await api('portal-accounts/' + a.id, { method: 'PUT', body }); if (done) toast(done); if (r.password) showCreds(r, false); refresh(); } catch (e) { fail(e); refresh(); } };
   async function refresh() {
@@ -13877,8 +13887,13 @@ async function contractForm(kind) {
     b.start_date = sd.value || '';
     b.end_date = ed.value || '';
     // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE: نوع مش من القايمة = رفض صريح قبل ما السيرفر يترفض بصمت
-    if (!String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
-    if (!_ttList.includes(String(b.truck_type))) { err.textContent = trf('النوع «{t}» مش معروف — الأنواع المتاحة: {l}', { t: b.truck_type, l: _ttList.join(' · ') }); toast(err.textContent, true); return; }
+    // OPEN-CONTRACT-NO-TRUCK-TYPE-FIELD (٢ يناير ٢٠٢٧، عيب محمد): الفاليديشن المشترك كان بيطلب «نوع الشاحنات»
+    //   في «عقد مفتوح» كمان — والفورم ده مش بيرندره أصلًا (٥ selects بس: الوحدة · مواصفات الشاحنة · السداد ·
+    //   ميعاد الدفع · التأمين) ⇒ العقد المفتوح كان **مستحيل يتبعت**. الحقل مطلوب على «طلبات متعددة» بس
+    //   (اللي بيرندره)، والسيرفر كمان مش بيطلبه للعقد (portal.js: بيتحقق منه لو اتبعت بس).
+    if (isOpen && !String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
+    if (isOpen && !_ttList.includes(String(b.truck_type))) { err.textContent = trf('النوع «{t}» مش معروف — الأنواع المتاحة: {l}', { t: b.truck_type, l: _ttList.join(' · ') }); toast(err.textContent, true); return; }
+    if (!isOpen) delete b.truck_type;
     if (!ptC.value) { err.textContent = 'حدد ميعاد الدفع'; return; }
     b.pay_terms = ptC.value; b.advance_pct = ptC.value === 'advance' ? Math.trunc(Number(advC.value) || 0) : 0;
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
@@ -17073,6 +17088,23 @@ function custConfirmedNow(t) {
 // الشيت: النص بالحرف + ☐ «أقررت بما سبق» + «استلمت — بعد التحميل»، والبصمة بتتحسب في المتصفح من نفس
 // النص المعروض، والنسخة والبصمة بيتبعتوا للسيرفر مع التأكيد، والرد لازم يقول إن الإقرار اتسجل.
 let drvCustAckAfter = null;
+// DRIVER-LOADED-MARK-SILENT (٢ يناير ٢٠٢٧، عيب محمد على /driver/): «تم التحميل» + «تأكيد» كانوا بيبعتوا الطلب،
+//   والسيرفر يرفضه (سعر العميل · صور المرحلة · وزن · عهدة…) والرفض بيظهر كـtoast ٢.٥ ثانية ويطير —
+//   فالسواق يشوف المرحلة زي ما هي ويقول «الزرار مش بيعمل حاجة». الرفض بقى يتخزن ويتعرض في **بانل ثابت**
+//   فوق الزرار بنص السيرفر بالحرف + كود الرفض + الناقص بالاسم، ويفضل لحد ما محاولة تنجح.
+let drvStageRefusal = null;
+function drvStageRefusalBox(t) {
+  if (!drvStageRefusal) return null;
+  const r = drvStageRefusal;
+  if (t && r.op && t.code && r.op !== t.code) return null;   // رفض نقلة تانية مش بتاعت اللي على الشاشة
+  const SLOT = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
+  const miss = Array.isArray(r.missing) ? r.missing.map((x) => SLOT[x] || String(x)) : [];
+  return h('div', { class: 'panel drv-refusal', role: 'alert', style: 'border-inline-start:4px solid #C62828;background:#fff5f5' },
+    h('div', { style: 'font-weight:700;color:#8a1c1c;margin-bottom:4px' }, 'المرحلة ماتسجلتش'),
+    h('div', { style: 'line-height:1.7' }, r.msg),
+    miss.length ? h('div', { style: 'margin-top:4px' }, 'الناقص: ' + miss.join(' · ')) : null,
+    r.code ? h('small', { class: 'muted', dir: 'ltr' }, 'كود الرفض: ' + r.code) : null);
+}
 function drvSha256(str) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str))).then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 }
@@ -17275,6 +17307,7 @@ function drawDriver() {
           (t.can_load_photo || t.load_photos > 0) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #1f6feb' },
             h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? trf('صور التحميل: {n} — إثبات التحميل متسجل.', { n: t.load_photos }) : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
             loadPhotoButton(t)) : null,
+          drvPhotoSlotsBox(t),
           (['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? (t.load_arrived_at
             ? h('div', { class: 'asst-chk ok' }, trf('وقت الوصول لنقطة التحميل: {v}', { v: String(t.load_arrived_at).slice(0, 16).replace('T', ' ') }))
             : h('div', { class: 'panel' }, loadArriveButton(t))) : null,
@@ -17283,14 +17316,19 @@ function drawDriver() {
             h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? ('إثبات التسليم مرفوع (' + t.pod + ' صورة) — يمكنك تأكيد التسليم.') : 'قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقع.'),
             podButton(t),
             h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/pod'; } }, 'افتح شاشة إثبات التسليم')) : null,
-          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } fail(e); driverApp(); } } }, nx[0]) : null,
+          drvStageRefusalBox(t),
+          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); drvStageRefusal = null; toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; fail(e); driverApp(); } } }, nx[0]) : null,
+          drvSosBox(t),
           h('button', { class: 'btn ghost', onclick: async () => {   /* UI-016 (٣١ ديسمبر ٢٠٢٦): الزرار كان بينادي driver/incident وهو مسار مش موجود ⇒ ٤٠٤ والسواق فاكر البلاغ اتبعت. دلوقتي بينادي driver/sos الحقيقي، وبيبعت نص البلاغ والموقع. */
             const why = await askText('اكتب ما حدث (عطل في الشاحنة أو حادث) — سيرى التشغيل البلاغ فورًا:', '', { required: true, ok: 'أرسل البلاغ' });
             if (why === null) return;
             try {
               const g = await drvGeo();   // الموقع مع البلاغ — من غيره التشغيل مش عارف السواق فين
               const r = await api('driver/sos', { method: 'POST', body: { reason: why, lat: g ? g.lat : null, lng: g ? g.lng : null } });
-              toast('تم إرسال البلاغ' + (r && r.code ? ' — ' + r.code : ''));
+              // DRIVER-INCIDENT-NO-CONFIRM: التأكيد بقى ثابت على الشاشة برقم البلاغ ووقته (مش toast بيطير)
+              drvSosJustSent = { code: String((r && (r.code || (r.sos && r.sos.code))) || ''), at: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+              toast('تم إرسال البلاغ' + (drvSosJustSent.code ? ' — ' + drvSosJustSent.code : ''));
+              driverApp();
             } catch (e) { toast(e.message, true); }
           } }, 'بلّغ عن عطل أو حادث'),
           t.to_place ? h('a', { class: 'btn ghost', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place), target: '_blank', rel: 'noopener' }, 'افتح الوجهة في خرائط جوجل') : null)
@@ -17479,11 +17517,72 @@ function roadExpenseBox(d, t) {
         closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
       } catch (e) { go.disabled = false; er.textContent = dzSilent(e) ? '' : tr(e.message); }
     };
-    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }), h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
-      h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
-      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
+    // DRIVER-EXPENSE-MODAL-STUCK (٢ يناير ٢٠٢٧، عيب محمد على /driver/): النداء كان بيبعت الحقول كـ**وسائط
+    //   متتالية** لـ`modal(title, body, actions, width, opts)` — فالحقل التاني بقى «الأزرار» والتالت بقى
+    //   «العرض»، و`er` بقى الخيارات، و`[go]` و`460` اتلغوا. النتيجة: **مفيش زرار حفظ** («ارفع الإيصال»
+    //   كان واحد من الوسائط الضايعة)، والمودال بلا فوتر سليم فمش بيتقفل. النداء بقى بالشكل الصح:
+    //   جسم واحد فيه كل الحقول، والأزرار `[go]`، والعرض ٤٦٠.
+    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }),
+      h('div', {}, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+        h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
+        h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er), [go], 460);
   };
   return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
+}
+// DRIVER-LOAD-PHOTO-SLOTS (٢ يناير ٢٠٢٧ — قرار محمد): بوابة مرحلة «تم التحميل» على مسار الأحداث الجديد
+//   بتطلب **صور بسلوتات** (`weigh` = إيصال الميزان · `receipts` = إيصالات الطريق) كأحداث مرحلة `kind=photo`.
+//   بوابة الويب كان فيها زرار صورة واحد بيرفع `attachments` بنوع «صور التحميل» — مش حدث مرحلة،
+//   فمابيفتحش البوابة أبدًا: السواق يرفع صورة ويسجّل وزن والسيرفر يقول «المرحلة ما تتقفلش».
+//   الحل شاشة (قرار محمد: ممنوع نلمس بوابة السيرفر أو نخلّي صورة التحميل تعدّي كـ`weigh`):
+//   سلوتين بالاسم العربي، كل واحد بيرفع حدث مرحلة بالـslot الصح. زرار «صور التحميل» القديم باقي زي ما هو.
+// DRIVER-INCIDENT-NO-CONFIRM (٢ يناير ٢٠٢٧، عيب محمد على /driver/): «أرسل البلاغ» كان بيقفل المودال
+//   بـtoast بيطير ومفيش أي سجل بلاغات على الشاشة — فمش باين إن البلاغ وصل ولا مين استلمه.
+//   بقى: تأكيد **ثابت** برقم البلاغ ووقته بعد الإرسال، وصندوق «بلاغاتي» من `GET driver/sos`
+//   (البلاغ المفتوح + آخر المقفولة) — نفس المصدر اللي السيرفر بيرجّعه، مفيش حالة محلية مخترعة.
+let drvSosJustSent = null;
+function drvSosBox(t) {
+  if (!t || !t.code) return null;
+  const box = h('div', { class: 'panel drv-sos-log' }, h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي'), h('div', { class: 'muted' }, 'بيتحمّل…'));
+  const draw = (d) => {
+    const kids = [h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي')];
+    if (drvSosJustSent) kids.push(h('div', { class: 'asst-chk ok drv-sos-sent', role: 'status' }, 'تم إرسال البلاغ — رقم ' + (drvSosJustSent.code || '—') + ' · ' + drvSosJustSent.at + ' · التشغيل شايفه'));
+    if (d && d.open) kids.push(h('div', { class: 'asst-chk warn drv-sos-open' }, 'بلاغ مفتوح ' + String(d.open.code || '') + ' — ' + String(d.open.status_ar || d.open.status || '') + (d.open.handled_by ? ' · ' + String(d.open.handled_by) : ' · لسه محدش استلمه')));
+    const hist = (d && Array.isArray(d.history)) ? d.history : [];
+    kids.push(hist.length
+      ? h('div', {}, h('small', { class: 'muted' }, 'آخر بلاغات مقفولة'), hist.map((r) => h('div', { class: 'det-line' }, h('span', {}, String(r.code || '') + ' — ' + String(r.status_ar || r.status || '')), h('span', { class: 'muted' }, String(r.closed_at || r.device_at || '').slice(0, 16).replace('T', ' ')))))
+      : h('small', { class: 'muted' }, 'مفيش بلاغات مقفولة قبل كده.'));
+    box.replaceChildren(...kids);
+  };
+  api('driver/sos').then(draw).catch(() => box.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'بلاغاتي'), h('div', { class: 'err' }, 'تعذر جلب البلاغات — جرّب تحديث الصفحة.')));
+  return box;
+}
+const DRV_SLOTS = [['weigh', 'إيصال الميزان'], ['receipts', 'إيصالات الطريق']];
+const drvSlotDone = {};   // code|slot ⇒ 1 بعد رفع ناجح في نفس الجلسة
+function drvPhotoSlotsBox(t) {
+  if (!t || !t.code || !t.stage_events_active) return null;
+  if (!['جاري التنفيذ', 'تم التحميل'].includes(String(t.status || ''))) return null;
+  const msg = h('small', { class: 'muted' });
+  const rows = DRV_SLOTS.map(([slot, label]) => {
+    const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, 'data-slot': slot });
+    const done = !!drvSlotDone[t.code + '|' + slot];
+    const btn = h('button', { class: 'btn ghost sm', type: 'button' }, done ? '✓ ' + label + ' — ارفع صورة تانية' : 'ارفع ' + label);
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { msg.textContent = tr('الملف كبير جداً'); return; }
+      msg.textContent = trf('جاري رفع {n}…', { n: label });
+      try {
+        const up = await fileToUpload(f);
+        await api('driver/stage-event', { method: 'POST', body: { trip_code: t.code, stage: 'load_end', kind: 'photo', slot, client_event_id: 'web-' + Date.now() + '-' + slot, captured_at: new Date().toISOString(), payload: { name: up.name, data: up.data } } });
+        drvSlotDone[t.code + '|' + slot] = 1; drvStageRefusal = null; toast('اترفع ' + label); driverApp();
+      } catch (e) { drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; msg.textContent = dzSilent(e) ? '' : tr(e.message); driverApp(); }
+      finally { try { inp.value = ''; } catch (e) { } }
+    };
+    return h('div', { class: 'dz-acts', style: 'margin:4px 0' }, btn, inp);
+  });
+  return h('div', { class: 'panel drv-slots', style: 'border-inline-start:4px solid #C8861A' },
+    h('div', { style: 'font-weight:700;margin-bottom:2px' }, 'صور مرحلة التحميل المطلوبة'),
+    h('small', { class: 'muted' }, 'بوابة «تم التحميل» مابتتقفلش غير بإيصال الميزان وإيصالات الطريق — الاتنين مطلوبين. صورة التحميل العادية مش بديل عنهم.'),
+    rows, msg);
 }
 async function driverApp() {
   clearInterval(DRV.timer);
