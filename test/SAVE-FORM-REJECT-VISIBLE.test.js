@@ -52,6 +52,8 @@ async function screen(ck, hash) {
   return { run: (c) => vm.runInContext(c, ctx), posts };
 }
 
+const waitFor = async (run, expr, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 4000)) { if (run(expr) === true) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+
 (async () => {
   const uid = H.user('sf.admin', 'admin');
   const ck = H.sess(uid);
@@ -85,7 +87,7 @@ async function screen(ck, hash) {
   // ٥) نص حر مش مكان ⇒ الحفظ يقف قبل الإرسال وبيسمّي الحقل
   S.run(`(() => { const f1=${F('مكان التحميل')}, f2=${F('مكان التنزيل')}; const i1=f1.querySelector('.rc input'), i2=f2.querySelector('.rc input'); i1.value='مكان وهمي'; i1.dispatchEvent(new Event('input',{bubbles:true})); i2.value='PL-002 — الإسكندرية'; i2.dispatchEvent(new Event('input',{bubbles:true})); const d=[...document.querySelectorAll('.field input[type=date]')][0]; if(d){d.value='2027-01-05'; d.dispatchEvent(new Event('input',{bubbles:true}));} })()`);
   S.run(`(() => { const b=[...document.querySelectorAll('.actions button')].find(x=>/^حفظ/.test(String(x.textContent||'').trim())); if (b) b.click(); })()`);
-  await new Promise((r) => setTimeout(r, 900));
+  await waitFor(S.run, "(() => { const e=document.querySelector('.save-err'); return !!(e && String(e.textContent||'').trim()); })()", 4000);
   const bar1 = S.run(`(() => { const e=document.querySelector('.save-err'); return JSON.stringify({txt: e?String(e.textContent):'', foot: !!(e&&e.closest('.rec-foot')), above: !!(e && e.closest('.rec-foot') && e.closest('.rec-foot').nextElementSibling && /actions/.test(String(e.closest('.rec-foot').nextElementSibling.className)))}); })()`);
   const b1 = JSON.parse(bar1 || '{}');
   t('٥) مكان مش مسجّل ⇒ الحفظ وقف ومفيش أي إرسال للسيرفر', S.posts.length === 0, S.posts.length);
@@ -97,7 +99,7 @@ async function screen(ck, hash) {
   // ٦) رفض السيرفر (كود شاحنة غلط) ⇒ نفس الشريط + الحقل المتهم + القيم باقية
   S.run(`(() => { const f1=${F('مكان التحميل')}; const i1=f1.querySelector('.rc input'); i1.value='العاشر من رمضان'; i1.dispatchEvent(new Event('input',{bubbles:true})); const ft=${F('الشاحنة')}; const it=ft.querySelector('.rc input'); it.value='TR-X'; it.dispatchEvent(new Event('input',{bubbles:true})); })()`);
   S.run(`(() => { const b=[...document.querySelectorAll('.actions button')].find(x=>/^حفظ/.test(String(x.textContent||'').trim())); if (b) b.click(); })()`);
-  await new Promise((r) => setTimeout(r, 1200));
+  await waitFor(S.run, "(() => { const e=document.querySelector('.save-err'); return !!(e && String(e.textContent||'').trim() === " + JSON.stringify(MSG_TRUCK) + "); })()", 4000);
   const bar2 = JSON.parse(S.run(`(() => { const e=document.querySelector('.save-err'); return JSON.stringify({txt: e?String(e.textContent):'', foot: !!(e&&e.closest('.rec-foot'))}); })()`) || '{}');
   t('٨) الطلب راح للسيرفر فعلاً والسيرفر رفضه', S.posts.length === 1 && S.posts[0].truck === 'TR-X', S.posts);
   t('٩) ونص السيرفر معروض بالحرف في نفس الشريط', String(bar2.txt || '') === MSG_TRUCK && bar2.foot === true, { shown: bar2.txt, server: MSG_TRUCK });
@@ -118,7 +120,7 @@ async function screen(ck, hash) {
 
   const C = await screen(ck, '#/clients/new');
   C.run(`(() => { const b=[...document.querySelectorAll('.actions button')].find(x=>/^حفظ/.test(String(x.textContent||'').trim())); if (b) b.click(); })()`);
-  await new Promise((r) => setTimeout(r, 1200));
+  await waitFor(C.run, "(() => { const e=document.querySelector('.save-err'); return !!(e && String(e.textContent||'').trim()); })()", 4000);
   const bar3 = JSON.parse(C.run(`(() => { const e=document.querySelector('.save-err'); return JSON.stringify({txt: e?String(e.textContent):'', foot: !!(e&&e.closest('.rec-foot'))}); })()`) || '{}');
   t('١٥) شاشة العملاء: نص السيرفر ظاهر بالحرف في الشريط فوق الزرار', String(bar3.txt || '') === MSG_PARTY && bar3.foot === true, { shown: bar3.txt, server: MSG_PARTY });
   const mark3 = JSON.parse(C.run(`JSON.stringify([...document.querySelectorAll('.field-bad')].map(f=>({l:String((f.querySelector('label')||{}).textContent||''), n:String((f.querySelector('.field-bad-t')||{}).textContent||'')})))`) || '[]');
