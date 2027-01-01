@@ -16829,12 +16829,15 @@ function agAddRepair(done) {
     } }, 'تسجيل')], 540);
 }
 
-function dzNorm(s) { return String(s || '').replace(/[\u064B-\u0652\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().replace(/\s+/g, ' ').trim(); }
+// I18N-NORM-SHADOW (١ يناير ٢٠٢٧): الدالة دي كانت اسمها dzNorm — نفس اسم دالة تطبيع مفاتيح الترجمة
+//   في /i18n-norm.js، وبتحلّها محلّها (hoisting) فتطبّع المفاتيح بعنف (همزة/مقصورة/تاء) ⇒ «إلى» و«آلي»
+//   بيتصادموا. دي أداة بحث في الجداول، مش تطبيع مفاتيح — اتسمّت باسمها.
+function dzSearchNorm(s) { return String(s || '').replace(/[\u064B-\u0652\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().replace(/\s+/g, ' ').trim(); }
 function agSecSearch() {
   const inp = h('input', { type: 'search', placeholder: 'ابحث في هذا القسم…', style: 'width:100%;max-width:380px' });
   inp.addEventListener('input', () => {
-    const q = dzNorm(inp.value); const mp = document.querySelector('.p-main'); if (!mp) return;
-    mp.querySelectorAll('table tbody tr').forEach(tr => { tr.style.display = (!q || dzNorm(tr.textContent).includes(q)) ? '' : 'none'; });
+    const q = dzSearchNorm(inp.value); const mp = document.querySelector('.p-main'); if (!mp) return;
+    mp.querySelectorAll('table tbody tr').forEach(tr => { tr.style.display = (!q || dzSearchNorm(tr.textContent).includes(q)) ? '' : 'none'; });
   });
   return h('div', { class: 'bar', 'data-agsearch': '1', style: 'margin:0 0 10px' }, inp);
 }
