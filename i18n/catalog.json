@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95191,
+   "ui": 95227,
    "enum": 1
   },
   "counts": {
-   "total": 20789,
+   "total": 20825,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103616,6 +103616,150 @@
   "ui.95190": {
    "ar": "التصاريح والتفويضات والمصانع *",
    "en": "Permits, authorizations and factories *"
+  },
+  "ui.95191": {
+   "ar": "طلب الربط وصل — مستني التشغيل",
+   "en": "Link request received — awaiting operations"
+  },
+  "ui.95192": {
+   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
+   "en": "We recorded your account link request; operations will review it and link it to your account in the system. You do not need to send it again — as soon as it is linked, your screens will open."
+  },
+  "ui.95193": {
+   "ar": "الكود اللي كتبته",
+   "en": "The code you entered"
+  },
+  "ui.95194": {
+   "ar": "وقت الطلب",
+   "en": "Request time"
+  },
+  "ui.95195": {
+   "ar": "استفسار عن ربط حسابي (",
+   "en": "Account link enquiry ("
+  },
+  "ui.95196": {
+   "ar": "CD-001 (لو معاك)",
+   "en": "CD-001 (if you have it)"
+  },
+  "ui.95197": {
+   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
+   "en": "The company name you deal with at Diziel, or any detail that helps us find your account"
+  },
+  "ui.95198": {
+   "ar": "ابعت طلب الربط",
+   "en": "Send the link request"
+  },
+  "ui.95199": {
+   "ar": "حسابك لسه مش مربوط بحسابك في ديزل",
+   "en": "Your account is not linked to your Diziel account yet"
+  },
+  "ui.95200": {
+   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
+   "en": "Your account is registered and you are signed in, but it is not yet connected to the company account you deal with at Diziel — so no requests or invoices appear here. Send this request and operations will link it as soon as possible."
+  },
+  "ui.95201": {
+   "ar": "كود حسابك في ديزل (اختياري)",
+   "en": "Your Diziel account code (optional)"
+  },
+  "ui.95202": {
+   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
+   "en": "The code starts with CD- or SP- — if you do not have it, leave it empty."
+  },
+  "ui.95203": {
+   "ar": "رقم الموبايل المسجّل عندنا",
+   "en": "The mobile number registered with us"
+  },
+  "ui.95204": {
+   "ar": "ملاحظة للتشغيل",
+   "en": "Note for operations"
+  },
+  "ui.95205": {
+   "ar": "مستعجل؟ ",
+   "en": "In a hurry? "
+  },
+  "ui.95206": {
+   "ar": "كلّم الشركة على واتساب",
+   "en": "Message the company on WhatsApp"
+  },
+  "ui.95207": {
+   "ar": "أي تعديل هنا بيروح طلب تعديل للتشغيل",
+   "en": "Any change here goes as a change request to operations"
+  },
+  "ui.95208": {
+   "ar": "معطل",
+   "en": "Disabled"
+  },
+  "ui.95209": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Could not load the account data"
+  },
+  "ui.95210": {
+   "ar": "تعذر فتح مستند البوليصة",
+   "en": "Could not open the waybill document"
+  },
+  "ui.95211": {
+   "ar": "الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.",
+   "en": "One account can have more than one role (agent, owner, client). The active role decides the screens and permissions."
+  },
+  "ui.95212": {
+   "ar": "تعديل جهة الاتصال",
+   "en": "Edit contact"
+  },
+  "ui.95213": {
+   "ar": "نسخ اللينك",
+   "en": "Copy the link"
+  },
+  "ui.95214": {
+   "ar": "رحلات مقفولة",
+   "en": "Closed trips"
+  },
+  "ui.95215": {
+   "ar": "مسجّل",
+   "en": "Registered"
+  },
+  "ui.95216": {
+   "ar": "المدة التقديرية",
+   "en": "Estimated duration"
+  },
+  "ui.95217": {
+   "ar": "المدى الاسترشادي للرحلة",
+   "en": "Indicative range for the trip"
+  },
+  "ui.95218": {
+   "ar": "اطلب نقلة بالسعر ده",
+   "en": "Request a trip at this price"
+  },
+  "ui.95219": {
+   "ar": "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.",
+   "en": "An indicative range for the trip before you request it — the distance, duration and range come from operations data. The final price is confirmed in the quote."
+  },
+  "ui.95220": {
+   "ar": "المزيد",
+   "en": "More"
+  },
+  "ui.95221": {
+   "ar": "اتضاف للدفتر",
+   "en": "Added to the address book"
+  },
+  "ui.95222": {
+   "ar": "مستنداتك اتعمدت وحسابك موثق.",
+   "en": "Your documents are approved and your account is verified."
+  },
+  "ui.95223": {
+   "ar": "بيتوثق تلقائيًا أول ما مستنداتك تتعمد.",
+   "en": "It is verified automatically once your documents are approved."
+  },
+  "ui.95224": {
+   "ar": "مفعّل على حسابك — أي دخول جديد بيطلب كود",
+   "en": "Enabled on your account — every new sign-in asks for a code"
+  },
+  "ui.95225": {
+   "ar": "تقدر تغيّرها في أي وقت",
+   "en": "You can change it at any time"
+  },
+  "ui.95226": {
+   "ar": "مفيش رحلات مقفولة",
+   "en": "No closed trips"
   }
  }
 }
