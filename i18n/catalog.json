@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94811,
+   "ui": 94864,
    "enum": 1
   },
   "counts": {
-   "total": 20444,
+   "total": 20468,
    "error": 2099,
-   "ui": 17666,
+   "ui": 17690,
    "enum": 181
   }
  },
@@ -102115,6 +102115,126 @@
   "ui.94810": {
    "ar": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
    "en": "A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes.",
+   "src": "ui"
+  },
+  "ui.94840": {
+   "ar": "ربط السواق بالعربية",
+   "en": "Link the driver to the truck",
+   "src": "ui"
+  },
+  "ui.94841": {
+   "ar": "صور العربية",
+   "en": "Truck photos",
+   "src": "ui"
+  },
+  "ui.94842": {
+   "ar": "شاشة المدير",
+   "en": "Manager screen",
+   "src": "ui"
+  },
+  "ui.94843": {
+   "ar": "خطة المشروع",
+   "en": "Project plan",
+   "src": "ui"
+  },
+  "ui.94844": {
+   "ar": "مستندات السواقين",
+   "en": "Drivers' documents",
+   "src": "ui"
+  },
+  "ui.94845": {
+   "ar": "وكلاء التشغيل",
+   "en": "Operations agents",
+   "src": "ui"
+  },
+  "ui.94846": {
+   "ar": "سجل الشركاء",
+   "en": "Partners log",
+   "src": "ui"
+  },
+  "ui.94847": {
+   "ar": "حصص وأرباح الشركاء",
+   "en": "Partner shares and profits",
+   "src": "ui"
+  },
+  "ui.94848": {
+   "ar": "توزيع وسحب الأرباح",
+   "en": "Profit distribution and withdrawals",
+   "src": "ui"
+  },
+  "ui.94849": {
+   "ar": "ورق الحوكمة",
+   "en": "Governance papers",
+   "src": "ui"
+  },
+  "ui.94850": {
+   "ar": "غرفة المالك",
+   "en": "Owner room",
+   "src": "ui"
+  },
+  "ui.94851": {
+   "ar": "انحراف الأسعار",
+   "en": "Price deviation",
+   "src": "ui"
+  },
+  "ui.94852": {
+   "ar": "خطة سداد النقلات",
+   "en": "Trip payment plan",
+   "src": "ui"
+  },
+  "ui.94853": {
+   "ar": "باقات العملاء",
+   "en": "Client packages",
+   "src": "ui"
+  },
+  "ui.94854": {
+   "ar": "الإطارات",
+   "en": "Tires",
+   "src": "ui"
+  },
+  "ui.94855": {
+   "ar": "مستندات ديزل على العملاء",
+   "en": "Diziel documents on clients",
+   "src": "ui"
+  },
+  "ui.94856": {
+   "ar": "وثيقة التأمين",
+   "en": "Insurance document",
+   "src": "ui"
+  },
+  "ui.94857": {
+   "ar": "صور الواقعة",
+   "en": "Incident photos",
+   "src": "ui"
+  },
+  "ui.94858": {
+   "ar": "لينك",
+   "en": "Link",
+   "src": "ui"
+  },
+  "ui.94859": {
+   "ar": "أصفر — الجهة المشغلة والسائق",
+   "en": "Yellow — operator and driver",
+   "src": "ui"
+  },
+  "ui.94860": {
+   "ar": "كاش / مقدم والباقي عند التسليم",
+   "en": "Cash / advance and the rest on delivery",
+   "src": "ui"
+  },
+  "ui.94861": {
+   "ar": "منه أقساط",
+   "en": "Includes installments",
+   "src": "ui"
+  },
+  "ui.94862": {
+   "ar": "المستفيد",
+   "en": "Beneficiary",
+   "src": "ui"
+  },
+  "ui.94863": {
+   "ar": "البلاغ",
+   "en": "Report",
    "src": "ui"
   }
  }
