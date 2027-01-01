@@ -340,7 +340,9 @@ function computeAll(opts) {
   // ---- operations ----
   let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) { console.error('compute payOwners: ' + (e && e.message)); }
   let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) { console.error('compute validBols: ' + (e && e.message)); }
-  const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
+  // SIGN-POD-NOT-LINKED-TO-CLOSE (٢ يناير ٢٠٢٧): الإثبات بقى بييجي من تلات مداخل (بورتال · سواق · مستلم)
+  //   والأنواع مختلفة — العدّاد بيقرا الاتنين عشان مفيش إثبات يختفي من الشاشة بعد التوحيد.
+  const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind IN (?, 'pod_partner') GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
   // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، لتظهر في شاشة العمليات
   let drvSess = new Map();
   try { drvSess = new Map(D.db.prepare("SELECT op, moving_sec, unknown_gap_minutes, started_at, status FROM drv_sessions WHERE id IN (SELECT MAX(id) FROM drv_sessions GROUP BY op)").all().map(r => [r.op, r])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:298' }); drvSess = new Map(); }
