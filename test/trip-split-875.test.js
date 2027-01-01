@@ -38,30 +38,32 @@ test('النسب الافتراضية للنقلة الفردية: ٣٪ إدار
   assert.strictEqual(r.agent_pct, 0.02);
 });
 
-test('التوزيع على ١٠٠٠٠ والمورد ٨٠٠٠: إداري ٣٠٠ (فوق السعر) · عمولة ٥٦٠ (٧٪ من سعر المورد) · وكيل ٢٠٠ · عربية ٨٬٠٠٠ (سعر المورد) · العميل ١٠٣٠٠', () => {
+test('التوزيع على ١٠٠٠٠ والمورد ٨٠٠٠ (M-436): إداري ٣٠٠ · عمولة ٥١٦ · وكيل ١٦٠ · مالك ٧٬٧٢٤ · تأمين محجوز ١٬٣٠٠ · ديزل ٨١٦ · العميل ١٠٬٠٠٠', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 0);
   assert.strictEqual(s.ok, true);
   // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = سعر العميل ١٠٬٠٠٠ + الإداري ٣٠٠
-  assert.strictEqual(s.base, 10300);
-  assert.strictEqual(s.admin, 300, 'إداري = ٣٪ × السعر (بيتضاف فوقه)');
-  assert.strictEqual(s.comm, 500, 'صافي عمولة ديزل = ١٠٬٠٠٠ − ٨٬٠٠٠ − ١٬٣٠٠ تأمين − ٢٠٠ وكيل');
-  assert.strictEqual(s.agent, 200, 'وكيل = ٢٪ × السعر');
-  assert.strictEqual(s.cost_budget, 8000, 'نصيب العربية = سعر المورد بالظبط (قرار 282143390)');
-  assert.strictEqual(s.dizel_take, 800, 'ديزل = ١٠٬٣٠٠ − ٨٬٠٠٠ مالك − ١٬٣٠٠ تأمين − ٢٠٠ وكيل = ٨٠٠');
+  // M-436 (قرار محمد ١ يناير ٢٠٢٧): B = سعر المالك ÷ ٠٫٨٠ = ١٠٬٠٠٠ · إداري ٣٪ × B · تأمين محجوز ١٣٪ × B ·
+  //   وكيل ٢٪ × سعر المالك ١٦٠ · ديزل = ٨٪ × B + فرق الوكيل − ٨٪ من الفصال (٣٠٠) = ٨١٦ · والمالك الباقي.
+  assert.strictEqual(s.base, 10000, 'اللي قبل الضريبة = T (وعاء الضريبة = T، قرار ١ يناير)');
+  assert.strictEqual(s.admin, 300, 'إداري = ٣٪ × B — سطر تفصيل جوّه الـ٨٪، مش فوق T');
+  assert.strictEqual(s.comm, 516, 'صافي عمولة ديزل = ٨١٦ − ٣٠٠ إداري');
+  assert.strictEqual(s.agent, 160, 'وكيل = ٢٪ × سعر المالك ٨٬٠٠٠');
+  assert.strictEqual(s.cost_budget, 7724, 'نصيب المالك = T − ديزل ٨١٦ − تأمين ١٬٣٠٠ − وكيل ١٦٠');
+  assert.strictEqual(s.dizel_take, 816, 'ديزل = ٨٪ × B ٨٠٠ + ٤٠ فرق الوكيل − ٢٤ حصة ديزل من الفصال');
   assert.strictEqual(s.residual, undefined, 'مفيش حقل «فرق يفضل مع ديزل»');
-  assert.strictEqual(s.invoice, 10300, 'الفاتورة = السعر + الإداري');
+  assert.strictEqual(s.invoice, 10000, 'الفاتورة = T — الإداري جوّه، مش فوق');
   // ٢٨ ديسمبر: الإداري بيتحصّل فوق السعر ومحتسب جوّه نصيب ديزل، فالمجموع = مورد + ديزل + وكيل + إداري
   assert.strictEqual(r2(s.cost_budget + s.insurance_reserved + s.agent + s.dizel_take), s.invoice, 'المالك + التأمين + الوكيل + ديزل = اللي العميل بيدفعه');
 });
 
-test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: إداري ٧١٢٫٥٠ · عمولة ٢٬٤٣٧٫٥٠ · وكيل ٤٧٥ · عربية ١٩٬٠٠٠ (سعر المورد) · العميل ٢٥٬٧٥٠', () => {
+test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠ (M-436): إداري ٧١٢٫٥٠ · عمولة ١٬٢٨٢٫٥٠ · وكيل ٣٨٠ · مالك ١٩٬٥٣٧٫٥٠ · تأمين ٣٬٠٨٧٫٥٠ · ديزل ١٬٩٩٥ · العميل ٢٥٬٠٠٠', () => {
   const s = PL.splitPrice(25000, 'single', 19000, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.admin, 712.5, 'إداري ٣٪ × B ٢٣٬٧٥٠ (المالك ÷ ٠٫٨)');
-  assert.strictEqual(s.comm, 2437.5, 'صافي العمولة = ٢٥٬٠٠٠ − ١٩٬٠٠٠ − ٣٬٠٨٧٫٥٠ تأمين − ٤٧٥ وكيل');
-  assert.strictEqual(s.agent, 475, 'وكيل ٢٪ × B ٢٣٬٧٥٠');
-  assert.strictEqual(s.cost_budget, 19000, 'نصيب العربية = سعر المورد بالظبط');
-  assert.strictEqual(s.dizel_take, 3150, 'ديزل = ٢٥٬٧١٢٫٥٠ − ١٩٬٠٠٠ − ٣٬٠٨٧٫٥٠ − ٤٧٥');
+  assert.strictEqual(s.comm, 1282.5, 'صافي العمولة = ١٬٩٩٥ ديزل − ٧١٢٫٥٠ إداري');
+  assert.strictEqual(s.agent, 380, 'وكيل ٢٪ × سعر المالك ١٩٬٠٠٠');
+  assert.strictEqual(s.cost_budget, 19537.5, 'نصيب المالك = T − ١٬٩٩٥ − ٣٬٠٨٧٫٥٠ − ٣٨٠');
+  assert.strictEqual(s.dizel_take, 1995, 'ديزل = ٨٪ × B ١٬٬٩٠٠ + ٩٥ فرق الوكيل (مفيش فصال)');
   // ٢٨ ديسمبر: الإداري بيتحصّل فوق السعر ومحتسب جوّه نصيب ديزل، فالمجموع = مورد + ديزل + وكيل + إداري
   assert.strictEqual(r2(s.cost_budget + s.insurance_reserved + s.agent + s.dizel_take), s.invoice, 'المالك + التأمين + الوكيل + ديزل = اللي العميل بيدفعه');
 });
@@ -85,16 +87,16 @@ test('التأمين مش بيتخصم من التوزيع — بند الخدم
   const s = PL.splitPrice(10000, 'single', 8000, 450);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450, 'التأمين لسه بيتقرا كبند مستقل');
-  assert.strictEqual(s.base, 10300, 'اللي قبل الضريبة = السعر ١٠٬٠٠٠ + الإداري ٣٠٠');
-  assert.strictEqual(s.admin, 300, '٣٪ على سعر العميل لوحده (التأمين مش في الوعاء)');
-  assert.strictEqual(s.comm, 1350, 'صافي العمولة = ١٠٬٠٠٠ − ٨٬٠٠٠ − ٤٥٠ قسط − ٢٠٠ وكيل');
-  assert.strictEqual(s.agent, 200, '٢٪ من السعر');
-  assert.strictEqual(s.cost_budget, 8000, 'نصيب العربية = سعر المورد (من غير خصم التأمين)');
-  assert.strictEqual(s.owner_net, 8000, 'المالك مابيخسرش الخدمة');
+  assert.strictEqual(s.base, 10000, 'اللي قبل الضريبة = T (التأمين مش في الوعاء)');
+  assert.strictEqual(s.admin, 300, '٣٪ على B (التأمين مش في الوعاء)');
+  // القسط المكتوب بيتخصم من إجمالي ديزل (PREMIUM-FROM-DIESEL)، مش بيعيد توزيع النقلة.
+  assert.strictEqual(s.comm, 366, 'صافي العمولة = ٨١٦ − ٤٥٠ قسط − ٣٠٠ إداري = ٣٦٦');
+  assert.strictEqual(s.agent, 160, '٢٪ × سعر المالك');
+  assert.strictEqual(s.cost_budget, 9024, 'نصيب المالك = T − ٨١٦ − ١٦٠ (التأمين بيتحمل من ديزل)');
   assert.notStrictEqual(s.base, 9550, 'ممنوع الرجوع لقاعدة السعر ناقص التأمين');
   // ٢٥ ديسمبر ١١:٢٨م (مراجعة كلود): الفحصان اللي اتشالوا رجعوا على القاعدة الجديدة — ديزل = ٢٠٪ + الإداري، والمجموع = السعر + الإداري.
-  assert.strictEqual(s.dizel_take, 1650, 'نصيب ديزل = ١٠٬٣٠٠ − ٨٬٠٠٠ − ٤٥٠ − ٢٠٠ (مفيش شركة ⇒ تأمين ديزل نفسه)');
-  assert.strictEqual(s.invoice, 10300, 'اللي العميل بيدفعه = ١٠٬٣٠٠ — القسط جوّه سعر العميل مش فوقه');
+  assert.strictEqual(s.dizel_take, 366, 'نصيب ديزل بعد القسط المكتوب = ٨١٦ − ٤٥٠');
+  assert.strictEqual(s.invoice, 10000, 'اللي العميل بيدفعه = T — القسط جوّه سعر العميل مش فوقه');
 });
 
 test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => {
@@ -105,9 +107,9 @@ test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => 
 
 // ٢٨ ديسمبر ٢٠٢٦ ٤:٢٩ — قرار محمد 282224113: العمولة الافتراضية بقت ٧٪ (بدل ٢٠٪). الفحص القديم (مفيش مسار بيحسب ٧٪) بقى معكوس.
 test('الافتراضي بقى ٨٪ (قرار ٣١ ديسمبر) — إداري + عمولة = ١١٪', () => {
-  const s = PL.splitPrice(10000, 'single', null, 0);
+  const s = PL.splitPrice(10000, 'single', 8000, 0);   // M-436: لازم سعر مالك مسجّل
   assert.strictEqual(r2(s.admin_pct), 0.03);
   assert.strictEqual(r2(s.comm_pct), 0.08);
   assert.strictEqual(r2(s.admin_pct + s.comm_pct), 0.11);
-  assert.strictEqual(r2(s.comm), 500);
+  assert.strictEqual(r2(s.comm), 516);
 });

@@ -31,8 +31,9 @@ const thr = (fn) => { try { fn(); return null; } catch (e) { return e; };
   N.ok(!!e2 && Number(e2.status) === 409, 'عميل حده صفر وبيدفع آجل ⇒ ٤٠٩', e2 && (e2.status + ' ' + e2.message));
 
   // ٣) صفر + بلا شرط ⇒ ٤٠٩
-  const e3 = thr(() => G.guard('GP-ZERO', clerk, {}, { value: 9000, where: 'test.payterms' }));
-  N.ok(!!e3 && Number(e3.status) === 409, 'عميل حده صفر وبلا شرط دفع ⇒ ٤٠٩ (مش تعدية صامتة)', e3 && (e3.status + ' ' + e3.message));
+  // قرار محمد ١ يناير ٢٠٢٧ (عبر main: «ارفض»): السيرفر يرد ٤٠٠ على أي طلب بلا طريقة سداد — الواجهة بتجبر الاختيار.
+  const e3 = thr(() => G.guard('GP-ZERO', clerk, {}, { value: 9000, where: 'test.payterms', requirePayTerms: true }));
+  N.ok(!!e3 && Number(e3.status) === 400, 'طلب بلا شرط دفع ⇒ ٤٠٠ (قرار محمد ١ يناير — مش تعدية صامتة)', e3 && (e3.status + ' ' + e3.message));
 
   // ٤) حد ٥٠٠٠ + ٩٠٠٠ كاش ⇒ يعدّي
   const e4 = thr(() => G.guard('GP-CRED', clerk, { pay_terms: 'كاش' }, { value: 9000, where: 'test.payterms' }));

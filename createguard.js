@@ -45,6 +45,13 @@ function guard(partyCode, u, input, opts) {
     return raw == null ? null : String(raw);
   })();
 
+  // PAY-TERMS-REQUIRED-ON-CREATE (قرار محمد ١ يناير ٢٠٢٧ عبر main: «ارفض»):
+  //   المنادي اللي بيطلبها (o.requirePayTerms) مش بيعدّي طلب بلا طريقة سداد — ٤٠٠، مش تعدية صامتة.
+  //   حساب البوابة (portal) مستثنى: شروطه بتيجي من الشركة مش من العميل.
+  if (o.requirePayTerms && !payTerms && !(u && String(u.role) === 'portal')) {
+    throw httpErr(400, 'طريقة السداد مطلوبة — مفيش طلب من غير طريقة سداد (كاش / عند التسليم / آجل). الحد الائتماني بيتحسب على الآجل بس.', 'PAY_TERMS_REQUIRED');
+  }
+
   // (٠) مفيش طرف على المستند: مفيش بوابة تقيّمه. تخطي معلن، مش فتح صامت.
   if (!code) {
     audit(who, 'credit_gate_no_party', '', { where, value, note: 'طلب بلا طرف — مفيش بوابة تقيّمه' });
