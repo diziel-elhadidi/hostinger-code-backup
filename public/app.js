@@ -13164,9 +13164,22 @@ function portalOrder(code) {
   const editBox = h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'),
     h('a', { class: 'btn ghost sm', href: '#/terms/' + encodeURIComponent(code) }, 'شروط العرض'));   // UI-DESIGN-CLIENT-TERMS: شروط العرض من صفحة الطلب
+  // CANCEL-VISIBLE-EVERYWHERE (١ يناير ٢٠٢٧): الإلغاء كان بينفّذ في البيانات ومش بيبان على صفحة الطلب،
+  //   وبيحصل بضغطة واحدة من غير تأكيد. اللافتة بتقول ملغي + السبب + الوقت، والإلغاء بقى بتأكيد الأول.
+  // PAYMENT-REQUESTED-VS-CONFIRMED (١ يناير ٢٠٢٧): صفحة الطلب بتعرض **المؤكد** من رد السيرفر،
+  //   وتحته سطر صغير «انت طلبت: …» لو مختلف — عشان العميل مايتفاجئش بالفرق.
+  const _payConf = (() => { const p = req.pay; if (!p) return '';
+    const m = String(p.method || '') === 'cash' ? tr('كاش') : String(p.method || '') === 'credit' ? tr('آجل') : (p.method || '');
+    return [m, p.terms_label, (p.advance_pct != null && p.terms === 'advance') ? (p.advance_pct + '٪') : ''].filter(Boolean).join(' · '); })();
+  const _payReqd = (req.pay && req.pay.requested_label) || '';
+  const payNote = (_payReqd && _payConf && _payReqd !== _payConf)
+    ? h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, tr('انت طلبت') + ': ' + _payReqd) : null;
+  const cancelBanner = req.cancelled ? h('div', { class: 'dz-acts', role: 'status', style: 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#FDE2E2;color:#8B1E1E;font-weight:600' },
+    h('div', {}, tr('الطلب ملغي') + (req.cancel_reason ? ' — ' + String(req.cancel_reason).replace(/^العميل ألغى خلال فترة السماح:?\s*/, '') : '')),
+    req.cancelled_at ? h('div', { class: 'muted', style: 'font-weight:400;font-size:12.5px;margin-top:4px' }, tr('وقت الإلغاء') + ': ' + fmtCairo(req.cancelled_at)) : null) : null;
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
-      ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
+      ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(tr('تلغي الطلب؟ الإلغاء مجاني خلال فترة السماح — بعده بيتحول لطلب على واتساب.'), tr('إلغاء الطلب'), true)) return; const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
       : h('a', { class: 'btn wa sm', href: waLink(waNo, `طلب إلغاء الطلب ${code} — ${tripTitle(req)}`), target: '_blank', rel: 'noopener' }, 'اطلب إلغاء على واتساب')) : null;
   // UJ-SCORE-05-1 (2026-12-22): العميل يشوف نسبة توثيق العربية المسندة له — الراوت كان موجود ومحدش بيناديه
   if (!PORTAL.docscore && !PORTAL._dsLoading) {
@@ -13214,9 +13227,10 @@ function portalOrder(code) {
       x.can_decide && x.client_ok !== 'مرفوض' ? h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض') : null,
       h('a', { class: 'btn ghost', href: '#/shipment/' + encodeURIComponent(x.code) }, 'تفاصيل الرحلة')));
   const slot = (i) => h('div', { class: 'panel muted' }, h('b', {}, `شاحنة ${i} — بلا تعيين بعد`), h('div', {}, 'التشغيل سيرشح شاحنة وسائقاً، وستراهما هنا للموافقة قبل التحرك.'));
-  portalShell('order', h('div', {}, back, editBox, cancelBox),
+  portalShell('order', h('div', {}, back, cancelBanner, editBox, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
+      _payConf ? h('div', { class: 'info', style: 'margin-top:6px' }, row('السداد المؤكد', _payConf), payNote) : null,
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),
@@ -13947,6 +13961,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // PAY-METHODS-FROM-SERVER (2026-12-22): القايمة من السيرفر (PORTAL.home.lists.payment_methods) — مش مكتوبة هنا.
   // كانت ٤ قيم مكتوبة في الكود، فأي وسيلة دفع تتضاف من الإعدادات مكانت بتوصل للفورم.
   // ولو السيرفر مابعتش القايمة، الفشل يبان للعميل — مش نستبدله بقايمة صامتة.
+  // PAYMENT-REQUESTED-VS-CONFIRMED (١ يناير ٢٠٢٧): المؤكد = اللي السيرفر بيكتبه فعلًا (portal.js:٣٠٨٢–٣٠٩١):
+  //   pay_method='cash' (أو credit لو المشروع آجل) · pay_terms من إعدادات الشركة ← المشروع ← 'advance'.
+  //   المصدر هنا نفس إعدادات الشركة اللي وصلت للعميل، مش تخمين.
+  const _confirmedPayText = () => {
+    try {
+      const _st = (PORTAL.home && PORTAL.home.settings) || {}; const _d = _st.defaults || {};
+      const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
+      const _pt = _PTM[String(_d.pay_terms || '')] || (String((_d.project_terms && _d.project_terms.pay_terms) || '') ? _PTM[String(_d.project_terms.pay_terms)] : null) || 'advance';
+      const _lbl = { immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' }[_pt] || _pt;
+      const _ap = _pt === 'advance' ? (Math.trunc(Number(_d.advance_pct) || 10) || 10) : null;
+      return 'كاش · ' + _lbl + (_ap ? ' ' + _ap + '٪' : '');
+    } catch (e) { return ''; }
+  };
   const pmOpts = PAY_METHODS();
   const pmWarn = pmOpts.length ? null : h('div', { class: 'err', role: 'alert', style: 'margin:4px 0' }, 'وسائل الدفع مش واصلة من السيرفر — أعد تحميل الصفحة، ولو المشكلة فضلت كلّم الدعم.');
   const ttOpts = TRUCK_TYPES();
@@ -14695,9 +14722,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const paneB = h('div', {},
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
     h('div', { class: 'grid' },
-      fld('pay_method', 'طريقة الدفع', h('div', {}, pmWarn, sel(pmOpts, '— اختار —'))),
-      fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام', PT_LABEL_SCHED], '— اختار —'), false, /* WIZ-PAY-REQUESTED-NOTICE (١ يناير ٢٠٢٧): الشاشة كانت بتوحي إن اختيار العميل ملزم — والملزم بتحدده ديزل */
+      // PAYMENT-REQUESTED-VS-CONFIRMED (١ يناير ٢٠٢٧): السيرفر بيحط وسيلة السداد وشروطه من إعدادات الشركة
+      //   (قرار محمد ٢٥ ديسمبر) — فالشاشة ممنوع تسمّيهم «طريقة الدفع» كأنهم ملزمين. دول **طلب** العميل،
+      //   والمؤكد بيظهر على الطلب بعد المراجعة.
+      fld('pay_method', 'طريقة السداد المطلوبة', h('div', {}, pmWarn, sel(pmOpts, '— اختار —'))),
+      fld('pay_terms', 'شروط السداد المطلوبة *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام', PT_LABEL_SCHED], '— اختار —'), false, /* WIZ-PAY-REQUESTED-NOTICE (١ يناير ٢٠٢٧): الشاشة كانت بتوحي إن اختيار العميل ملزم — والملزم بتحدده ديزل */
         'لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.'), advFld, credFld,
+      h('div', { class: 'field full muted', style: 'font-size:12.5px;line-height:1.6' }, tr('الشركة بتأكد شروط السداد النهائية — هتلاقيها على الطلب بعد المراجعة.')),
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
     h('div', { class: 'grid' },
@@ -15058,7 +15089,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('التصريح', w.permit_req && domV('permit_req', w.permit_req)); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
     add('ملاحظات', w.notes && domV('notes', w.notes));
-    add('طريقة الدفع', w.pay_method && domV('pay_method', w.pay_method)); add('ميعاد الدفع', w.pay_terms && domV('pay_terms', w.pay_terms));
+    // PAYMENT-REQUESTED-VS-CONFIRMED: سطرين منفصلين — المطلوب مش المؤكد. المؤكد جاي من رد السيرفر
+    //   (settings.defaults) وبيظهر نهائيًا على صفحة الطلب.
+    { const _pmR = w.pay_method && domV('pay_method', w.pay_method), _ptR = w.pay_terms && domV('pay_terms', w.pay_terms);
+      const _req = [_pmR, _ptR].filter(Boolean).join(' · ');
+      if (_req) add('مطلوب', _req);
+      add('المؤكد', _confirmedPayText() || 'بتأكده الشركة بعد المراجعة'); }
     add('أساس السعر', basisSel && basisSel.value);
     // ORDER-REVIEW-SHOWS-DISTANCE (٣١ ديسمبر ٢٠٢٦): المسافة كانت غايبة من المراجعة وهي أساس حساب السعر.
     { let _dk = null, _how = ''; try { if (road && road.km) { _dk = road.km; _how = road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)'; } else { const _d = distKm(); if (_d != null) { _dk = _d; _how = ' (مباشرة)'; } } } catch (e) { }
