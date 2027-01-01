@@ -49,6 +49,29 @@ let e4 = null;
 try { OT.register({ u: ownerUser, input: { head_plate: 'أ ب ج 1234', type: 'جامبو' }, prepare, audit }); } catch (e) { e4 = e; }
 t.ok(!!e4 && e4.status === 409, 'نفس اللوحة تاني = 409 بسبب مكتوب', e4 && (e4.status + ' ' + e4.message));
 
+console.log('== مالك تاني مابياخدش عربية مش بتاعته ==');
+// مالك B عنده عربية مسجلة بالفعل
+const ownerB = H.code(D.insert('parties', { code: 'OW-TEST2', name: 'مالك تاني', type: 'مالك', phone: '01000000008', status: 'نشط' }, 'test'));
+const userB = { username: 'own2', name: 'مالك تاني', role: 'portal', party: ownerB, id: 9003 };
+const rb = OT.register({ u: userB, input: { head_plate: 'ب ت ث 777', type: 'جامبو' }, prepare, audit });
+let eB = null;
+try { OT.register({ u: ownerUser, input: { head_plate: 'ب ت ث 777', type: 'جامبو' }, prepare, audit }); } catch (e) { eB = e; }
+t.ok(!!eB && eB.status === 409, 'مالك A مايقدرش يسجّل لوحة مالك B (409)', eB && (eB.status + ' ' + eB.message));
+const truckB = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(rb.code);
+t.ok(!!truckB && truckB.supplier === ownerB, 'عربية B فضلت على مالكها — مفيش نقل صامت', truckB && truckB.supplier);
+const linkB = D.db.prepare("SELECT * FROM truck_owner_links WHERE truck=? AND status='نشط'").all(rb.code);
+t.ok(linkB.length === 1 && linkB[0].owner_party === ownerB, 'مالك واحد بس مربوط بالعربية', JSON.stringify(linkB.map((x) => x.owner_party)));
+
+console.log('== فشل ربط الملكية = رجوع كامل ==');
+// نكسر جدول الربط عشان الكتابة تفشل فعلًا
+D.db.exec('ALTER TABLE truck_owner_links RENAME TO truck_owner_links_off');
+let eR = null;
+try { OT.register({ u: userB, input: { head_plate: 'ج ح خ 888', type: 'جامبو' }, prepare, audit }); } catch (e) { eR = e; }
+t.ok(!!eR && eR.status === 500, 'فشل ربط الملكية بيرمي 500', eR && (eR.status + ' ' + eR.message));
+const leftOver = D.db.prepare('SELECT code FROM trucks WHERE head_plate=?').all(require('../identity').canonPlate('ج ح خ 888'));
+t.ok(leftOver.length === 0, 'العربية ماتسابتش نص مسجلة (rollback فعلي)', JSON.stringify(leftOver));
+D.db.exec('ALTER TABLE truck_owner_links_off RENAME TO truck_owner_links');
+
 console.log('== المسار ==');
 (async () => {
   const sent = [];
