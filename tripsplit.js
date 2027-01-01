@@ -47,7 +47,8 @@ function ensure() {
   // عمود تجاوز نسبة التأمين + المبلغ المحجوز وقت الحفظ (عشان الدفتر يقراه من غير ما يحسب القسمة تاني)
   try { const c0 = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name));
     if (!c0.has('insurance_reserve_pct')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserve_pct REAL');
-    if (!c0.has('insurance_reserved')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserved REAL');
+    // INS-RESERVED-DERIVED (قرار محمد ١ يناير ٢٠٢٧ عبر main): العمود بيتشال — المصدر الوحيد للمبلغ pricelayer.splitPrice
+    if (c0.has('insurance_reserved')) { try { D.db.exec('ALTER TABLE op_split DROP COLUMN insurance_reserved'); } catch (e1) { require('./procsafe').note('swallowed_write', e1, { where: 'tripsplit.js:51' }); } }
   } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'tripsplit.js:51' }); }
   // COMMISSION-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): أساس العمولة يتعدل على النقلة كمان،
   // فوق أساس الإعدادات. العمود بيتضاف للجداول اللي اتعملت قبل كده (ALTER آمن ومش بيمسح أي صف).
@@ -152,10 +153,9 @@ function freezeRates(operation, opts) {
   const _ownF = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('./ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('./ratedefaults').DEFAULT_TRUCK_PCT; } })();
   const _BF = _supF > 0 && _ownF > 0 ? +(_supF / _ownF).toFixed(2) : 0;
   const _insPctF = +c.insurance_reserve_pct || 0;
-  const _insAmtF = _BF > 0 && _insPctF > 0 ? +(_BF * _insPctF).toFixed(2) : null;
-  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct, insurance_reserved, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
+  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
     
-    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, _insPctF, _insAmtF, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
+    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, _insPctF, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
   return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: _agentPct, agent_on_trip: !!_ag } };
 }
 
@@ -403,16 +403,12 @@ function setOverride(operation, body, u) {
   const merged = Object.fromEntries(KEYS.map((k) => [k, vals[k] == null ? cur[k] : vals[k]]));
   const prevBasis = (overrideOf(op) || {}).commission_base || null;
   const nextBasis = basisVal == null ? prevBasis : basisVal;
-  // المبلغ المحجوز للتأمين على النقلة دي — يُحفظ وقت تعديل القسمة عشان الدفتر يقيده من غير حساب مكرر
-  // المحجوز = نسبة التأمين × سعر العربية المسجّل (نفس قاعدة pricelayer: ١٣٪ × سعر العربية)
-  let _insReserved = null;
-  try { const _r0 = D.db.prepare('SELECT s_rate FROM operations WHERE code=?').get(op) || {};
-    const _sup0 = +(_r0.s_rate || 0);   // عمود سعر المورد على operations = s_rate
-    if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:387' }); }
-  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,insurance_reserved,commission_base,reason,set_by,set_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
-    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merged.insurance_reserve_pct, _insReserved, nextBasis, reason, by, at);
+  // INS-RESERVED-DERIVED (قرار محمد ١ يناير ٢٠٢٧ عبر main): بنحفظ النسبة بس — المبلغ (B × النسبة)
+  //   بيتحسب وقت الحساب في pricelayer.splitPrice. تخزينه هنا كان بيسيب نسختين متعارضتين.
+  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,commission_base,reason,set_by,set_at)
+    VALUES(?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
+    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merged.insurance_reserve_pct, nextBasis, reason, by, at);
   try { D.audit(by, 'op_split_set', 'operations', op, { before: Object.assign({}, cur, { commission_base: prevBasis }), after: Object.assign({}, merged, { commission_base: nextBasis }), reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
   D.bump();
   return { ok: true, operation: op, pct: merged, commission_base: nextBasis, reason, set_by: by, set_at: at };

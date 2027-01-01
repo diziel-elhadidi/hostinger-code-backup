@@ -48,11 +48,13 @@ const r2 = (x) => Math.round(x * 100) / 100;
   // OLD-MODEL-MONEY-TESTS-08: كان المالك بياخد فرق القسط (٨٣٬٠٠٠). الموديل المقفول: المالك ٨٠٪ × الأساس
   //   مايتغيّرش بالقسط، والفرق بيروح نصيب ديزل.
   assert.strictEqual(r2(o2.truck_take), 80000, 'والمالك ٨٠٬٠٠٠ (القسط مايلمسش نصيب العربية) — الفعلي ' + o2.truck_take);
-  const row = D.db.prepare('SELECT insurance_reserve_pct, insurance_reserved, set_by FROM op_split WHERE operation=?').get('OP-IJ');
+  // INS-RESERVED-DERIVED (قرار محمد ١ يناير ٢٠٢٧): العمود اتشال — الصف بيحفظ النسبة بس
+  const row = D.db.prepare('SELECT insurance_reserve_pct, set_by FROM op_split WHERE operation=?').get('OP-IJ');
   assert.strictEqual(r2(row.insurance_reserve_pct), 0.10, 'التجاوز محفوظ على النقلة');
   // المبلغ المحجوز بيتحسب وقت الحساب من سعر العربية (سعر المورد محسوب مش مخزّن على النقلة)،
   // فاللي بيتحفظ على op_split هو **النسبة** (اللي الدفتر والحساب بيقراها) + مين غيّرها.
-  assert.ok(row.insurance_reserved == null || r2(row.insurance_reserved) === 10000, 'لو المبلغ اتسجل يبقى ١٠٬٠٠٠ — الفعلي ' + row.insurance_reserved);
+  const _cols = D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name);
+  assert.ok(!_cols.includes('insurance_reserved'), 'عمود المبلغ المحجوز اتشال من op_split (المصدر = النسبة)');
   assert.strictEqual(row.set_by, 'tester', 'ومين غيّره مسجّل');
   // المجموع ≥ ١٠٠٪ مرفوض
   let rejected = null;

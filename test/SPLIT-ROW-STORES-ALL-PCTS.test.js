@@ -20,16 +20,19 @@ try {
 
   const res = TS.freezeRates('OP-SR', { by: 'qa' });
   ok(!!res && res.ok !== false, '١) القفل اتنفذ', JSON.stringify(res).slice(0, 140));
-  const row = D.db.prepare('SELECT admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct, insurance_reserved FROM op_split WHERE operation=?').get('OP-SR');
+  const row = D.db.prepare('SELECT admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct FROM op_split WHERE operation=?').get('OP-SR');
   ok(!!row, '٢) صف القفل موجود');
   ok(row && row.insurance_reserve_pct != null && +row.insurance_reserve_pct > 0, '٣) عمود نسبة التأمين مليان', row && row.insurance_reserve_pct);
-  ok(row && row.insurance_reserved != null && +row.insurance_reserved > 0, '٤) عمود مبلغ التأمين مليان', row && row.insurance_reserved);
+  // INS-RESERVED-DERIVED (قرار محمد ١ يناير ٢٠٢٧): المبلغ مش مخزّن — النسبة هي المصدر
+  const _cols = D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name);
+  ok(!_cols.includes('insurance_reserved'), '٤) عمود مبلغ التأمين اتشال من الجدول', _cols.join(','));
 
   // المبلغ = الأساس B × النسبة (B = سعر المالك ÷ نسبة المالك) — نفس قاعدة moneyrule
   const own = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('../ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('../ratedefaults').DEFAULT_TRUCK_PCT; } })();
   const B = r2(80000 / own), pct = row ? +row.insurance_reserve_pct : 0;
-  ok(row && r2(row.insurance_reserved) === r2(B * pct), '٥) المبلغ = الأساس B × النسبة (مش سعر المورد × النسبة)', row && (row.insurance_reserved + ' مقابل ' + r2(B * pct)));
-  ok(row && r2(row.insurance_reserved) === 13000, '٦) على مالك ٨٠٬٠٠٠ ⇒ تأمين ١٣٬٠٠٠', row && row.insurance_reserved);
+  const insAmt = (() => { try { return r2(require('../pricelayer').splitPrice(103000, 'single', 80000, 0, null, { commissionBase: 'client' }).insurance_reserved); } catch (e) { return null; } })();
+  ok(row && insAmt === r2(B * pct), '٥) المبلغ المحسوب = الأساس B × النسبة (مش سعر المورد × النسبة)', row && (insAmt + ' مقابل ' + r2(B * pct)));
+  ok(insAmt === 13000, '٦) على مالك ٨٠٬٠٠٠ ⇒ تأمين ١٣٬٠٠٠', insAmt);
   ok(row && r2(row.admin_fee_pct) > 0 && r2(row.diesel_margin_pct) > 0, '٧) النسب التانية لسه بتتكتب', row && JSON.stringify({ a: row.admin_fee_pct, d: row.diesel_margin_pct }));
 } catch (e) { fail++; console.log('✗ استثناء: ' + e.message); }
 console.log('\n' + pass + ' PASS / ' + fail + ' FAIL');
