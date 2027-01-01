@@ -77,5 +77,16 @@ if (!sqlite || !sqlite.DatabaseSync) {
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
 }
 
+// ---- ٥) خط الأساس: المعروف أصفر، والجديد بس هو اللي يفشل ----
+const BL = SG.knownBaseline();
+ok(BL && Array.isArray(BL.tables) && BL.tables.length === 56, 'GATES-PASSED-NOT-IN-SCHEMA: خط الأساس فيه ٥٦ جدول موثّق', BL && BL.tables && BL.tables.length);
+ok(BL && Array.isArray(BL.columns) && BL.columns.length === 11, 'GATES-PASSED-NOT-IN-SCHEMA: خط الأساس فيه ١١ عمود موثّق', BL && BL.columns && BL.columns.length);
+ok(BL && BL.sha === '78662ba1d' && !!BL.evidence, 'GATES-PASSED-NOT-IN-SCHEMA: الخط الأساسي مربوط بالـsha والدليل', BL && BL.sha);
+const _sp = SG.splitKnown(['operations.goods_value — العمود مش موجود', 'operations.brand_new_col — العمود مش موجود', 'contract_plans — الجدول مش موجود', 'some_new_table — الجدول مش موجود']);
+ok(_sp.known.length === 2, 'GATES-PASSED-NOT-IN-SCHEMA: الناقص المعروف بيتصنّف KNOWN (أصفر)', JSON.stringify(_sp.known));
+ok(_sp.fresh.length === 2, 'GATES-PASSED-NOT-IN-SCHEMA: الناقص الجديد بيتصنّف NEW (يفشل)', JSON.stringify(_sp.fresh));
+ok(_sp.fresh.some((x) => /brand_new_col/.test(x)) && _sp.fresh.some((x) => /some_new_table/.test(x)), 'GATES-PASSED-NOT-IN-SCHEMA: الاتنين الجداد طلعوا لوحدهم');
+ok(SG.isKnownMissing('operations.gates_passed — العمود مش موجود') === false, 'GATES-PASSED-NOT-IN-SCHEMA: عمود إلزامي جديد مش متغطي بخط الأساس (يفشل)');
+
 console.log('\n' + n + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);

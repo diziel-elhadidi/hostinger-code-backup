@@ -1,0 +1,296 @@
+{
+ "at": "2027-01-01T13:32:26.358Z",
+ "sha": "78662ba1d",
+ "sha_full": "78662ba1d460861f555b5a2e1145c6c3448b234f",
+ "why": "قاعدة التيست/الـdrill بتتبني من قالب مولّد من schema.sql، وschema.sql مش فيه operations ولا الجداول الجديدة — فبينها وبين برود فرق موثّق. البند: DRILL-DB-MISSING-BUSINESS-COLUMNS (١ يناير ٢٠٢٧، أمر main).",
+ "evidence": "حقن schemaguard.js من 78662ba1d في test/g4-GLAUDIT-SCHEMA-STRICT.test.js → 14 ✓ / 1 ✗ (نفس الأحمر قبل تغيير GATES-PASSED-NOT-IN-SCHEMA)",
+ "compare": {
+  "prod_tables": 679,
+  "drill_tables": 624,
+  "prod_operations_columns": 306,
+  "drill_operations_columns": 295
+ },
+ "tables": [
+  {
+   "name": "account_role_links",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "attachments_bak_20261231",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "bol_recv_links",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "bol_recv_opens",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "client_penalties",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "client_search_requests",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_bids",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_contracts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_orders",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_payments",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_schedule",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plan_versions",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "contract_plans",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "custody_paper_requests",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "dep_posted",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "deposit_exemptions",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "fixed_assets",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "od_log",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "od_outbox",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "od_state",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "offer_flow_events",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "party_contacts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "party_link_requests",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "penalty_collections",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "price_component_override",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "referral_beneficiaries",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "sales_confirm_links",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "sales_confirm_state",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "shipment_seq",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "shipments",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "track_revocations",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "trip_stage_values",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "trucks_bak_20261231",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "user_prefs",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_catalog",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_catalog_changes",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_credit_alerts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_credit_limits",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_doc_alerts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_docs",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_invoice_events",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_match_approvals",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_match_receipts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_price_rules",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_purchase_requests",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_read_log",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_refunds",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_settlements",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_suspensions",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "vendor_truck_links",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "wallet_accounts",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "wallet_entries",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "wallet_moves",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "wallet_refunds",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "wallet_topups",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "name": "weather_alerts",
+   "at": "2027-01-01T13:32:26.358Z"
+  }
+ ],
+ "columns": [
+  {
+   "table": "operations",
+   "column": "client_received_at",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "client_received_by",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "client_received_note",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "goods_value",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "goods_value_cur",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "goods_value_by",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "goods_value_at",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "freight_estimate",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "freight_est_by",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "freight_est_at",
+   "at": "2027-01-01T13:32:26.358Z"
+  },
+  {
+   "table": "operations",
+   "column": "deal_kind",
+   "at": "2027-01-01T13:32:26.358Z"
+  }
+ ]
+}
