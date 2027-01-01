@@ -991,7 +991,14 @@ function insert(e, obj, user) {
     cols.push('is_test');
     // IS-TEST-TRUTHINESS (٢٨ ديسمبر): العلامة بتوصل نص «0.0» من صف مقروء، و`!!'0.0'` = true
     // ⇒ كان أي D.insert جاي بالعلامة من صف حقيقي بيتحول ١ (الجذر بتاع كل الفواتير/القيود المتعلّمة غلط).
-    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    // IS-TEST-FROM-OWNER (١ يناير ٢٠٢٧، قرار main): العلم بيوصف **البيانات ومين صاحبها**، مش البيئة.
+    //   كان بيرجع لـisTestEnv() ⇒ على بيئة التيست كل صف جديد يتوسم ١ حتى لو صاحبه حساب حقيقي،
+    //   وصاحبه بعدها مايشوفهوش (فلتر القراءة =0). دلوقتي: مبعوت ⇒ زي ما هو · مش مبعوت ⇒ قيمة
+    //   المستخدم اللي بيعمل العملية (reqCtx) · ومن غير مستخدم (سكربت) ⇒ قيمة البيئة زي الأول.
+    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (() => {
+      try { const _st = reqCtx.getStore(); if (_st && _st.is_test != null) return _st.is_test ? 1 : 0; } catch (e) { }
+      return isTestEnv() ? 1 : 0;
+    })();
     if (!_tst) {
       try {
         const _byActor = actorIsTest(user);
@@ -1385,6 +1392,27 @@ if (process.env.PW_AUDIT === '1') {
 // =======================================================================================
 const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers', 'parties'];
 const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
+// READ-MATCHES-SESSION-TEST-FLAG (١ يناير ٢٠٢٧، قرار main): الفلتر كان **بقيمة ثابتة** (=0)، فحساب
+//   تجريبي (is_test=1) مابيشوفش حتى طلباته هو — الطلب بيتكتب ٢٠٠، والإشعار بيوصل (استعلام الإشعارات
+//   على users ومش مفلتر)، والقراءة ٤٠٤/قايمة فاضية. الإصلاح: الفلتر بقيمة **الجلسة** — حساب تجريبي
+//   يشوف بيانات تجريبية، وحساب حقيقي يشوف بيانات حقيقية. مش تخفيف: الحساب الحقيقي لسه مش شايف التجريبي.
+function testFilterSql(tbl) {
+  let st = null; try { st = reqCtx.getStore(); } catch (e) { st = null; }
+  const isTest = !!(st && st.is_test);
+  let sql = "CAST(ifnull(is_test,'0') AS INTEGER)=" + (isTest ? '1' : '0');
+  // READ-MATCHES-OWNER (١ يناير ٢٠٢٧، قرار main): المستخدم بيشوف صفوفه هو مهما كانت علامة الاختبار —
+  //   «الفلتر بيحمي المستخدم من بيانات غيره، مش من بياناته». من غير ده، عميل على بيئة تيست بيكتب طلب
+  //   (is_test=1 من البيئة) ويقراه ٤٠٤، والإشعار بيوصل (استعلامه على users ومش مفلتر) — ٧٠ إشعار وصفر طلب.
+  const party = st && st.party ? String(st.party).replace(/'/g, "''").toUpperCase() : '';
+  if (party) {
+    if (tbl === 'parties') sql = '(' + sql + " OR UPPER(COALESCE(code,''))='" + party + "')";
+    else if (tbl === 'offers') sql = '(' + sql + " OR UPPER(COALESCE(client,''))='" + party + "')";
+    //   `operations` مالهاش عمود client (بتشاور على العرض) — استثناء النقلات عبر عرض العميل،
+    //   عشان مسار `shipments` كمان يشوف نقلات صاحبها مهما كانت العلامة.
+    else if (tbl === 'operations') sql = '(' + sql + " OR offer IN (SELECT code FROM offers WHERE UPPER(COALESCE(client,''))='" + party + "'))";
+  }
+  return sql;
+}
 const _showTestCtx = new AsyncLocalStorage();
 const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
 // 2026-12-19 (تحقيق main): showTest() **مابتقرأش reqCtx.show_test خالص**. المفتاح الوحيد لتخطي فلتر SQL
@@ -1447,7 +1475,7 @@ function _findTableRefs(text) {
 function rewriteTestFilter(sql) {
   const text = String(sql == null ? '' : sql);
   if (_tfBusy) return null;                                            // داخل حساب الفلتر: لا فلترة
-  if (text.indexOf(TEST_FILTER_SQL) !== -1) return null;                // مفلتر من قبل
+  if (/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=\d/.test(text)) return null;   // مفلتر من قبل (بقيمة الجلسة)
   if (!testFilterOn()) return null;                                     // التيست: لا فلتر
   const head = text.replace(/^\s+/, '').slice(0, 8).toLowerCase();
   if (!(head.startsWith('select') || head.startsWith('with'))) return null;
@@ -1463,7 +1491,7 @@ function rewriteTestFilter(sql) {
     // لو موجود نمرّره صريح، ولو مش موجود منضيفش أي عمود زيادة عشان شكل الصفوف ما يتغيّرش.
     const _needRowid = /\browid\b/i.test(text);
     const _proj = r.tbl + '.*' + (_needRowid ? ', ' + r.tbl + '.rowid AS rowid' : '');
-    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT ' + _proj + ' FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
+    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT ' + _proj + ' FROM ' + r.tbl + ' WHERE ' + testFilterSql(r.tbl) + ') ' + alias;
     last = i + consume;
   }
   return out + text.slice(last);
