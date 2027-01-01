@@ -1,0 +1,60 @@
+'use strict';
+// ============================================================================
+// test/WIZ-STEP-WORDS.test.js — حارس: كل رسالة تحقق في معالج الطلب ليها كلمة في STEP_WORDS
+// (١ يناير ٢٠٢٧ — قرار main بعد REQ-NEW-09)
+//
+// العيب اللي الحارس ده بيمنعه: «التالي» بيفحص خطوة واحدة بـstepMissing(n)، واللي بيحصل إن
+// validate(1) بيرجّع كل الرسائل، وstepMissing بيفلترها بكلمات STEP_WORDS. أي رسالة كلمتها
+// مش في القايمة بتتشال **بصمت**: الفحص شغال، والرسالة مش بتمنع حاجة، والشاشة تعدّي.
+//   REQ-NEW-09: «الكمية المطلوبة» و«وحدة الحساب» — الوزن ووحدة الحساب كانوا بيعدّوا.
+//   WIZ-STEPWORDS-AUDIT: «مكان التسليم» — وجهة فاضية كانت بتعدّي خطوة ٢.
+//
+// القاعدة: كل رسالة = كلمة (أو جزء كلمة) في STEP_WORDS بتاعة الخطوة اللي بترفعها.
+// الاستثناءات المسجولة تحت **مقفولة على قرار** ومش مسموح تزيد من غير قرار مكتوب.
+// التشغيل: node test/WIZ-STEP-WORDS.test.js
+// ============================================================================
+const fs = require('node:fs'), path = require('node:path');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
+
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const i = SRC.indexOf('const validate = (n) => {');
+const j = SRC.indexOf('const STEP_WORDS = {');
+const k = SRC.indexOf('const stepMissing');
+ok(i > 0 && j > i && k > j, '١) لقيت validate() وSTEP_WORDS في public/app.js', [i, j, k]);
+const vBody = SRC.slice(i, j), swBody = SRC.slice(j, k);
+
+const steps = {};
+for (const m of swBody.matchAll(/(\d+):\s*\[([^\]]*)\]/g)) {
+  steps[Number(m[1])] = m[2].split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+}
+ok(Object.keys(steps).length >= 5, '٢) خطوات STEP_WORDS اتقرأت', Object.keys(steps));
+
+// الرسائل = أي نص عربي جوه miss.push(...) — النصوص القصيرة اللاتينية (replace/compare) مش رسائل
+const msgs = new Set();
+for (const m of vBody.matchAll(/miss\.push\(([^;]{0,300}?)\);/g)) {
+  for (const lit of m[1].matchAll(/'([^']{2,80})'/g)) {
+    const t = lit[1].trim();
+    if (/[\u0600-\u06FF]/.test(t) && t !== ' *') msgs.add(t);
+  }
+}
+ok(msgs.size >= 20, '٣) رسائل validate() اتقرأت', msgs.size);
+
+// الاستثناءات المقفولة على قرار — سعر (فلوس): التحقق موجود والرسالة مش بتمنع، بانتظار قرار محمد
+const KNOWN = [
+  'ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)',
+  'السعر المقترح',
+];
+const covered = (msg) => Object.keys(steps).some((st) => steps[st].some((w) => w && (msg.includes(w) || w.includes(msg))));
+const uncovered = [...msgs].filter((m) => !covered(m)).sort();
+const newOnes = uncovered.filter((m) => !KNOWN.includes(m));
+const gone = KNOWN.filter((m) => !uncovered.includes(m));
+
+ok(newOnes.length === 0, '٤) مفيش رسالة تحقق بتتشال بصمت (كلمتها مش في STEP_WORDS)', newOnes);
+ok(gone.length === 0, '٥) الاستثناءات المقفولة على قرار لسه موجودة زي ما هي', gone);
+// الحالتين اللي اتصلحوا — لو رجعوا، التيست يمسكهم
+for (const [msg, step] of [['الكمية المطلوبة', 3], ['وحدة الحساب', 3], ['مكان التسليم', 2], ['حسبة عطلة التحميل', 2]]) {
+  ok(covered(msg), '٦) «' + msg + '» بتمنع في خطوتها (' + step + ')', steps[step]);
+}
+console.log('\nWIZ-STEP-WORDS: ' + pass + ' ✓ / ' + fail + ' ✗');
+process.exit(fail ? 1 : 0);
