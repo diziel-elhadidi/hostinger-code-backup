@@ -10,7 +10,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' 
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 // ١) الحقل اللي التحقق بيقراه
-ok(/if \(!w\.truck_type\.value\) miss\.push\('محلي\/دولي ونوع الشاحنة'\)/.test(APP), '١) التحقق بيقرا w.truck_type.value');
+// TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): العقد اتغيّر — الحقل بقى اتنين، والتحقق بيطلب النطاق ونوع الشاحنة الحقيقي.
+ok(/if \(!w\.truck_type\.value\) miss\.push\('نوع النقل \(محلي\/دولي\)'\)/.test(APP) && /if \(!String\(\(vehP && vehP\.value\) \|\| ''\)\.trim\(\)\) miss\.push\('نوع الشاحنة'\)/.test(APP), '١) التحقق بيطلب النطاق ونوع الشاحنة الحقيقي (حقلين)');
 const m = /Object\.defineProperty\(ttSel, 'value', \{[\s\S]*?get: \(\) => \{([\s\S]*?)\},/.exec(APP);
 const getter = m ? m[1] : '';
 ok(!!getter, '٢) ttSel ليه getter (الحقل مركّب)');

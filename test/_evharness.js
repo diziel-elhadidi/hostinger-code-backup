@@ -94,7 +94,22 @@ function boot(tag) {
     const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x));
     if (!have.size) throw new Error('no table ' + t);
     if (!k.length) throw new Error('no matching columns for ' + t);
-    const _id = D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])).lastInsertRowid;
+    let _id;
+    try { _id = D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])).lastInsertRowid;
+    }
+    // HARNESS-INS-NOT-IDEMPOTENT (١ يناير ٢٠٢٧): إعادة التشغيل على قاعدة فيها بيانات كانت بتقع
+    //   على UNIQUE (parties.code …) لأن الشيم كان مغطّي D.insert بس. هنا: لو الصف موجود بنفس
+    //   القيمة الفريدة، بيتشال ويتكتب من جديد — التيست بيبدأ من حالة معروفة بدل ما يموت.
+    catch (e) {
+      const _m = String((e && e.message) || '');
+      const _u = /UNIQUE constraint failed: ([^.\s]+)\.([^\s,]+)/.exec(_m);
+      if (!_u) throw e;
+      const _col = _u[2];
+      if (!(o && Object.prototype.hasOwnProperty.call(o, _col))) throw e;
+      try { D.db.prepare('DELETE FROM "' + _u[1] + '" WHERE "' + _col + '"=?').run(o[_col]); D.bump(); } catch (e2) { throw e; }
+      const _id2 = D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x]));
+      return _id2;
+    }
     // ٢٨ ديسمبر ٢٠٢٦ (UJ-DEP-30 · main ١٠:٢٩م): الكتابة المباشرة بالـSQL مابتبطلش كاش compute —
     // فأي تيست بيكتب صف بعد ما computeAll اتبنت بيقرا **بيانات قديمة** (عميل جديد يبان مش موجود،
     // وstatement بيرجّع null). المسار ده كان بيوقّع refund-uj-dep-30 على برود. الإبطال هنا عند الكتابة.

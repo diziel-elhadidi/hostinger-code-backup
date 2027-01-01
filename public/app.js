@@ -14026,7 +14026,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
   // TRUCK-THREE-TYPES (قرار محمد ٢٩ ديسمبر ١:٠٩ص): الأنواع المعتمدة **جامبو · تريلا · جرار** — أي قيمة تانية عيب،
   // فقايمة العميل بقت هي التلاتة دي بالحرف، و«أخرى» اتشالت (كانت بتسمح بقيمة حرة تخالف القرار).
-  const TRUCK_KINDS = ['جامبو', 'تريلا', 'جرار'];
+  // TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): القايمة = اللي السيرفر بيقبله فعلًا في طلب عميل:
+  //   clienttrucktypes.js بيحجب (صهريج · قلاب · سيارات · حاويات · فرداني · رأس)، وtrucktype.js بيرفض أي نوع
+  //   مش معروف له — و«جرار» مش في typecode، فأي كتابة للعرض من الداشبورد كانت هترفضه ٤٠٠. المتاح: جامبو · تريلا.
+  const TRUCK_KINDS = ['جامبو', 'تريلا'];
   const vehP = sheetPicker(() => TRUCK_KINDS, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
@@ -14066,7 +14069,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   });
   syncScope();
   const typeLine = h('div', { class: 'dz-tyline' }, '');
-  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع الشاحنة *', ttSel));
+  // TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): الحقل كان واحد بيحمل النطاق (محلي/دولي) بس، وبيكر النوع الحقيقي (vehP)
+  //   مكانش مرسوم في الشاشة أصلًا ⇒ العميل ميقدرش يختار نوع شاحنة، والتحقق يرفض خطوة ٣ كل مرة.
+  //   بقى حقلين منفصلين: نوع النقل (بيتحكم في التسعير) + نوع الشاحنة من قايمة السيرفر (جامبو · تريلا · جرار).
+  const typeWrap = h('div', { class: 'grid' },
+    fld('truck_type', '4. نوع النقل (محلي/دولي) *', ttSel),
+    fld('truck_kind', '5. نوع الشاحنة *', vehP));
   // 2026-12-06 (تليجرام 67751139): سؤال التفويض يفتح بس لما التصريح مطلوب
   const authFld = fld('permit_cargo_auth', 'هل فيه تفويض للحمولة؟', sel(['نعم', 'لا'], '— اختار —'), false, 'يظهر لما التصريح يكون مطلوب.');
   authFld.style.display = 'none';
@@ -14337,8 +14345,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, ptRow('to', '3. مكان التفريغ', toAddr), distLine));
   // 2026-12-07 (محمد — 74582539): 14 بند على 6 أقسام بالترتيب ده بالظبط
   const secTruck = h('div', {}, secPlace, intlBox, typeWrap,
-    // TRUCK-TYPE-ONE-PICKER (٣١ ديسمبر ٢٠٢٦): الحقل ده كان بيحط نفس بيكر النوع (vehP) تاني، فكان بيشيله
-    // من مكانه الأصلي (ttSel) ويظهر بيكر نوع مكرر تحت عنوان تاني. اتشال — بيكر واحد للنوع جوه حقل «نوع الشاحنة».
+    // TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): بيكر النوع الحقيقي (vehP) بقى مرسوم جوه typeWrap كحقل مستقل — مكانه الوحيد.
     jumboWrap,
     h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
     h('div', { class: 'field full' }, h('label', {}, '7. تجهيزات أمان (مجانية)'), safetyIn));
@@ -14535,8 +14542,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع النقطة'), stType), h('div', { class: 'field' }, h('label', {}, 'المكان'), stPlace)),
       addBtn, stErr, listBox));
   }                                // من / إلى + النقط على الخريطة + المسافة
-  [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة وتجهيزات الأمان — مع البضاعة (خطوة ٣)
-  stepGoods.append(typeWrap, secGoods, insWrap);             // نوع الشاحنة الأول (في أنهي عربية) وبعدها البضاعة والوزن والتأمين
+  // TRUCK-TYPE-TWO-FIELDS: typeWrap بيتستثنى هنا عشان يفضل أول حقل في خطوة ٣ (كان بيتنقل لآخرها).
+  [...secTruck.children].forEach((n) => { if (n !== typeWrap) stepGoods.append(n); });   // وصف الشاحنة وتجهيزات الأمان — مع البضاعة (خطوة ٣)
+  stepGoods.append(typeWrap, secGoods, insWrap);             // نوع النقل ونوع الشاحنة الأول (في أنهي عربية) وبعدها البضاعة والوزن والتأمين
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
     const kids = [...paneB.children];
     kids.slice(0, 2).forEach((n) => stepPay.append(n));
@@ -14617,7 +14625,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!domVal('deliver_by', dlv)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
       if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); if (!_pt) miss.push('وقت التحميل'); }
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
-      if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
+      // TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): الحقل بقى اتنين — النطاق إجباري، ونوع الشاحنة الحقيقي إجباري كمان
+      //   (قبل كده النطاق لوحده كان بيعدّي التحقق، والنوع مكانش ليه بيكر ⇒ خطوة ٣ مقفولة على كل طلب).
+      if (!w.truck_type.value) miss.push('نوع النقل (محلي/دولي)');
+      if (!String((vehP && vehP.value) || '').trim()) miss.push('نوع الشاحنة');
       // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
       // ومكانش لهم أي تحقق — طلب دولي كان بيعدّي من غيرهم. الشرط بيتفعّل بس للنوع الدولي
       // (نفس كشف إظهار intlBox). الرسالة بتظهر في خطوة الحقول نفسها (١) زي أي حقل تاني.
@@ -14756,7 +14767,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return "بالعدد";
   };
   // WIZ-TRUCK-TYPE-BARE (٢٩ ديسمبر ٢٠٢٦): كان بيتبعث «محلي › ترلة» والسيرفر عايز اسم النوع لوحده.
-  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
+  // TRUCK-TYPE-TWO-FIELDS (١ يناير ٢٠٢٧): «جرار» كان بيتحوّل لـ«رأس» — و«رأس» من الأنواع المحجوبة على العميل
+  //   في clienttrucktypes.js، فالطلب كان يترفض ٤٠٠ حتى بعد ما العميل يختار. القيمة بتتبعت بالحرف من قايمة السيرفر.
+  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
     const fallback = String((w.truck_type && w.truck_type.value) || "");
