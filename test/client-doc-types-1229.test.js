@@ -20,7 +20,8 @@ ok(DQ.TYPES.find(t => t.key === 'other').label === true, '٥) «مستند آخ�
 
 // ٢) المطلوب حسب نوع الحساب
 ok(DQ.requiredFor('فرد').length === 1 && DQ.requiredFor('فرد')[0] === 'بطاقة الرقم القومي للمسؤول', '٦) الفرد: بطاقة بس', JSON.stringify(DQ.requiredFor('فرد')));
-ok(DQ.requiredFor('شركة').length === 2, '٧) الشركة: سجل + ضريبية', JSON.stringify(DQ.requiredFor('شركة')));
+// قرار محمد ٢٤ ديسمبر (M-186 · M-219): الشركة = سجل تجاري + بطاقة ضريبية + بطاقة المسؤول
+ok(DQ.requiredFor('شركة').length === 3 && DQ.requiredFor('شركة').includes('بطاقة الرقم القومي للمسؤول'), '٧) الشركة: سجل + ضريبية + بطاقة المسؤول', JSON.stringify(DQ.requiredFor('شركة')));
 ok(DQ.requiredFor(null).length === 0 && DQ.requiredFor('').length === 0, '٨) نوع مش معروف ⇒ مفيش إلزام');
 
 // ٣) التواريخ

@@ -6,7 +6,10 @@
 const SOON_DAYS = 30;   // «قرب ينتهي» = أقل من ٣٠ يوم (قرار main)
 
 const TYPES = [
-  { key: 'national_id', ar: 'بطاقة الرقم القومي للمسؤول', en: 'Responsible person national ID', party: ['individual'], required: true, expiry: true, label: false },
+  // CLIENT-DOCS-GATE-PARTIAL (قرار محمد ٢٤ ديسمبر · M-186 · M-219): فرد = بطاقة شخصية بس ·
+  //   شركة = سجل تجاري + بطاقة ضريبية + بطاقة المسؤول. البوابة (idverify.requirements) كانت بتطلب التلاتة
+  //   للشركة والشاشة مابتعرضش «البطاقة» للشركة ⇒ الشركة ماتقدرش ترفع المطلوب منها.
+  { key: 'national_id', ar: 'بطاقة الرقم القومي للمسؤول', en: 'Responsible person national ID', party: ['individual', 'company'], required: true, expiry: true, label: false },
   { key: 'commercial_register', ar: 'السجل التجاري', en: 'Commercial register', party: ['company'], required: true, expiry: true, label: false },
   { key: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card', party: ['company'], required: true, expiry: true, label: false },
   { key: 'other', ar: 'مستند آخر', en: 'Other document', party: ['individual', 'company'], required: false, expiry: false, label: true },
