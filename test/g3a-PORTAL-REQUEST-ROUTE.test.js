@@ -7,7 +7,7 @@ const N = require('./_named')('PORTAL-REQUEST-ROUTE');
 const H = require('./_evharness').boot('g3a-reqroute');
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const DOCS = ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي'];
-const body = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 400000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني' };
+const body = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 400000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني' };
 (async () => {
   H.ins('parties', { code: 'CD-RQ0', name: 'عميل بدون ورق', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 1000000, client_class: 'شركة' });
   H.ins('parties', { code: 'CD-RQ', name: 'عميل بورق', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 1000000, client_class: 'شركة' });

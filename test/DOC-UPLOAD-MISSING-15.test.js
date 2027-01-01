@@ -39,7 +39,7 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ins('users', { username: 'docup15', name: 'عميل', role: 'portal', salt: 's', hash: 'h', password: D.hashPw('pw'), active: 1, must_change: 0, party: P, email: 'd15@x.co', perms: JSON.stringify({ offers: true, accounts: true, request: true }) });
   const uid = ((D.db.prepare('SELECT id FROM users WHERE username=?').get('docup15')) || {}).id;
   const T = ses(uid, 'd15');
-  const REQ = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', cargo_value: 50000, from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18 };
+  const REQ = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', cargo_value: 50000, from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18 };
 
   // ١) قبل الرفع: الطلب بيقف على بوابة الأوراق
   const r0 = await call('POST', '/api/portal/requests', T, REQ);

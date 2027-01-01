@@ -14,7 +14,7 @@ const L = require('../legal');
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + String(x).slice(0, 260) : '')); } else console.log('✓ ' + l); };
 
-const body = { from_place: 'القاهرة', to_place: 'أسوان', truck_type: 'نقل', tons: 20, trucks_needed: 1, pay_terms: 'immediate' };
+const body = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسوان', truck_type: 'نقل', tons: 20, trucks_needed: 1, pay_terms: 'immediate' };
 
 (async () => {
   H.ins('parties', { code: 'CL-TF', name: 'عميل شروط أول دخول', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة' });
