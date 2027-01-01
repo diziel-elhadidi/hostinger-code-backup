@@ -25,7 +25,7 @@ function sliceFn(src, marker) {
   throw new Error('قوس مش مقفول: ' + marker);
 }
 const SRC_H = sliceFn(APP, 'function h(tag, attrs, ...kids)');
-const SRC_P = sliceFn(APP, 'function pricePanel(row) {');
+let SRC_P = null;   // بيتقرا جوه try — لو اللوحة مش موجودة، فشل واضح مش كراش
 
 function setup(opts) {
   opts = opts || {};
@@ -55,6 +55,7 @@ const unitOf = (x) => x.el.querySelector('select');
 
 (async () => {
  try {
+  SRC_P = sliceFn(APP, 'function pricePanel(row) {');
   // (١) الحالة الابتدائية: الزرار معطّل بسبب مكتوب
   const A = setup();
   ok(!!inputOf(A) && !!unitOf(A) && !!whyOf(A) && !!btnOf(A), '(١) الشاشة فيها السعر ووحدة الحساب والسبب وزرار «سعّر»');
