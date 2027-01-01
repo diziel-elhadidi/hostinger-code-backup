@@ -11,7 +11,12 @@ ok(/LOAD-GATE-DEPOSIT-ONLY/.test(P), '١) البند معلَّم');
 ok(/return r2\(clientTotalDue\(o\) \* p\[0\] \/ 100\);/.test(P), '٢) المستحق قبل التحميل = العربون ١٠٪ من مستحق العميل (فيه الإداري)');
 ok(!/p\[0\] \+ p\[1\]/.test(P), '٣) مفيش (عربون + عند الوصول) قبل التحميل');
 ok(/PAYMENTS-TO-LEDGER/.test(P), '٤) البند التاني معلَّم');
-ok(P.includes('SELECT amount, cur, status FROM bol_payments WHERE operation=?'), '٥) الدفعات بتتقرا من bol_payments');
+// ١ يناير ٢٠٢٧ (قرار محمد 329166478 — PAY-LEDGER-LINK): الاستعلام بقى بياخد `id` و`voided_at`
+//   عشان يستثني الدفعة الملغية، فالتطابق الحرفي القديم بقى بيفشل على **نفس الجدول** — مش تغيير مصدر.
+//   الفحص بقى: نفس الجدول + نفس الأعمدة الأساسية + استثناء الملغي.
+//   الاستعلام مبنى بالتوصيل (id + عمود الملغي)، فبنفحص الجزئين اللي بيهمنا: الأعمدة الأساسية + الجدول.
+ok(P.includes('SELECT id, amount, cur, status') && P.includes('FROM bol_payments WHERE operation=?'), '٥) الدفعات بتتقرا من bol_payments');
+ok(/COALESCE\(voided_at,''\) AS vd/.test(P), '٥-ج) الدفعة الملغية مستثناة من العدّ (العمود جوّه الاستعلام نفسه)');
 ok(P.includes("=== 'مدفوعة'"), '٥-ب) القرار في JS مش في SQL (GATES-179)');
 ok(/collected: r2\(own \+ share \+ payments\)/.test(P), '٦) المتحصل = ليدجر + نصيب العرض + الدفعات');
 ok(/K\.curOf\(r\.cur\) === cur/.test(P), '٧) الدفعة بتتحسب بعملة النقلة بس');
