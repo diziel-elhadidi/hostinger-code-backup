@@ -13869,7 +13869,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const sel = (opts, ph) => h('select', {}, h('option', { value: '' }, ph || '—'), opts.map(o => h('option', { value: o }, o)));
   const mode = sel(['حجز الآن', 'حجز مسبق'], '—');   /* PH-REQMSG */
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
-  const modePicked = () => !!mode.value || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
+  const modePicked = () => !!mode.value || !!wiz1.mode || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
   // UI-133 (قرار محمد ٢٥ ديسمبر): علامة حمرا جنب كل حقل ناقص، مش سطر أخطاء واحد تحت الفورم الطويل.
@@ -13896,8 +13896,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
   const modeSeg = h('div', { class: 'dz-seg2' },
-    h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
-    h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
+    h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; wiz1.mode = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
+    h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; wiz1.mode = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
   mode.style.display = 'none';
   try { mode.onchange(); } catch (e) { }   // UI-169: aria-pressed وعلامة ✓ من أول عرض
   mode.onchange = () => {
@@ -13913,6 +13913,32 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       else if (!on && mk) mk.remove();
     }
   };
+  // WIZ-STEP1-ONE-SOURCE (١ يناير ٢٠٢٧، عيب من التحقق على برود): خطوة ١ كانت بتتبني من جديد بعد Next،
+  //   والقيمة اللي العميل كتبها/اختارها بتضيع — الزرار بيفضل متعلَّم ✓ لحظة، والفحص بيقرا الفاضي،
+  //   فالعميل يشوف «لازم تكمل: الميعاد» وهو مختار. مصدر واحد: الكائن ده. الفحص وال✓ والخانات كلهم منه،
+  //   والكتابة بتحصل وقت الإدخال نفسه — مش وقت الفحص.
+  const wiz1 = { mode: '', pickup_date: '', pickup_time: '', deliver_by: '' };
+  const wiz1Read = () => {
+    try {
+      if (mode.value) wiz1.mode = mode.value;
+      if (pdate.value) wiz1.pickup_date = pdate.value;
+      if (ptime.value) wiz1.pickup_time = ptime.value;
+      if (dlv.value) wiz1.deliver_by = dlv.value;
+      const _on = modeSeg && modeSeg.querySelector('.dz-s2b.on');
+      if (_on && _on.dataset && _on.dataset.v) wiz1.mode = _on.dataset.v;
+    } catch (e) { }
+    return wiz1;
+  };
+  const wiz1Restore = () => {
+    try {
+      if (!mode.value && wiz1.mode) mode.value = wiz1.mode;
+      if (!pdate.value && wiz1.pickup_date) pdate.value = wiz1.pickup_date;
+      if (!ptime.value && wiz1.pickup_time) ptime.value = wiz1.pickup_time;
+      if (!dlv.value && wiz1.deliver_by) dlv.value = wiz1.deliver_by;
+      if (typeof mode.onchange === 'function') mode.onchange();
+    } catch (e) { }
+  };
+  for (const _el of [pdate, ptime, dlv]) _el.addEventListener('input', wiz1Read), _el.addEventListener('change', wiz1Read);
   const tons = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const trucks = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: '—' });
   const maxLoad = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
@@ -14736,8 +14762,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
-      if (!domVal('deliver_by', dlv)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
-      if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
+      if (!(domVal('deliver_by', dlv) || wiz1.deliver_by)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
+      if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate) || wiz1.pickup_date, _pt = domVal('pickup_time', ptime) || wiz1.pickup_time; if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
@@ -14856,7 +14882,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
-  const syncDates = () => { try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
+  const syncDates = () => { wiz1Read(); try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
@@ -15046,6 +15072,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
+    wiz1Restore();   // WIZ-STEP1-ONE-SOURCE: القيم اللي العميل كتبها ترجع قبل أي إعادة بناء
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[step - 1]), n: ARN(step), m: ARN(REQ_STEPS.length) });
     err.textContent = '';
