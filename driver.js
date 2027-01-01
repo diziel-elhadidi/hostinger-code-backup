@@ -135,8 +135,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _at = new Date().toISOString();
       // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
       D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
-      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
-      return send(res, 200, { ok: true, load_arrived_at: _at }), true;
+      // STAGE-ARRIVE-LOAD-MISMATCH (٢ يناير ٢٠٢٧): المسار ده (زي أي نسخة قديمة من التطبيق بتناديه) كان بيكتب وقت
+      //   الوصول **بس** من غير ما يسجّل المرحلة ٧، فالشاشة تقول «تم» وstageguard يرفض «تم التحميل» بعدها.
+      //   على مسار الأحداث الجديد بقى يسجّل المرحلة ٧ كمان (نفس stages.rec بتاعة المكتب) — إحنا مش بنقفل المسار
+      //   عشان التطبيقات القديمة ماتقعش، بنخلّيه يكتب الصح. مفيش ازدواج: الفحص بـhas قبل التسجيل.
+      let _stage7 = false;
+      try {
+        const DSE7 = require('./driver-stage-events');
+        if (DSE7.isActive(D.db, _code)) {
+          const SG7 = require('./stages');
+          if (!SG7.has(_code, 7)) { SG7.rec(_code, 7, { user: u.username, role: 'driver', event_at: _at, reason: 'من driver/arrive-load (المسار القديم)' }); _stage7 = true; D.bump(); }
+        }
+      } catch (e7) { try { require('./auditfail').write({ action: 'arrive_load_stage7_failed', entity: 'operations', entity_id: _code }, e7); } catch (x) { } }
+      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null), stage7: _stage7 }); } catch (e) {}
+      return send(res, 200, { ok: true, load_arrived_at: _at, stage7: _stage7 }), true;
     }
     // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — الاسم في operations.recv_name،
     //   والتوقيع **مرفق** بنوع «توقيع المستلم» في نفس جدول attachments (نفس حماية أدلة التسليم)،
