@@ -112,13 +112,13 @@ function cleanItem(b) {
     notes: String(b.notes || '').trim().slice(0, 500) || null,
     active: b.active === false || b.active === 0 || b.active === '0' ? 0 : 1,
   };
-  if (!KINDS.includes(o.kind)) return { error: 'نوع البند لازم يكون إيراد أو التزام' };
+  if (!KINDS.includes(o.kind)) return { error: 'نوع البند يجب أن يكون إيراد أو التزام' };
   if (!BUCKETS.includes(o.bucket)) return { error: 'تصنيف البند غير معروف' };
   if (!FREQS.includes(o.freq)) return { error: 'التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة' };
   if (!o.title) return { error: 'اكتب اسم البند' };
   if (!(o.amount > 0)) return { error: 'المبلغ لازم يكون أكبر من صفر' };
   if (!isMonth(o.start_month)) return { error: 'شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)' };
-  if (o.end_month && !isMonth(o.end_month)) return { error: 'شهر النهاية لازم يكون بصيغة سنة-شهر' };
+  if (o.end_month && !isMonth(o.end_month)) return { error: 'شهر النهاية يجب أن يكون بصيغة سنة-شهر' };
   if (o.end_month && o.end_month < o.start_month) return { error: 'شهر النهاية قبل شهر البداية' };
   if (o.freq === 'once') o.end_month = o.start_month;
   return { item: o };
@@ -359,7 +359,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
   if (method === 'GET' && p[1] === 'items') return send(res, 200, { rows: listItems(D), can: { write: canWrite, delete: canDelete } }), true;
 
   if (method === 'POST' && p[1] === 'items') {
-    if (!canWrite) throw forbid('إدخال بنود الخطة للمحاسب والأدمن بس');
+    if (!canWrite) throw forbid('إدخال بنود الخطة للمحاسب والأدمن فقط');
     const b = await readBody(req);
     try { return send(res, 200, saveItem(D, b, u.username)), true; }
     catch (e) { throw bad(e.message); }
@@ -374,7 +374,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن فقط');
     const b = await readBody(req); const cur = settingsOf(D);
     const next = Object.assign({}, cur);
-    if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو لازم يكون واقعي أو متفائل'); next.scenario = b.scenario; }
+    if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو يجب أن يكون واقعي أو متفائل'); next.scenario = b.scenario; }
     if (b && b.collect_pct != null && b.collect_pct !== '') { const v = +b.collect_pct; if (!(v >= 0 && v <= 100)) throw bad('نسبة التحصيل من 0 لـ100'); next.collect_pct = v; }
     if (b && b.baseline != null) next.baseline = !!b.baseline;
     if (b && b.include_test != null) next.include_test = !!b.include_test;

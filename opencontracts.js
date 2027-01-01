@@ -122,9 +122,9 @@ function priceForOp(opCode, c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'open-contracts') return false;
-  if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل فقط');
   const isClient = CLIENT_ROLES.includes(String(u.role || ''));   // 2026-12-15: العميل يقرأ عقوده هو فقط
-  if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل فقط');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
   const myParty = U(String(u.party || '').trim());

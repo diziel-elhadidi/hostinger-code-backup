@@ -2990,7 +2990,7 @@ async function apiInner(req, res, url) {
     if (rateHit(u.id + '|' + cls, lim)) { D.audit(u.username, 'rate_limited', 'api', p[0] || '', { cls, method }); throw new HttpErr(429, 'طلبات كثيرة في وقت قصير. يُرفع الحجب تلقائيًا بعد دقيقة تقريبًا، ولا حاجة لفعل شيء — انتظر قليلًا واضغط «حاول تاني».'); } }
   // 2026-12-08: زر الطوارئ (driver/sos) يمر قبل بوابة تغيير كلمة المرور المؤقتة — السواق مسجل دخول والبلاغ يُسجل على سجله هو، ولا يمكن أن تُقفل استغاثة بسبب الباسورد
   const PRE_MC = p[0] === 'password' || (p[0] === 'driver' && p[1] === 'sos');
-  if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
+  if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'يجب تغيير كلمة المرور المؤقتة أولاً', must_change: true });
   // 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): البوابة تمنع **إنشاء الطلبات** بس — مش كل نداء.
   // /api/me والمستندات ورفع الملفات لازم تشتغل للمتقدم، وterms/accept مسموح دائمًا.
   const _termsBlock = (Number(u.terms_need) === 1 && method === 'POST') && ((p[0] === 'portal' && p[1] === 'requests') || (p[0] === 'me' && p[1] === 'requests'));   // 2026-12-24 (مراجعة كلود): طلب المتقدّم me/requests وقبول العرض portal/requests/:code/offers/:id كمان

@@ -42,7 +42,7 @@ function setTarget(agent, period, targetValue, bonusPct, user, note) {
   const val = N(targetValue);
   if (val < 0) throw err('BAD_TARGET', 'يجب أن يكون الهدف صفرًا أو أكثر');
   const pct = N(bonusPct);
-  if (pct < 0 || pct > 100) throw err('BAD_BONUS', 'نسبة المكافأة لازم تكون بين ٠ و١٠٠');
+  if (pct < 0 || pct > 100) throw err('BAD_BONUS', 'نسبة المكافأة يجب أن تكون بين ٠ و١٠٠');
   const at = (D.now && D.now()) || new Date().toISOString();
   D.db.prepare(`INSERT INTO agent_targets(agent,period,target_value,bonus_pct,note,set_by,set_at) VALUES(?,?,?,?,?,?,?)
     ON CONFLICT(agent,period) DO UPDATE SET target_value=excluded.target_value,bonus_pct=excluded.bonus_pct,note=excluded.note,set_by=excluded.set_by,set_at=excluded.set_at`)
