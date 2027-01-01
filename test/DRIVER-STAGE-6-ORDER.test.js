@@ -55,6 +55,17 @@ const drvStages = (code) => H.db.prepare('SELECT stage FROM driver_stage_events 
   t('١٣) خريطة الحالة للمراحل المكتبية زي ما هي (٨ تم التحميل · ١٠ في الطريق · ١٣ تم التسليم)',
     SG.STATUS_OF[8] === 'تم التحميل' && SG.STATUS_OF[10] === 'في الطريق' && SG.STATUS_OF[13] === 'تم التسليم', SG.STATUS_OF);
 
+  // (هـ) تقدّم الحالة بالسلوك: نقلة على «تم التحميل» ⇒ حدث «تحرك للتسليم» (١٠) ⇒ الحالة «في الطريق»
+  H.ins('users', { id: 871, username: 'qa.st', name: 'سواق', role: 'driver', salt: 's', hash: 'h', active: 1, must_change: 0, phone_verified: 1, email_verified: 1, party: 'DRV-ST' });
+  H.ins('drivers', { code: 'DRV-ST', name: 'سواق', user_id: 871, status: 'نشط', approval: 'معتمد' });
+  H.ins('operations', { code: 'OP-ST-1', driver: 'DRV-ST', status: 'تم التحميل', start_date: '2027-01-02', driver_ok: 'نعم', owner_ok: 'نعم', client_ok: 'موافق', stage_events_on: 1, approval: 'معتمد' });
+  const C2 = H.sess(871);
+  const r10 = await H.call('POST', '/api/driver/stage-event', { cookie: C2, body: { trip_code: 'OP-ST-1', stage: 'depart_drop', kind: 'stage', action: 'ok', client_event_id: 'web-st-10', captured_at: new Date().toISOString() } });
+  t('١٤) حدث «تحرك للتسليم» (١٠) عدّى ٢٠٠', r10.status === 200, r10.json);
+  const st1 = (H.db.prepare('SELECT status FROM operations WHERE code=?').get('OP-ST-1') || {}).status;
+  t('١٥) وحالة النقلة اتقدمت لـ«في الطريق» بالمرآة (كانت «تم التحميل» — ده جذر STAGE-EVENTS-NEVER-ADVANCE-STATUS)', st1 === 'في الطريق', st1);
+  t('١٦) والمرحلة ١٠ اتكتبت في op_stage_events', officeStages('OP-ST-1').includes(10), officeStages('OP-ST-1'));
+
   console.log('\nDRIVER-STAGE-6-ORDER: ' + pass + ' ✓ / ' + fail + ' ✗');
   H.done(null, { pass, fail });
 })();
