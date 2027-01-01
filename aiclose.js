@@ -143,3 +143,7 @@ async function route(ctx) {
 }
 
 module.exports = { closeTick, readReport, reportText, dailyRun, start, route, setting, autoTickOn };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.ROLES = ROLES; } catch (e) {}
