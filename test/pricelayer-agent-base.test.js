@@ -34,7 +34,7 @@ const build = (ownerPrice) => MR.build(ownerPrice, { hasAgent: true, cfg: CFG, s
 // ---------- ٣) مسار الاتفاق (split): سعر العميل مدخل، والوكيل من نصيب العربية ----------
 { const s = MR.split(103000, 80000, { hasAgent: true, cfg: CFG });
   ok(s.ok === true, '١١) split بيعدّي', s && s.code);
-  ok(s.agent === Math.round(82400 * 0.02 * 100) / 100, '١٢) الوكيل في split = ٢٪ × نصيب العربية (٨٢٬٤٠٠) = ١٬٦٤٨', s && { agent: s.agent, owner: s.owner });
+  ok(s.agent === Math.round(80000 * 0.02 * 100) / 100, '١٢) الوكيل في split = ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠', s && { agent: s.agent, owner: s.owner });
   ok(s.pre_vat === 103000 + s.admin, '١٣) والعميل زي ما هو (السعر المتفق + الإداري)', s && { pre_vat: s.pre_vat, admin: s.admin }); }
 
 // ---------- ٤) من غير وكيل: نصيبه يروح ديزل زي الأول ----------

@@ -28,7 +28,7 @@ D.bump();
 const fr = (code) => { const r = TS.freezeRates(code, { by: 'elhadidi' }); return r && r.frozen; };
 const fA = fr(opA), fB = fr(opB);
 const row = (c) => D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(c) || {};
-const split = (c) => { const r = row(c); return PL.splitPrice(10500, 'single', null, 0, { admin_pct: r.admin_fee_pct, comm_pct: r.diesel_margin_pct, agent_pct: r.agent_commission_pct }); };
+const split = (c) => { const r = row(c); return PL.splitPrice(10500, 'single', 8400, 0, { admin_pct: r.admin_fee_pct, comm_pct: r.diesel_margin_pct, agent_pct: r.agent_commission_pct }); };
 
 // ١) النسب المتجمّدة
 H.ok(Number(row(opA).diesel_margin_pct) === 0.08, 'ديزل ٨٪ متجمّدة على النقلة (قرار ٣١ ديسمبر)', row(opA).diesel_margin_pct);
@@ -40,8 +40,8 @@ const sA = split(opA), sB = split(opB);
 H.ok(Number(sA.cost_budget) === 8400, '١٠٥٠٠ من غير وكيل ⇒ المالك ٨٤٠٠ (٠٫٩٣ − تأمين ١٣٪ = ٠٫٨٠)', sA.cost_budget);
 H.ok(Number(sB.cost_budget) === 8400, '١٠٥٠٠ بوكيل ⇒ المالك ٨٤٠٠ (الوكيل من ديزل)', sB.cost_budget);
 H.ok(Number(sA.invoice) === 10815 && Number(sB.invoice) === 10815, 'الفاتورة ١٠٨١٥ في الحالتين (الإداري ٣٪ فوق السعر)', { a: sA.invoice, b: sB.invoice });
-H.ok(Number(sA.dizel_take) === 1050 && Number(sB.dizel_take) === 840, 'ديزل: ١٠٥٠ من غير وكيل · ٨٤٠ بوكيل (١٠٪ − ٢٪)', { a: sA.dizel_take, b: sB.dizel_take });
-H.ok(Number(sB.agent) === 210 && Number(sA.agent) === 0, 'عمولة الوكيل ٢١٠ (٢٪) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
+H.ok(Number(sA.dizel_take) === 1050 && Number(sB.dizel_take) === 882, 'ديزل: ١٠٥٠ من غير وكيل · ٨٨٢ بوكيل (الفرق ٤٢ بيروح لديزل بعد ما الوكيل بقى ٢٪ × نصيب العربية)', { a: sA.dizel_take, b: sB.dizel_take });
+H.ok(Number(sB.agent) === 168 && Number(sA.agent) === 0, 'عمولة الوكيل ١٦٨ (٢٪ × نصيب العربية ٨٬٤٠٠) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
 
 const f = H.T.fail.length;
 console.log('\n' + (f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + f);

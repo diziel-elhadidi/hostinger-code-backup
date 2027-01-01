@@ -46,11 +46,11 @@ H.ok(zero === beforeVat, 'صفر-سوم: العربية + التأمين + دي�
 H.ok(r2(61500 * 0.03) === 1845 && cpAdmin === 1800, 'الفرق ٤٥ = ٣٪ × ١٬٥٠٠ إضافات — اتصفّر في المحركين', { on_total: r2(61500 * 0.03), on_freight: cpAdmin });
 
 // ٥) من غير إضافات: الإداري زي ما هو (مافيش تغيير سلوك)
-const s0 = PL.splitPrice(50000, 'single', null, 0);
+const s0 = PL.splitPrice(50000, 'single', 40000, 0);
 H.ok(r2(s0.admin) === 1500 && r2(s0.invoice) === 51500, 'نقلة بلا إضافات: الإداري ١٬٥٠٠ والعميل ٥١٬٥٠٠ (زي قبل)', { admin: r2(s0.admin), invoice: r2(s0.invoice) });
 
 // ٦) لو النداء مرر adminBase صريح: الإداري بيتحسب عليه
-const s1 = PL.splitPrice(61500, 'single', null, 1500, null, { adminBase: 60000 });
+const s1 = PL.splitPrice(61500, 'single', 48000, 1500, null, { adminBase: 60000 });
 H.ok(r2(s1.admin) === 1800 && r2(s1.invoice) === 63300, 'adminBase صريح ٦٠٬٠٠٠ ⇒ إداري ١٬٨٠٠ والعميل ٦٣٬٣٠٠', { admin: r2(s1.admin), invoice: r2(s1.invoice) });
 
 const f = H.T.fail.length;
