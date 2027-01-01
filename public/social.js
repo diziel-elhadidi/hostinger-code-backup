@@ -11,7 +11,7 @@
   var HINT = {
     facebook: 'https://facebook.com/اسم-صفحتك', instagram: 'https://instagram.com/اسم-حسابك',
     tiktok: 'https://tiktok.com/@اسم-حسابك', linkedin: 'https://linkedin.com/company/اسم-شركتك',
-    whatsapp: 'https://wa.me/201000000000 أو رقمك', website: 'https://موقعك.com'
+    whatsapp: 'https://wa.me/201000192313', website: 'https://موقعك.com'
   };
   var CSS = [
     '.sc-box{display:flex;flex-direction:column;gap:10px}',

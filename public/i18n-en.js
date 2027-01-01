@@ -17369,7 +17369,7 @@ window.I18N_EN={
   "حادث مروري":"Traffic accident",
   "أوافق على شروط الخدمة":"I agree to the terms of service",
   "بعتنالك كود من ٦ أرقام على إيميلك. اكتبه هنا عشان تكمّل.":"We sent you a 6-digit code to your email. Enter it here to continue.",
-  "كلّمنا على الإيميل: diziel.eg@gmail.com":"Email us: diziel.eg@gmail.com",
+  "كلّمنا على الإيميل: info@diziel.com":"Email us: info@diziel.com",
   "اعرض الفترة":"Show period",
   "تقاريره (الفترة المختارة)":"His reports (selected period)",
   "الإنتاجية":"Productivity",
