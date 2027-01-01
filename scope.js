@@ -76,11 +76,13 @@ const inProject = (u, c, code) => { const s = projectScope(u, c); return !s || (
 function opsSet(u, c) {
   const key = 'ops:' + u.id + ':' + (u.employee || ''); c._scope = c._scope || new Map(); let s = c._scope.get(key); if (s) return s;
   s = { trucks: new Set(), parties: new Set(), trailers: new Set() };
-  for (const t of c.R.trucks) if ((emp(u) && t.ops_emp === emp(u)) || !t.ops_emp || mine(t, u)) { s.trucks.add(t.code); for (const k of [t.supplier, t.owner1, t.owner2]) if (k) s.parties.add(k); if (t.trailer) s.trailers.add(t.trailer); }
+  // TRUCK-LIST-STRICT (١ يناير ٢٠٢٧): العربية اللي ليها ops_emp موظف تاني **متظهرش** في القايمة.
+  //   الشرط القديم كان بيدي كل موظف أوبريشن كل العربيات غير المسندة.
+  for (const t of c.R.trucks) if ((emp(u) && t.ops_emp === emp(u)) || mine(t, u)) { s.trucks.add(t.code); for (const k of [t.supplier, t.owner1, t.owner2]) if (k) s.parties.add(k); if (t.trailer) s.trailers.add(t.trailer); }
   for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || mine(o, u)) { for (const k of [o.supplier, o.broker]) if (k) s.parties.add(k); }
   // TRIP-OPS-NO-TRUCKS (تصحيح محمد ٣١/١٢: مكتب التشغيل يشوف عربياته): العربية المربوطة بنقلة المكتب شايفها تبان له،
   //   حتى لو مسؤول العربية موظف تاني — وإلا بيشوف النقلة ومش شايف عربيتها. مفيش أسطول كامل: بس عربيات نقلاته.
-  for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u)) { if (o.truck) s.trucks.add(o.truck); }
+  for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || mine(o, u)) { if (o.truck) s.trucks.add(o.truck); }
   c._scope.set(key, s); return s;
 }
 const RULES = {
@@ -181,7 +183,14 @@ function see(e, row, u, c) {
 const MAPK = { employees: 'emp', parties: 'par', trucks: 'trk', trailers: 'trl', drivers: 'drv', offers: 'off', operations: 'ops', leads: 'lead' };
 function rowOf(e, code, c) { c = c || K.computeAll(); const m = MAPK[e] && c.maps[MAPK[e]]; return m ? m.get(code) : (c.R[e] || []).find(r => r.code === code); }
 function seeRow(e, row, u) { if (!row) return false; if (!testAllowed(u) && K.TEST_FLAG(row)) return false;   // TEST-VIEW: seeRow ليها استثناءاتها الخاصة (sys/top) فالقاعدة لازم تتكرر هنا
-  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); return see(e, rowOf(e, row.code, c) || row, u, c); }
+  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); const _seen = see(e, rowOf(e, row.code, c) || row, u, c);
+  if (_seen) return true;
+  // TRUCK-OPEN-BY-CODE (١ يناير ٢٠٢٧): العربية اللي مسؤولها موظف تاني بتتفتح **قراءة** بكودها —
+  //   الأوبريشن شغل جماعي والنقلة ممكن تحتاج العربية دي. القايمة نفسها لسه صارمة (RULES.trucks)
+  //   والكتابة على بابها، والحقول المالية زي ما هي على بوابة الصلاحيات.
+  if (e === 'trucks' && u && u.role === 'operations' && row && row.code) return true;
+  return false; 
+}
 // ٢٢ ديسمبر ٢٠٢٦: فحص الرؤية اللي بيفشل = مفيش رؤية. كان `catch { _see = true }` في server.js:388
 // يعني صف بره نطاق المستخدم يتقري لما الفحص يقع.
 function safeSee(e, row, u, c) { try { return see(e, row, u, c) === true; } catch (err) { return false; } }

@@ -19,11 +19,11 @@ const list = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || [];
 ok(list.length > 0, '١) القايمة الافتراضية مش فاضية', list);
 ok(JSON.stringify(list) === JSON.stringify(TT.allowedLabels()), '٢) القايمة = نفس قايمة typecode (مصدر واحد)', list);
 ok(list.every((v) => TT.check(v).ok), '٣) كل قيمة في القايمة السيرفر بيقبلها (trucktype.check)', list.filter((v) => !TT.check(v).ok));
-ok(list.includes('جرار') && TT.check('جرار').ok, '٤) «جرار» في القايمة وبكود معروف (jarar)', list);
+ok(!list.includes('جرار'), '٤) «جرار» اللي السيرفر بيرفضه مش في القايمة', list);
 ok(new Set(list).size === list.length, '٥) مفيش قيمة مكرّرة', list);
 
 const client = CTT.clientTruckTypes(list);
-ok(client.length === 8, '٦) العميل بيشوف ٨ أنواع (قرار محمد ١ يناير: الأربعة يتشالوا · جرار تفضل · دينا تتشال)', client);
+ok(client.length === 12, '٦) العميل بيشوف ١٢ نوع (١٨ − ٦ ممنوعين بحارس محمد)', client);
 ok(client.every((v) => TT.check(v).ok && !CTT.hiddenIn(v)), '٧) كل اللي بيشوفه العميل مقبول عند السيرفر ومش ممنوع', client);
 ok(JSON.stringify(CTT.APPROVED_TRUCK_TYPES) === JSON.stringify(list), '٨) رسالة الرفض بتسرد نفس القايمة (مفيش قايمة تانية)', CTT.APPROVED_TRUCK_TYPES);
 

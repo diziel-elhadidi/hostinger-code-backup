@@ -1551,6 +1551,26 @@ function statement(u, cur) {
       s.lines = s.lines.map(l => (l.currency ? Object.assign({}, l, { currency: normCur(l.currency) }) : l));
     }
   } catch (e) { try { require('./procsafe').note('statement_cur_unify', e); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1458' }); } }
+  // CANCELLED-TRIP-VISIBLE (١ يناير ٢٠٢٧ — قرار main): النقلة الملغاة اللي ليها بوليصة أو فاتورة
+  //   **بتظهر** في كشف العميل بعلامة «ملغاة» — العميل اللي شاف بوليصة ورقم مابقاش موجود = «ديزل بتخبي».
+  //   و**مابتتحسبش** في أي إجمالي: كل مبالغ السطر صفر، والفلوس نفسها في dbol.finance زي ما هي.
+  try {
+    const _cl = String(x.p.code || '').toUpperCase();
+    const _cn = D.db.prepare("SELECT o.code AS op, o.status, f.code AS offer FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.client)=? AND (o.status LIKE '%ملغا%' OR o.status LIKE '%ملغي%' OR o.status='cancelled')").all(_cl);
+    if (_cn.length) {
+      const _seenOp = new Set((s.lines || []).map((l) => String(l.operation || '')));
+      for (const r of _cn) {
+        if (_seenOp.has(String(r.op))) continue;
+        let hasDoc = null;
+        try { hasDoc = D.db.prepare('SELECT bol_no FROM bols WHERE op_code=? LIMIT 1').get(r.op); } catch (e) { hasDoc = null; }
+        if (!hasDoc) { try { hasDoc = D.db.prepare('SELECT invoice_no FROM invoices WHERE op_code=? LIMIT 1').get(r.op); } catch (e) { hasDoc = null; } }
+        if (!hasDoc) continue;
+        s.lines.push({ date: '', operation: r.op, code: r.op, desc: 'نقلة ملغاة', invoice: 0, payment: 0, cancelled: true, label: 'ملغاة', status: r.status || 'ملغاة' });
+        _seenOp.add(String(r.op));
+      }
+      try { s.lines.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))); } catch (e) { }
+    }
+  } catch (e) { try { require('./procsafe').note('cancelled_trip_visible', e); } catch (e2) { } }
   const sc = projectScopeOf(u);
   if (sc) {
     const keep = (l) => { if (!l.operation) return false; const o = x.c.maps.ops.get(String(l.operation)); return inProj(sc, projOfOp(x.c, o)); };
@@ -2305,9 +2325,13 @@ async function route(ctx) {
         require('./reqquote').assertClientDocs(x, bad);
         // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
         // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
-        { const _pt = require('./payterms').gate(u); if (!_pt.ok) throw bad('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); }
+        { const _pt0 = require('./payterms').gate(u); var _ptGate = _pt0.ok ? null : _pt0; }   // TERMS-ACK-MISSING: الحكم النهائي بعد قراءة الـbody
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
+      // TERMS-ACK-MISSING (١ يناير ٢٠٢٧): الموافقة بقت كنترول في خطوة المراجعة وبتيجي في الـbody — بنسجلها وبنعيد الفحص.
+      if (typeof _ptGate !== 'undefined' && _ptGate) { const PT = require('./payterms');
+        if (b && (b.terms_ack === true || b.terms_ack === 'true' || b.terms_ack === 1 || b.terms_ack === 'نعم')) { try { PT.record(u); } catch (e) { } }
+        const _pt1 = PT.gate(u); if (!_pt1.ok) throw bad('لازم توافق على شروط الدفع قبل إرسال الطلب — علّم على «أوافق على شروط الدفع» في خطوة المراجعة.'); }
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
       if (p[1] === 'entry-permits' && kind === 'client' && !p[2]) {
         const EP = require('./entrypermits');

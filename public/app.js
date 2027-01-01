@@ -3321,7 +3321,22 @@ async function loadPills(force) {
   if (PILLS_REQ) return PILLS_REQ;
   const req = api('pills').then((d) => { S.pills = d || {}; PILLS_AT = Date.now(); paintPills(); return S.pills; }).catch(() => S.pills).finally(() => { if (PILLS_REQ === req) PILLS_REQ = null; }); PILLS_REQ = req; return req;
 }
-window.addEventListener('hashchange', route);
+// REQ-MODAL-ESC-DISCARD-33: المودال كان بيعيش فوق الشاشة الجديدة بعد التنقل («طلباتي» من القايمة
+//   مش بينقل، و`#/requests` بيسيب المودال مفتوح) — وبيمسح بـreload بس. التنقل قرار المستخدم،
+//   فبنقفل المودال معاه (بالحارس بتاع المُدخل غير المحفوظ لو فيه بيانات).
+function dzCloseModalOnNav() {
+  // بنسيب الحارس بتاع المُدخل غير المحفوظ شغّال: لو فيه بيانات، closeModal بيسأل الأول.
+  try { if (typeof modalEl === 'undefined' || !modalEl) return; closeModal(); } catch (e) { }
+}
+try { if (typeof window !== 'undefined') window.dzCloseModalOnNav = dzCloseModalOnNav; } catch (e) { }
+window.addEventListener('hashchange', () => { dzCloseModalOnNav(); route(); });
+try {
+  // نفس الهاش (الضغط على «طلباتي» وأنت في #/requests) مابيعملش hashchange — فبنقفل من الضغطة نفسها.
+  document.addEventListener('click', (ev) => {
+    const a = ev && ev.target && ev.target.closest ? ev.target.closest('a[href^="#/"]') : null;
+    if (a) dzCloseModalOnNav();
+  }, true);
+} catch (e) { }
 window.addEventListener('hashchange', () => { if (S.meta && S.meta.driver) { try { driverApp(); } catch (e) {} } });   // drv-pod-ui
 async function boot() {
   // SESSION-MIX-META-35: قبل أول /api/meta نعرف إحنا مين من /api/me (المسار ده بيتحل بجلسة البوابة دائمًا)
@@ -13973,7 +13988,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من المالكين']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
     try { if (priceBtns[0]) priceBtns[0].textContent = priceRange ? 'أوافق على النطاق *' : 'أوافق على السعر *'; } catch (e) {}   // UI-011
-    priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = false; });
+    // PRICE-APPROVE-NO-PRICE-51: «أوافق على السعر» كان قابل للضغط من غير أي سعر معروض — الموافقة
+    //   كانت بتتسجل على الشاشة، والسيرفر يرفضها في آخر خطوة (PRICE_NOT_SHOWN). الزرار بيتقفل
+    //   (disabled + سبب ظاهر) لحد ما يبقى فيه سعر/نطاق معروض فعليًا.
+    const _hasPrice = (priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2);
+    priceBtns.forEach(b => {
+      const on = b.dataset.k === priceState;
+      const isAccept = b.dataset.k === 'accepted';
+      b.className = 'btn sm' + (on ? ' gold' : ' ghost');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = isAccept && !_hasPrice;
+      if (isAccept && !_hasPrice) { b.setAttribute('aria-disabled', 'true'); b.title = 'مفيش سعر معروض بعد — لازم يظهر السعر الاسترشادي الأول'; }
+      else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+    });
     counterIn.style.display = priceState === 'counter' ? '' : 'none';
   };
   const loadHint = async () => {
@@ -14167,39 +14194,22 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // TRUCK-TYPE-LIST-ONE-SOURCE-53 (١ يناير ٢٠٢٧): احتياطي **آخر** بس — لو السيرفر مابعتش
   //   truck_type_allowed ولا truck_type_specs. نفس اللي السيرفر بيقبله للعميل (typecode − الممنوعين)،
   //   ومن غير «جرار» اللي السيرفر بيرفضه «مش نوع معروف».
-  // TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧): «نقل ربع · ديل · ونش / رافعة · أخرى» اتشالوا
-  //   من اختيار العميل نهائيًا (مالهمش سعر ولا مواصفة حمولة). الباقي ٨.
-  // TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧: «جرار يفضل») — رجع للقايمة بكود jarar. الإجمالي ٩.
-  const TRUCK_KINDS = ['تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا لوبد (معدات ثقيلة)', 'جامبو', 'تريلا', 'جرار'];
+  const TRUCK_KINDS = ['تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا لوبد (معدات ثقيلة)', 'نقل ربع', 'جامبو', 'ديل', 'ونش / رافعة', 'أخرى', 'تريلا', 'دينا'];
   // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): البيكر بيتغذى من قايمة السيرفر اللي بيقبلها فعلاً
   //   (PORTAL.home.lists.truck_types — بعد تنقية clienttrucktypes)، مش من قايمة مكتوبة هنا، فأي نوع
   //   يظهر في الشاشة يكون السيرفر قبله. القايمة الثابتة بقت احتياطي بس لو السيرفر مابعتش قايمة.
-  // LEGACY-TRUCK-TYPES-RENDER (١ يناير ٢٠٢٧ — قرار main): طلب قديم بنوع مش في قايمة العميل
-  //   (قلاب · حاويات · دينا …) لازم يفضل قابلاً للعرض والاختيار لما العميل يفتحه للتعديل —
-  //   القيمة الحالية بتتضاف للقايمة اللي بتتعرض، مش بتتشال.
-  const TRUCK_KINDS_LIVE = (cur) => {
+  const TRUCK_KINDS_LIVE = () => {
     const L = (PORTAL.home && PORTAL.home.lists) || {};
     const arr = (v) => (Array.isArray(v) ? v : []).map((x) => String(x || '').trim()).filter(Boolean);
-    const withCur = (l) => { const c = String(cur == null ? '' : cur).trim(); return (c && !l.includes(c)) ? [c].concat(l) : l; };
     const ok = arr(L.truck_type_allowed);                 // السيرفر بيبعت اللي بيقبله فعلاً (typecode − الممنوع للعميل)
-    if (ok.length) return withCur(ok);
+    if (ok.length) return ok;
     const spec = Object.keys(L.truck_type_specs || {}).filter(Boolean);   // احتياطي: جدول المواصفات نفسه
-    if (spec.length) return withCur(spec);
+    if (spec.length) return spec;
     const old = arr(L.truck_types);
-    if (old.length) return withCur(old);
-    return withCur(TRUCK_KINDS);
+    if (old.length) return old;
+    return TRUCK_KINDS;
   };
-  // TRUCK-TYPE-I18N-PAIRS (١ يناير ٢٠٢٧): في الواجهة الإنجليزية النوع بيتعرض بالإنجليزي
-  //   (من truck_types_i18n اللي السيرفر بيبعته)، والقيمة اللي بتتبعت تفضل الاسم العربي اللي السيرفر بيقبله.
-  const TRUCK_KINDS_PAIRS = () => {
-    const ar = TRUCK_KINDS_LIVE(vehP && vehP.value);
-    const en = String((typeof window !== 'undefined' && window.dzGetLang && window.dzGetLang()) || 'ar') === 'en';
-    if (!en) return ar;
-    let map = {};
-    try { const rows = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; for (const r of rows) if (r && r.ar && r.en) map[String(r.ar)] = String(r.en); } catch (e) { map = {}; }
-    return ar.map((v) => ({ value: v, label: map[v] || v }));
-  };
-  const vehP = sheetPicker(TRUCK_KINDS_PAIRS, 'اختار نوع الشاحنة');
+  const vehP = sheetPicker(TRUCK_KINDS_LIVE, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
   // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
@@ -14236,8 +14246,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // REQ-STEP3-TRUCKTYPE-32 (١ يناير ٢٠٢٧): لما نوع النقل ييجي مُحدَّد مسبقًا (prefType) الشاشة بتعرض
     //   شريحة ثابتة (scopeChip) وscopeP بيتشال من الشكل — ولو قيمته فضلت فاضية الـgetter كان بيرجع ''
     //   فالتحقق يقول «لازم تكمل: محلي/دولي ونوع الشاحنة» والحقل ظاهر مليان. النوع المسبق بقى مصدر بديل.
-    // TRUCK-TYPE-SILENT-DROP (١ يناير ٢٠٢٧): النوع المختار قيمة صالحة لوحده — مش مشروط بالنطاق.
-    get: () => { const r = String(scopeP.value || '') || String(prefType || ''), s2 = vehP.value; if (!s2) return ''; if (!r) return String(s2); return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + s2 + ' \u203a ' + tempP.value : r + ' \u203a ' + s2; },
+    // REQ-STEP3-TRUCKTYPE-32 (١ يناير ٢٠٢٧): الـgetter كان بيطلب **الاتنين** — نوع النقل (scopeP) ونوع الشاحنة (vehP) —
+    //   واللي بيتعرض في الشاشة هو نوع النقل بس («Local»)، فالمستخدم يشوف الحقل مليان والتحقق يقول ناقص.
+    //   الحقل بقى بيتحقق من اللي ظاهر فعلًا: نوع النقل إجباري، ونوع الشاحنة يتضاف لو اتحدد. النوع المسبق (prefType) بديل للنقل.
+    get: () => { const r = String(scopeP.value || '') || String(prefType || ''), s2 = String((vehP && vehP.value) || ''); if (!r) return ''; return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + (s2 || '') + ' \u203a ' + tempP.value : (s2 ? r + ' \u203a ' + s2 : r); },
     set: (v) => { const p = String(v || '').split('\u203a').map((x) => x.trim()).filter(Boolean); scopeP.value = p[0] || ''; vehP.value = p[1] || ''; tempP.value = p[2] || ''; syncScope(); }
   });
   syncScope();
@@ -14810,6 +14822,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (!String((w.country && w.country.value) || '').trim()) miss.push('الدولة');
         if (!String((w.customs_port && w.customs_port.value) || '').trim()) miss.push('المنفذ الجمركي');
       }
+      // TRUCK-TYPE-SENDS-LOCAL-52: «محلي/دولي» نطاق مش نوع شاحنة. لو الحقل رجّع نطاق بس
+      //   (مفيش ورقة نوع تحت الشجرة)، السيرفر بيرفض «نوع الشاحنة «محلي» مش نوع معروف» في آخر خطوة.
+      { const _bt = String(truckTypeBare() || '').trim();
+        if (_bt && /^(محلي|دولي|دولى|local|international)$/i.test(_bt)) miss.push('نوع الشاحنة (اختار النوع نفسه مش محلي/دولي)'); }
+      // REQ-DECLARED-REQ-38: القيمة المعلنة إجبارية على السيرفر لكل طلب — تتطلب هنا في خطوتها،
+      //   مش يتقال للمستخدم «لازم تحددها» وبعدين Next يعدّي والرفض ييجي في الآخر.
+      { const _cv = Number(String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660));
+        if (!(_cv > 0)) miss.push('القيمة المعلنة للبضاعة'); }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
       if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
@@ -14916,6 +14936,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return _out;
   };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
+  // TERMS-ACK-MISSING (١ يناير ٢٠٢٧): الرسالة كانت بتقول «الموافقة في خطوة المراجعة» ومفيش كنترول هناك.
+  //   الكنترول بقى جوّه قسم شروط الدفع في المراجعة، وبيتحوّل لـterms_ack في الـbody.
+  const termsAckBox = h('input', { type: 'checkbox', name: 'terms_ack', id: 'dz-terms-ack' });
+  const termsAckNode = () => h('label', { class: 'dz-terms-ack', style: 'display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:600' }, termsAckBox, h('span', {}, tr('أوافق على شروط الدفع قبل إرسال الطلب')));
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
@@ -14939,6 +14963,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { let _dk = null, _how = ''; try { if (road && road.km) { _dk = road.km; _how = road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)'; } else { const _d = distKm(); if (_d != null) { _dk = _d; _how = ' (مباشرة)'; } } } catch (e) { }
       if (_dk != null && isFinite(_dk)) add('المسافة', fmtNum(_dk) + ' كم' + _how); }
     return [
+      termsAckNode(),   // TERMS-ACK-MISSING: الكنترول جوّه خطوة المراجعة
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
       // ORDER-REVIEW-I18N (١ يناير ٢٠٢٧ — قرار main): الليبلات كانت عربي خام في واجهة إنجليزية،
@@ -14947,6 +14972,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', { dir: 'auto' }, tr(k) + ': '), h('b', { dir: 'auto' }, valEn(v)))),
       termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
+    { const _ta = termsAckNode(); rows.push(['__ack', _ta]); }
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
   const syncDates = () => { wiz1Read(); try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
@@ -15012,7 +15038,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: !!(termsAckBox && termsAckBox.checked), pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -15046,7 +15072,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
       // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
-    if (priceState) b.pricing_state = priceState;
+    // PRICE-APPROVE-NO-PRICE-51: مستحيل تتبعت موافقة على سعر مش موجود — حتى لو الحالة اتزرعت بالكود.
+    if (priceState) b.pricing_state = (priceState === 'accepted' && !((priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2))) ? 'needs_quotes' : priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
     if (priceHint != null) b.price_hint = priceHint;
     const _pm = domV('pay_method', w.pay_method); if (_pm) b.pay_method = _pm;

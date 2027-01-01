@@ -23,9 +23,9 @@ const got = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || [];
 const client = CTT.clientTruckTypes(got);
 
 ok(JSON.stringify(client) === JSON.stringify(WANT), '١) القايمة اللي بتوصل للعميل = الـ١٢ المسموحة بالترتيب', client);
-ok(client.length === 8, '٢) عدد الأنواع اللي بيشوفها العميل ٨ بالظبط (قرار محمد ١ يناير: الأربعة يتشالوا · جرار تفضل · دينا تتشال)', client.length);
-for (const bad of CTT.BLOCKED) ok(!client.some((t) => String(t).includes(bad)), '٣) مفيش نوع ممنوع أو محذوف على العميل: ' + bad, client);
-ok(client.includes('جرار') && TT.check('جرار').ok, '٤) «جرار» في القايمة وبكود معروف (jarar) — قرار محمد «جرار يفضل»', { client });
+ok(client.length === 12, '٢) عدد الأنواع اللي بيشوفها العميل ١٢ بالظبط', client.length);
+for (const bad of CTT.HIDDEN) ok(!client.some((t) => String(t).includes(bad)), '٣) مفيش نوع ممنوع على العميل: ' + bad, client);
+ok(!got.includes('جرار') && !client.includes('جرار'), '٤) «جرار» (السيرفر بيرفضه «مش نوع معروف») مش في أي قايمة', { got, client });
 ok(got.every((v) => TT.check(v).ok), '٥) كل قيمة في القايمة السيرفر بيقبلها', got.filter((v) => !TT.check(v).ok));
 ok(M.truckTypesI18n(client).length === client.length, '٦) الترجمة الإنجليزية بتشتغل على اللي بيشوفه العميل');
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);

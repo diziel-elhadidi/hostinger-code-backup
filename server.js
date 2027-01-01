@@ -540,6 +540,23 @@ const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربي�
 // DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب لازم تطابق طريقة الحساب» — calc:'بالعدد' + unit:'طن' مش منطقي.
 // الوحدات المقبولة لكل طريقة حساب: الوزن يقبل طن أو كيلو، وأي طريقة «بالعدد/إيجار/مقطوع» أساسها عربية (لكل شاحنة).
 const UNIT_OK_BY_CALC = { 'بالوزن (طن)': ['طن', 'كيلو'], 'بالعدد': ['عربية'], 'بالنقلة (مبلغ مقطوع)': ['عربية'], 'إيجار يومي': ['عربية'], 'إيجار شهري': ['عربية'] };
+// UJ-UNIT-01: خريطة التحويل المنطقي بين وحدة معروفة وطريقة حساب. «بالته» و«بالتة» بيتوحّدوا
+//   بـ_unitNorm (ة→ه) فالمفتاح واحد. غياب التحويل = الرفض ٤٠٠.
+// كل طريقة حساب ليها وحدة أساسية (UNIT_BY_CALC) — أي وحدة **معروفة** ومش متوافقة بتتحوّل لها.
+//   «كيلو» مع الوزن متوافق أصلًا فمش بيتحوّل (بيفضل كيلو زي ما هو).
+const convertUnitFor = (calcKey, unit, allowed) => {
+  const canon = UNIT_BY_CALC[calcKey];
+  if (!canon) return null;
+  const n = _unitNorm(unit);
+  if (_unitNorm(canon) === n) return null;
+  const known = Array.isArray(allowed) && allowed.some((x) => _unitNorm(x) === n);
+  if (!known) return null;
+  const okList = UNIT_OK_BY_CALC[calcKey] || [];
+  if (okList.some((x) => _unitNorm(x) === n)) return null;   // متوافقة أصلًا
+  // «كيلو» وحدة وزن صريحة: مالهاش تحويل منطقي لطريقة مش وزن ⇒ تفضل ٤٠٠ (مش تحويل صامت).
+  if (n === _unitNorm('كيلو')) return null;
+  return canon;
+};
 const _unitNorm = (v) => String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
 const unitFromCalc = (v) => { const s0 = _unitNorm(v); for (const k of Object.keys(UNIT_BY_CALC)) { if (s0 === _unitNorm(k)) return UNIT_BY_CALC[k]; } return null; };
 const calcKeyOf = (v) => { const s0 = _unitNorm(v); return Object.keys(UNIT_OK_BY_CALC).find((k) => _unitNorm(k) === s0) || null; };
@@ -587,15 +604,22 @@ function prepare(e, input, u, existing, opts = {}) {
           // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — اختيار «أ»): وحدة قياس معروفة (من price_units) ومش متوافقة
           //   مع طريقة الحساب ⇒ رفض صريح بالوحدات المسموحة. ممنوع تصحيح صامت يغيّر وحدة صح اختارها المستخدم.
           //   الوحدة المش معروفة خالص تفضل على DEF-337 (تحويل للوحدة الأساسية + سطر audit).
-          const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
-          // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧): الرفض بيتسجل بالتدقيق قبل ما يرمي — عشان يبان في الأثر
-          //   إن المحاولة حصلت وإن السبب تعارض وحدة/طريقة حساب، مش خطأ عابر.
-          if (_knownUnit) { try { D.audit((u && u.username) || 'system', 'offer_unit_rejected', 'offers', String((existing && existing.code) || 'new'), { got: _u2, calc: _calcNow, allowed: _okList }); } catch (e5) { } }
-          if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '». المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
-          const _canonU = UNIT_BY_CALC[_ck];
-          const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
-          after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) { require('./procsafe').note('swallowed_write', e4, { where: 'server.js:570' });} };
-          input = Object.assign({}, input, { unit: _canonU });
+          // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧): وحدة معروفة + طريقة حساب معروفة ⇒ **حوّل**، مش ٤٠٠.
+          //   الـ٤٠٠ تفضل بس لما مفيش تحويل منطقي. التحويل بيتسجل في التدقيق بكود الطلب.
+          const _conv = convertUnitFor(_ck, _u2, _allowed);
+          if (_conv) {
+            const _rec3 = { got: _u2, stored: _conv, calc: _calcNow, why: 'unit_converted' };
+            const _prev3 = after;
+            after = (code) => { if (_prev3) _prev3(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec3); } catch (e6) {} };
+            input = Object.assign({}, input, { unit: _conv });
+          } else {
+            const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
+            if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '» ومفيش تحويل منطقي لها. المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
+            const _canonU = UNIT_BY_CALC[_ck];
+            const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
+            after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) {} };
+            input = Object.assign({}, input, { unit: _canonU });
+          }
         }
       }
     }
@@ -6074,7 +6098,7 @@ function _sgDrillLocal(req) {
 function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(String(req.url || '/').split('?')[0]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5956' }); return false; } }
 // 2026-12-18 (أمر main): مسارات API محددة للعميل على التيست بس — مش /api/ كله. الفتح ده على بيئة التيست فقط.
 const _PUBLIC_API_RE = /^\/api\/(?:login(?:\/|$)|auth\/otp(?:\/|$)|logout(?:\/|$)|meta(?:\/|$)|portal(?:\/|$)|notify|chat|legal(?:\/|$)|links|account-deletion-self(?:\/|$)|devicepos(?:\/|$)|places(?:\/|$))/;   // 2026-12-18 (main): auth/otp = مساري دخول تطبيق العميل — لازم يعدّوا بوابة التيست زي /api/login، وإلا يرجعوا مقفولين
-function _sgPublicPath(req) { try { const u = String(req.url || '/').split('?')[0]; return _sgPublicClientPath(req) || _PUBLIC_API_RE.test(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5959' }); return false; } }
+function _sgPublicPath(req) { try { const u = String(req.url || '/').split('?')[0]; return _sgPublicClientPath(req) || _PUBLIC_API_RE.test(u) || u === '/' || u === '/index.html'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5959' }); return false; } }
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
   if (_sgPublicPath(req)) return { ok: true, why: 'public-client' };
@@ -6521,7 +6545,10 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { req
   for (const [n, m] of [['activity', './activity'], ['adhan', './adhan'], ['actlog', './actlog'], ['automation', './automation'], ['hr', './hr'], ['nightly', './nightly'], ['podpurge', './podpurge'], ['licgate', './licgate'], ['telegrambot', './telegrambot'], ['advisorbot', './advisorbot'], ['chatbot', './chatbot'], ['drvsess', './drvsess']]) {
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
-  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6402' }); log('payreview ERR ' + e.message); }
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  // CLIENT-TRANSPORT-PLAN-AUTO-ORDERS (١ يناير ٢٠٢٧): الخطط المتعاقد عليها بتولّد طلبات في مواعيدها.
+  // فحص كل ساعة، والتيك نفسه بيمنع نفسه من التكرار في نفس اليوم (marker في settings)، فمفيش طلبين لنفس الموعد.
+  try { setInterval(() => { try { const _pa = require('./contractplans').tick(); if (_pa && _pa.created) log('plan auto-orders: ' + _pa.created + ' · plans ' + _pa.plans); } catch (e) { log('plan auto-orders ERR ' + (e && e.message)); } }, 60 * 60 * 1000).unref(); log('contractplans: auto-orders timer'); } catch (e) { log('contractplans auto-orders ERR ' + e.message); }
   /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
   try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6404' }); log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6404' }); log('docscore sweep ERR ' + e.message); }
   // TG-07 (٢٥ ديسمبر ٢٠٢٦): تنبيه أسبوعي إن النسخة الاحتياطية شغالة — ops/backupweekly كان مبني ومحدش بيناديه.
