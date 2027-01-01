@@ -14580,6 +14580,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); if (!_pt) miss.push('وقت التحميل'); }
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
+      // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
+      // ومكانش لهم أي تحقق — طلب دولي كان بيعدّي من غيرهم. الشرط بيتفعّل بس للنوع الدولي
+      // (نفس كشف إظهار intlBox). الرسالة بتظهر في خطوة الحقول نفسها (١) زي أي حقل تاني.
+      if (/دولي|دولى|international/i.test(String(w.truck_type.value || ''))) {
+        if (!String((w.country && w.country.value) || '').trim()) miss.push('الدولة');
+        if (!String((w.customs_port && w.customs_port.value) || '').trim()) miss.push('المنفذ الجمركي');
+      }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
       if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
@@ -14616,7 +14623,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const STEP_WORDS = {
     // UI-TRUCK-TAXONOMY (٣١ ديسمبر ٢٠٢٦): «محلي/دولي ونوع الشاحنة» و«وصف الشاحنة» اتنقلوا مع بلوك الشاحنة
     //   لخطوة ٣ (stepGoods). كلمات الخطوات لازم تتبع الحقل: خطوة ١ و٢ ما بيطلبوهوش، وخطوة ٣ هي اللي بتطلبه.
-    1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم'],
+    1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم', 'الدولة', 'المنفذ'],   // INTL-CUSTOMS-NOT-VALIDATED-01: حقول النقل الدولي بتتحقق في خطوتها
     2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'تجهيزات أمان', 'العدد'],
     3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة'],
     4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
