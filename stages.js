@@ -429,7 +429,12 @@ function gateOf(code, st, u) {
   const run = (key, label, fn) => {
     try {
       const r = fn();
-      if (r && typeof r === 'object' && 'ok' in r) return add(key, label, r.ok, r.why || r.reason || r.message);
+      // GATE-WHY-IS-A-SENTENCE (١ يناير ٢٠٢٧): paygate بيرجّع {ok:false, why:'CREDIT_LIMIT', message:'…جملة عربية…'}.
+      //   الشاشة كانت بتعرض الكود (CREDIT_LIMIT) بدل الجملة. القاعدة: **الجملة أولًا**، والكود آخر حل.
+      if (r && typeof r === 'object' && 'ok' in r) {
+        const _m = [r.message, r.msg, r.reason, r.why].find((x) => typeof x === 'string' && /[\u0600-\u06FF]/.test(x));
+        return add(key, label, r.ok, _m || r.why || r.reason || null);
+      }
       if (r === false) return add(key, label, false, null);
       return add(key, label, true);
     } catch (e) { return add(key, label, false, String((e && e.message) || e).slice(0, 240)); }

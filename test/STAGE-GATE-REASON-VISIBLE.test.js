@@ -35,6 +35,8 @@ setTimeout(() => { console.log('HARD TIMEOUT'); process.exit(3); }, 100000);
   const blockers = (b1 && b1.blockers) || [];
   ok(blockers.length > 0, '(١ب) فيه blocker واحد على الأقل', blockers.length);
   ok(blockers.every((b) => b.why && String(b.why).trim().length > 3), '(١ج) كل blocker فيه سبب مكتوب (مش true/false بس)', blockers.map((b) => b.why));
+  // السبب لازم يكون **جملة** مش كود: paygate بيرجّع why='CREDIT_LIMIT' ورسالة عربية — الشاشة تعرض الجملة.
+  ok(blockers.every((b) => !/^[A-Z][A-Z_]{2,}$/.test(String(b.why || '').trim())), '(١ح) السبب جملة عربية مش كود إنجليزي (CREDIT_LIMIT/PAY_GATE)', blockers.map((b) => b.why));
   const conds = (b1 && b1.conditions) || [];
   ok(conds.length >= 5 && conds.every((c) => c.label && String(c.label).trim().length > 2), '(١د) الشروط كلها بترجع بالاسم (مش الممنوع بس)', conds.map((c) => (c.ok ? '✓' : '✗') + ' ' + c.label));
 

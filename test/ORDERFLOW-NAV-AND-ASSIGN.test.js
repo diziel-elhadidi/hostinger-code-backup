@@ -59,7 +59,9 @@ function mkdom() {
   ok(LBL['orderflow'] === 'مسار الطلبات', '(٢) اسم البند في القايمة «مسار الطلبات» (مش مفتاح لاتيني)', LBL['orderflow']);
 
   // صلاحية: مبيعات · إدارة · تشغيل بس
-  const allowedExpr = exprOf(APP, 'const allowed = (k) =>', 'const allowed = ').replace(/;\s*S\.allowed = allowed.*$/, '');
+  // allowed بقى على أكتر من سطر — بناخد من تعريفه لحد `S.allowed = allowed`
+  const _ai = APP.indexOf('const allowed = (k) =>'); const _ae = APP.indexOf('S.allowed = allowed', _ai);
+  const allowedExpr = APP.slice(_ai + 'const allowed = '.length, _ae).replace(/;\s*$/, '').trim();
   const allowedFor = (role) => new Function('m', '_allowedBase', 'return (' + allowedExpr + ');')({ user: { role: role, id: 1 } }, () => true);
   ['sales', 'admin', 'executive', 'operations'].forEach((r) => ok(allowedFor(r)('orderflow') === true, '(٣) ' + r + ' بيشوف الباب'));
   ['finance', 'data', 'reviewer', 'driver'].forEach((r) => ok(allowedFor(r)('orderflow') === false, '(٤) ' + r + ' مايشوفش الباب'));
