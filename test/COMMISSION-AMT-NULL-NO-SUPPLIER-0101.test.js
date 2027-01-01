@@ -41,8 +41,11 @@ const ins = (t, o) => { const k = Object.keys(o); return D.db.prepare('INSERT IN
 ins('parties', { code: 'CL-N', name: 'عميل بلا سعر مورد', type: 'عميل' });
 ins('parties', { code: 'SP-N', name: 'مورد', type: 'مورد' });
 ins('offers', { code: 'OF-N', client: 'CL-N', calc: 'بالطن', unit_price: 2000, qty_plan: 30, tons: 30, date: '2026-12-28' });
+ins('offers', { code: 'OF-B', client: 'CL-N', calc: 'بالطن', unit_price: 55000, qty_plan: 1, tons: 1, date: '2026-12-28' });
 // النقلة أ: سعر عميل مكتوب ٣٠ × ٢٠٠٠ = ٦٠٬٠٠٠ · مفيش سعر مورد خالص
 ins('operations', { code: 'OP-NOSUP', offer: 'OF-N', calc: 'بالطن', c_rate: 2000, tons: 30, qty_plan: 30, status: 'تم التسليم', start_date: '2026-12-28', c_cur: 'EGP', c_vat: 'نعم', approval: 'معتمد' });
+// النقلة ج: سعر عميل ٥٥٬٠٠٠ تحت التكلفة (مورد ٤٨٬٠٠٠ + وكيل + تأمين) — الباقي سالب
+ins('operations', { code: 'OP-BELOW', offer: 'OF-B', calc: 'بالطن', c_rate: 55000, s_rate: 48000, tons: 1, qty_plan: 1, status: 'تم التسليم', start_date: '2026-12-28', c_cur: 'EGP', s_cur: 'EGP', c_vat: 'نعم', approval: 'معتمد' });
 // النقلة ب: نفس العميل **بسعر مورد** ٣٠ × ١٦٠٠ = ٤٨٬٠٠٠ — الشغل السليم
 ins('operations', { code: 'OP-WITHSUP', offer: 'OF-N', calc: 'بالطن', c_rate: 2000, s_rate: 1600, tons: 30, qty_plan: 30, status: 'تم التسليم', start_date: '2026-12-28', c_cur: 'EGP', s_cur: 'EGP', c_vat: 'نعم', approval: 'معتمد' });
 D.bump();
@@ -84,6 +87,20 @@ console.log('— ٦) الدفتر —');
 let jl = []; try { const jb = require(path.join(ROOT, 'journal')).build({ showTest: true }); jl = Array.isArray(jb) ? jb : ((jb && (jb.entries || jb.rows)) || []); } catch (e) { jl = []; }
 const commEntries = (jl || []).filter((l) => String(l.operation || '') === 'OP-NOSUP' && /عمولة/.test(JSON.stringify(l)));
 ok(commEntries.length === 0, '(٦) مفيش قيد عمولة للنقلة الناقصة', commEntries.length);
+
+console.log('— ٧) الباقي السالب ⇒ خسارة تحت التكلفة، مش عمولة سالبة ومش صفر —');
+// قرار main ١ يناير ٢٠٢٧: سعر ٥٥٬٠٠٠ · مورد ٤٨٬٠٠٠ ⇒ commission_amt = null · below_cost_loss = ١٬٢٥٠
+//   (٥٥٬٠٠٠ − ٤٨٬٠٠٠ − وكيل ١٬١٠٠ − تأمين ٧٬١٥٠). الضريبة والحصص والدفتر مايتأثروش.
+const BL = op('OP-BELOW');
+ok(BL.commission_amt === null, '(٧) العمولة null — مش رقم سالب ومش صفر', BL.commission_amt);
+ok(BL.below_cost_loss > 0, '(٧) الخسارة متسجلة موجبة في below_cost_loss', BL.below_cost_loss);
+ok(BL._comm_missing === true && BL._comm_missing_reason === 'BELOW_COST', '(٧) العلم بيقول السبب: تحت التكلفة', BL._comm_missing_reason);
+ok(!TAX.items(c).some((x) => x.operation === 'OP-BELOW' && x.kind === 'عمولة'), '(٧) مفيش سطر ضريبة عمولة عليها', null);
+const rowBL = D.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-BELOW');
+const shBL = SH.build(rowBL, null, null);
+ok((shBL.lines || []).find((l) => l.kind === 'commission').amount === null, '(٧) الحصص: العمولة null مش سالب', (shBL.lines || []).find((l) => l.kind === 'commission').amount);
+const rep = K.belowCostTrips();
+ok((rep || []).some((r) => r.code === 'OP-BELOW' && r.below_cost_loss > 0), '(٧) تقرير «نقلات تحت التكلفة» بيعرضها', (rep || []).map((r) => r.code));
 
 console.log('\n' + pass + ' ✓ · ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });

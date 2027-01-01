@@ -439,6 +439,10 @@ function computeAll(opts) {
       o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;
       // ١ يناير ٢٠٢٧: العمولة مش محسوبة (ناقص سعر مورد) ⇒ null وعلم ظاهر — مش صفر صامت في الضريبة والحصص.
       o._comm_missing = (_cp.commission == null);
+      o._comm_missing_reason = (_cp.commission == null) ? (_cp.below_cost_loss > 0 ? 'BELOW_COST' : 'NO_SUPPLIER_PRICE') : null;
+      // ١ يناير ٢٠٢٧ (قرار main): الباقي السالب = خسارة تحت التكلفة، مش عمولة سالبة ومش صفر.
+      //   بتتسجل موجبة هنا، وبتظهر في كشف النقلة وفي تقرير «نقلات تحت التكلفة»، ومش بتدخل ضريبة/حصص/دفتر كإيراد.
+      o.below_cost_loss = _cp.below_cost_loss != null ? _cp.below_cost_loss : null;
       // وعاء العمولة المعروض لازم يقول الحقيقة: عرض مقبول / سعر مكتوب بإيد / سعر المورد
       if (_cp.source === 'hand_price') { o.commission_base_kind = 'hand_price'; o.commission_base_amt = round2(nolonC); }
       else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commission_base_amt = round2(_cp.agreed_price || 0); }
@@ -864,7 +868,7 @@ function statement(code, curArg, period) {
   // سطر «تحت التسوية» لازم يحمل القيمة الحقيقية: cinv/sinv بيتصفّروا لحد الاعتماد الإداري (سطر 408)
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = pending ? (isCl ? (N(o.cinv) || N(o.client_price)) : (N(o.sinv) || N(o.supplier_price))) : (isCl ? o.cinv : o.sinv);
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
-      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:862' }); return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? (o._kx ? 0 : (o.commission_amt == null ? null : N(o.commission_amt))) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
+      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:862' }); return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? (o._kx ? 0 : (o.commission_amt == null ? null : N(o.commission_amt))) : 0, below_cost_loss: o.below_cost_loss != null ? N(o.below_cost_loss) : null, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
       due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)),
       notes: (isCl || !o.held) ? (o.notes || '') : ((o.notes ? String(o.notes) + ' • ' : '') + 'مستحق موقوف — شكوى ' + String(o.hold_reason || '')), _id: o.id,
@@ -1262,4 +1266,17 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+// ١ يناير ٢٠٢٧ (قرار main): تقرير «نقلات تحت التكلفة» — الباقي طلع سالب ⇒ العمولة null والخسارة موجبة.
+//   المصدر الوحيد `below_cost_loss` على النقلة (clientprice) — مفيش حساب تاني هنا.
+function belowCostTrips() {
+  const c = computeAll();
+  return (c.R.operations || []).filter((o) => o._due !== false && N(o.below_cost_loss) > 0).map((o) => ({
+    code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || '',
+    client_price: o.client_price != null ? N(o.client_price) : null,
+    supplier_price: o.supplier_price != null ? N(o.supplier_price) : null,
+    below_cost_loss: N(o.below_cost_loss), commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
+    currency: o.c_cur || BASE,
+  }));
+}
+
+module.exports = { belowCostTrips, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};

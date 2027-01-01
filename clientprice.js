@@ -178,7 +178,7 @@ function buildPrice(input, ctx) {
   // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = **الباقي** على سعر النقل — مفيش نسبة بتحسبها. النسبة اتشالت من
   //   الإعدادات والتجاوزات (commission_pct): الهامش مش بيتعرف من غير التكلفة، وأي نسبة بديلة تبقى تخمين بلبس رقم.
   //   اللي فاضل هنا رقم النقلة نفسه للعرض، ومش بيدخل أي حساب.
-  const commPctR = { value: (num(i.commission_pct) != null ? +num(i.commission_pct) : 0), source: 'none' };
+  const commPctR = { value: (num(i.commission_pct) != null ? +num(i.commission_pct) : +require('./ratedefaults').DEFAULT_COMM_PCT), source: 'none' };
   const rate0 = +commPctR.value;
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
@@ -255,9 +255,14 @@ function buildPrice(input, ctx) {
   }
   // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = سعر النقل − سعر المورد − الوكيل − التأمين. الإداري **مش جزء منها**
   //   (سطر إيراد لوحده على الفاتورة)، والتأمين = القسط المكتوب وإلا احتياطي القاعدة. مفيش سعر مورد ⇒ null.
+  let belowCostLoss = null;
   { const _agentAmt = +(beforeAdmin * _agentRate).toFixed(2);
     const _insResid = (+insurance > 0) ? +insurance : +(insuranceReserve || 0);
-    commission = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null; }
+    const _resid = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null;
+    // ١ يناير ٢٠٢٧ (قرار main): الباقي السالب مش عمولة ومش صفر — العمولة null، والخسارة بتتسجل في
+    //   `below_cost_loss` (قيمة موجبة). عمولة سالبة بتقلب وعاء الضريبة وحصة الشريك، والصفر بيخبّي الخسارة.
+    if (_resid != null && _resid < 0) { commission = null; belowCostLoss = +Math.abs(_resid).toFixed(2); }
+    else commission = _resid; }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
@@ -310,7 +315,7 @@ function buildPrice(input, ctx) {
     hand_price: handPrice,
     components,
     supplier_price: +supplier.toFixed(2),
-    commission, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
+    commission, below_cost_loss: belowCostLoss, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
