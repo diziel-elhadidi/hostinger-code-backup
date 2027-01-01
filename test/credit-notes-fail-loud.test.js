@@ -18,7 +18,9 @@ let rows = null, err1 = null;
 try { rows = K.creditNoteLedgerRows(); } catch (e) { err1 = e; }
 ok(!err1, '(١) جدول مش موجود مابيرميش', err1 && err1.message);
 ok(Array.isArray(rows) && rows.length === 0, '(١) النتيجة فاضية (مفيش إشعارات)', JSON.stringify(rows));
-ok(typeof K.creditNotesSkipped === 'function' && !!K.creditNotesSkipped() && /no such table/i.test(String(K.creditNotesSkipped().message)), '(١) التخطي متسجل للشفافية', typeof K.creditNotesSkipped);
+// ١ يناير ٢٠٢٧ (C-LAZY-TABLES-SILENT-EMPTY): الجدول الغايب بيتعمل والقراية تتعاد — مفيش تخطي يتسجل أصلًا.
+ok(Number(D.db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name='credit_notes'").get().c) === 1, '(١) الجدول الغايب اتعمل بدل التخطي');
+ok(typeof K.creditNotesSkipped === 'function' && K.creditNotesSkipped() === null, '(١) مفيش تخطي متسجل (القراية نجحت)', JSON.stringify(K.creditNotesSkipped && K.creditNotesSkipped()));
 
 // (٢) فشل حقيقي => بيطلع للمستدعي
 const orig = D.db.prepare.bind(D.db);

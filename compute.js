@@ -172,13 +172,13 @@ function creditNoteLedgerRows() {
   // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
   // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
   // LAZY-TABLES-SILENT-EMPTY (C-LAZY-TABLES-SILENT-EMPTY · ١ يناير ٢٠٢٧): «جدول مش موجود» كان بيرجّع فاضي
-  // (الإشعارات تختفي من الدفتر). دلوقتي بنعمل الجدول ونقرا تاني (lazyread.withTable)، وأي فشل باقي
-  // بيتسجل في procsafe ويتعلّم في creditNotesSkipped() — مش بيتبلع.
+  // (الإشعارات تختفي من الدفتر). دلوقتي بنعمل الجدول ونقرا تاني (lazyread.withTable). أي فشل تاني بيتسجل
+  // في procsafe وبيطلع للمستدعي زي ما هو (CREDIT-NOTES-FAIL-LOUD — فلوس العميل ماتختفيش في السكوت).
   try { rows = require('./lazyread').withTable(() => D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(), 'compute.creditNoteLedgerRows'); }
   catch (e) {
     _cnSkipped = { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
     try { require('./procsafe').note('credit_notes_read_failed', e, { where: 'compute.creditNoteLedgerRows' }); } catch (x) { }
-    return out;
+    throw e;
   }
   _cnSkipped = null;
   for (const n of rows) {

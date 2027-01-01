@@ -28,9 +28,13 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
     let b2 = null, e2 = null;
     try { b2 = J.build(); } catch (e) { e2 = e; }
     ok('٢) جدول ناقص مايكسرش الدفتر', !e2, e2 && String(e2.message));
-    ok('٢) التخطي مسجّل في missingLedger', J.missingLedger().indexOf('invoices') >= 0, JSON.stringify(J.missingLedger()));
+    // ١ يناير ٢٠٢٧ (C-LAZY-TABLES-SILENT-EMPTY): الجدول الغايب بيتعمل من schema.sql والقراية تتعاد،
+    // فمفيش تخطي يتسجل — الفاتورة تفضل المرجع (قبل كده: «مسجّل في missingLedger» والقيود ناقصة).
+    ok('٢) جدول الفواتير اتعمل تاني بدل التخطي', Number(D.db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name='invoices'").get().c) === 1);
+    ok('٢) مفيش جدول متسجل ناقص', J.missingLedger().length === 0, JSON.stringify(J.missingLedger()));
 
     // ٣) خطأ حقيقي (جدول موجود بعمود ناقص) ⇒ يطلع بصوت عالي، مش أرقام غلط في السكوت
+    D.db.prepare('DROP TABLE IF EXISTS invoices').run();
     D.db.prepare('CREATE TABLE invoices (code TEXT)').run();
     let e3 = null, b3 = null;
     try { b3 = J.build(); } catch (e) { e3 = e; }
