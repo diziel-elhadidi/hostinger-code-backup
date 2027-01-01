@@ -335,6 +335,29 @@ const finSee = (u, f) => canSeeFin(u) || (!!f.see && f.see.includes(u.role));   
 // D25 (قرار Main 2026-12-09): أي دور يقرر بلاغ عجز يجب أن يقرأ المبالغ التي يقررها. قراءة فقط — ومسار الكتابة (finSee) لم يتغير.
 const shortageDecider = (u) => !!u && (u.role === 'admin' || u.role === 'accountant');
 const finRead = (u, f) => finSee(u, f) || (!!f.decideRead && shortageDecider(u));
+// TRIP-EDIT-FORM-OPENS-EMPTY (٢ يناير ٢٠٢٧ · صف ٤١٢٩ مانع): فورم «تعديل» العملية كان بيفتح فاضي
+//   (مكان التحميل · مكان التنزيل · المشروع · المسافة · مدة الرحلة) لأن القيم دي متخزنة على **الطلب**
+//   والسيرفر كان بيعرض الأسماء منه وبيسيب حقول النقلة null — فالفورم (اللي بيقرا حقول النقلة)
+//   كان بيعرض فاضي، والحفظ بعدها يكتب الفاضي على النقلة.
+//   الإصلاح **قراءة بس**: الحقول الناقصة على النقلة بتتعمّر من الطلب المربوط. الأولوية دايمًا
+//   للقيمة المتخزنة على النقلة — التعمير للـnull/الفاضي فقط، ومفيش كتابة على أي صف هنا.
+//   **مش بنعمّر `distance_km` ولا `trip_hours`**: دول مُدخلات تسعير (compute.js:666 بيحسب سعر
+//   المعادلة من `o.distance_km`، والصف لو فاضي بيدخل بصفر). قياس فعلي: حفظ «من غير تعديل» بعد
+//   تعميرهم بيكتب ١٢٠ مكان null على النقلة — يعني الصف بيتغيّر في القاعدة بسبب ضغطة حفظ مش
+//   تعديل. القيم لسه بتظهر في الشاشة من الطلب، والقرار فيها لمحمد/main.
+const OP_FILL_FROM_OFFER = ['from_place_id', 'to_place_id', 'project'];
+function opFillFromOffer(out, row, comp) {
+  try {
+    if (!out || !row || !row.offer) return out;
+    const off = (comp.R.offers || []).find(x => String(x.code) === String(row.offer));
+    if (!off) return out;
+    for (const k of OP_FILL_FROM_OFFER) {
+      const own = out[k];
+      if (own === null || own === undefined || own === '') { if (off[k] !== null && off[k] !== undefined && off[k] !== '') out[k] = off[k]; }
+    }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:opFillFromOffer' }); }
+  return out;
+}
 function visibleRow(e, row, u) {
   const def = M.entities[e]; const out = {};
   for (const f of def.fields) { if (f.hidden || (f.fin && !finRead(u, f)) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }
@@ -5276,7 +5299,7 @@ const SETTINGS_NOT_SAVED = [];
     //   ممنوعة في الكيانات المالية — «فاضية» أصدق من «صف مقترح». في غير المالي تفضل، والسيرفر بيوسمها
     //   بـ`_sample:1` + هيدر `X-Sample:1` (البند المتبقي عند وكيل الشاشات: SAMPLE-FLAG-IGNORED-BY-SCREENS).
     const SAMPLE_BLOCKED = new Set(['ledger', 'expenses', 'rent_bills', 'tax_payments', 'invoices', 'accounts', 'disputes', 'claims', 'settlements']);
-    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && !SAMPLE_BLOCKED.has(e) && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => { const _vr = visibleRow(e, r, u); if (e === 'operations') opFillFromOffer(_vr, r, comp); return withArch(r, _vr); }); if (!rows.length && !SAMPLE_BLOCKED.has(e) && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     // TRUCK-LICENSE-VALID-BUT-NO-DOCS (١ يناير ٢٠٢٧، قرار محمد): التاريخ والمستند **حقيقتين مختلفتين** —
     //   ممنوع دمجهم في حكم واحد. الحالة مركّبة: «ساري — بمستند» · «ساري — بدون مستند» (تحذير) · «منتهي».
     //   ومفيش قفل على النقلات بسببها: التحذير يظهر والقرار للأوبريشن.
@@ -5342,7 +5365,7 @@ const SETTINGS_NOT_SAVED = [];
     try { D.audit(u.username, 'nid_full_read', e, String(p[1]), { field: 'national_id' }); } catch (er) { require('./procsafe').note('swallowed_write', er, { where: 'server.js:5077' }); }
     return send(res, 200, { code: r.code, national_id: full }), true;
   }
-  if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
+  if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); const _vr = visibleRow(e, r, u); if (e === 'operations') opFillFromOffer(_vr, r, comp); return send(res, 200, withArch(r, _vr)); }
   if (method === 'POST' && p[1] === 'import') {
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req, 10e6);
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform);
