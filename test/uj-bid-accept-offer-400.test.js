@@ -87,7 +87,8 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(notif.some((n) => Number(n.user_id) === UOPS), 'الإشعار رايح لمستخدم operations', notif.map((n) => n.user_id));
 
   // الفاليديتور لسه شغال على إنشاء الطلب نفسه (مش اتشال)
-  r = await call('POST', '/api/portal/requests', TA, { bogus_field_xyz: 1 });
+  // PRICE-NOT-MANDATORY-61 (١ يناير): بوابة قبول السعر بتتفحص قبل الحقول الغريبة — من غيرها الـ٤٠٠ بييجي من البوابة مش الفاليديتور
+  r = await call('POST', '/api/portal/requests', TA, { bogus_field_xyz: 1, price_accepted: true });
   ok(/حقول غير معروفة في الطلب/.test(String(r.body)), 'الفاليديتور لسه بيمسك الحقول الغريبة على إنشاء الطلب', r.status);
 
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
