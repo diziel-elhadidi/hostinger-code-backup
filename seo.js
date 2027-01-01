@@ -105,7 +105,9 @@ const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return 
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
 function napHtml() { const S = D.getSettings(); const a = String(S.company_address || '').trim(), t = String(S.company_phone || '').trim();
-  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <span dir="ltr">${esc(t)}</span></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
+  // PUBLIC-FACTS-R01 (١ يناير ٢٠٢٧، أمر محمد): رقم محمد الشخصي ميتطبعش على الموقع.
+  //   الواتساب (201000192313) هو قناة التواصل المعلنة، والتليفون اتشال من الـNAP والـJSON-LD.
+  return (a ? `<span>${esc(a)}</span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
 // مواعيد العمل (من الإعدادات). لو فيها "24" بتتكتب في بيانات جوجل المنظمة كمفتوح طول الأسبوع.
 const hours = () => String(D.getSettings().company_hours || '').trim();
 const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' };
@@ -113,7 +115,9 @@ const open247 = () => /24/.test(hours());
 function orgLd(base) {
   const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
     description: 'وسيط شحن بري للبضائع في مصر: ' + (pricesOn() ? 'سعر استرشادي من الحاسبة، و' : '') + 'تتبع مباشر للشاحنة لحد التسليم.',   /* UI-198: مفيش وعد بسعر والأسعار مقفولة */ areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
-  const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
+  // PUBLIC-FACTS-R01: مفيش telephone في البيانات المنظمة — الرقم الشخصي ممنوع على الموقع،
+  //   والواتساب بيتعلن كرابط (waLink) مش كرقم في schema. لو رجع هنا، الفاحص هيمسكه.
+  const _telDropped = intlPhone(S.company_phone || S.emergency_whatsapp); if (_telDropped) { /* مقصود: مفيش telephone */ }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }
   if (open247()) o.openingHoursSpecification = ALWAYS;
   return o;
