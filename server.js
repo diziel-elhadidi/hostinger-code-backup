@@ -5873,6 +5873,12 @@ function serveStatic(req, res, url) {
     const fqw = path.join(__dirname, 'private', 'trackpub.html');
     if (fs.existsSync(fqw)) {
       if (TR.tooMany('trkw|' + clientIp(req), 240)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
+      // PUBLIC-LINK-TOKEN-MISSING-RETURNS-200 (٢ يناير ٢٠٢٧): الصفحة كانت بتتقدم لأي توكن شكله صح — حتى لو
+      //   مش موجود أو متلغي — لأن الفحص كان في الـAPI بس. التوكن بيتحقق هنا قبل أي حاجة، والفحص في السيرفر
+      //   مش في الواجهة: مفيش صفحة ولا بيانات بتوصل قبل التحقق.
+      let _wtl = null;
+      try { _wtl = TR.watchOf(String(pth).replace(/^\/w\//, '').replace(/\/+$/, '')); } catch (e) { _wtl = null; }
+      if (!_wtl || _wtl.revoked) return sendErr(res, 404, 'رابط التتبع غير صالح أو تم إيقافه. اطلب رابط جديد من الشركة.', 'This tracking link is invalid or has been stopped.', { headers: { 'X-Robots-Tag': 'noindex' } }), true;
       return sendFile(fqw, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
   }

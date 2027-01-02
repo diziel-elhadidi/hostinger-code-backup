@@ -50,7 +50,8 @@ for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعد
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
 const MT = M.DEFAULT_LISTS.truck_types;
-ok(MT.length === 19, 'meta.js truck_types ١٩ (typecode.LABELS)', MT.length);
+// DINA-REMOVED (قرار محمد ٤:٤٧م، كوميت 18dce452): «دينا» اتشالت ⇒ المصدر ١٨ مش ١٩.
+ok(MT.length === 18, 'meta.js truck_types ١٨ بعد شيل «دينا» (typecode.LABELS)', MT.length);
 ok(MT.includes('تريلا صهريج') && MT.includes('فرداني') && MT.includes('رأس'), 'الستة لسه في قايمة المالك في meta.js');
 
 // ---------- ٥) التوصيل في المسارات ----------
@@ -81,7 +82,9 @@ ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قرا
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 // المسار الداخلي مالوش حارس العميل — ليه حارس النوع العام (trucktype.assert) على أي كتابة offers.
 ok(!srv.includes("clienttrucktypes').assertClientTruckType"), 'server.js مابيستخدمش حارس العميل (المسار الداخلي مش مسار عميل)');
-ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert)');
+// الحارس بقى بياخد وسيط تاني (previous) للتسامح مع القيم القديمة على التعديل — الregex القديم
+// كان بيطلب الشكل القديم بالحرف فيفشل على حارس موجود. بنقبل الوسيط الاختياري.
+ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type[^)]*\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert)');
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------

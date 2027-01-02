@@ -105,6 +105,8 @@ function bundle(roots, skip, maxDepth, cap) {
   t('١٠) وبالإنجليزي سطر أساس الوزن مترجم', /Weight basis/.test(en) && /Actual 14\.98 t/.test(en) && /agreed 5 t/.test(en), en.slice(0, 500));
   // بيانات المستخدم (اسم السواق/البضاعة) بتفضل زي ما هي — اللي بنتحقق منه هو الوحدات والعناوين
   t('١١) مفيش «طن»/«كجم» عربي في الشاشة الإنجليزية', !/طن/.test(en) && !/كجم/.test(en), en.slice(0, 500));
+  // WEIGHT-UNIT-ON-CLIENT (إنجليزي): «بالوزن» قيمة نظامية (أساس الحساب) — لازم تتترجم زي باقي القيم
+  t('١٢) وقيمة «بالوزن» اتترجمت (by weight) مش عربي', !/بالوزن/.test(en) && /by weight/i.test(en), en.slice(0, 600));
 
   console.log('\nWEIGHT-UNIT-ON-CLIENT: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
