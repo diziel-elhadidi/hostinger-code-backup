@@ -269,7 +269,9 @@ function calcFromSplit(s, pctObj) {
     admin_pct: _pctOf(s.admin),
     agent_setting_pct: _pctOfTruck(s.agent),          // نسبة الوكيل من سعر العربية (زي القاعدة)
     truck_pct: _pctOf(s.cost_budget),
-    diesel_pct: _pctOf((+s.comm || 0) - (+s.admin || 0)),   // عمولة ديزل وحدها (s.comm = صافي ديزل شامل الإداري)
+    // DIESEL-PCT-DISPLAY (أمر main ٢ يناير ٢٠٢٧): النسبة المعروضة = صافي ديزل ÷ B (٨٪)،
+    //   مش (comm − الإداري) اللي كانت بتطلع ٥٪. الحساب نفسه ما اتغيّرش — العرض بس.
+    diesel_pct: _pctOf(s.diesel_net != null ? s.diesel_net : ((+s.comm || 0) - (+s.admin || 0))),
     diesel_plus_admin_pct: _pctOf(s.dizel_take),      // اللي ديزل بتقبضه فعلًا
     insurance_pct: _pctOf(s.insurance_reserved || 0),
   };

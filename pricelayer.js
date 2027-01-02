@@ -778,6 +778,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٣١ ديسمبر ٢٠٢٦ (انحدار rates-3-5-2): مع قسط مكتوب، dieselTotal هو الباقي بعد المالك
     // والقسط والوكيل **بعد** ما الإداري اتضاف للسعر — فخصم الإداري تاني كان بيدّي −٢٠٠ بدل ١٠٠.
     comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal, owner_gross: s.owner_gross, owner_expenses: s.owner_expenses,
+    // DIESEL-FIELDS-NAMED (أمر main ٢ يناير ٢٠٢٧): حقل بمعنيين = رقم بيغلط من غير ما حد ياخد باله.
+    //   diesel_total = اللي ديزل بتقبضه قبل الوكيل والتأمين · diesel_net = صافي ديزل بعدهم (٨٪).
+    diesel_total: dieselTotal,
+    diesel_net: (s.diesel_net_after_agent_and_insurance != null ? s.diesel_net_after_agent_and_insurance : r2(dieselTotal - (+s.agent || 0) - (+insReserved || 0))),
+    diesel_net_pct: (() => { const _n = (s.diesel_net_after_agent_and_insurance != null ? s.diesel_net_after_agent_and_insurance : r2(dieselTotal - (+s.agent || 0) - (+insReserved || 0))); const _b = +s.base_b || 0; return _b > 0 ? r2(_n / _b) : null; })(),
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
