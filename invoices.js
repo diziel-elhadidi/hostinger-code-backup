@@ -838,6 +838,11 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // INVOICE-NO-CLOSE-CHECK (٢ يناير ٢٠٢٧): الفاتورة كانت بتطلع لنقلة لسه مفتوحة (اتشافت على تيست:
   //   INV-2027-000001 طلعت والنقلة مش مقفولة). الشرط ده **جنب** شرط الموافقة مش بدله — الاتنين لازم يتحققوا:
   //   سعر معتمد **و** النقلة مقفولة (closed_at متسجل بإثبات تسليم).
+  // CLOSE-ON-READ (٢ يناير ٢٠٢٧): النقلة القديمة اللي اتسجلت «تم التسليم» قبل نشر الإقفال التلقائي
+  //   مالهاش أي مسار يقفلها (إعادة تسجيل المرحلة بترجع «مسجلة بالفعل») ⇒ الفاتورة تفضل مرفوضة للأبد.
+  //   الإقفال هنا بنفس شرط pflow: مسلمة + POD + closed_at فاضي. مسلمة بلا POD ⇒ مفيش إقفال.
+  try { require('./pflow').ensureClosed(String(opCode), 'system'); }
+  catch (_ecl) { try { require('./procsafe').note('swallowed_write', _ecl, { where: 'invoices.js:ensureClosed' }); } catch (_e2) {} }
   { const _cl = db.prepare('SELECT closed_at, proof_doc_id FROM operations WHERE code=?').get(String(opCode)) || {};
     if (!_cl.closed_at) { const e = new Error('لازم تقفل النقلة الأول قبل إصدار الفاتورة — مفيش فاتورة على نقلة مفتوحة (إثبات التسليم هو اللي بيقفلها).'); e.status = 400; e.code = 'INVOICE_TRIP_NOT_CLOSED'; throw e; } }
   // 2026-12-21 (تدقيق النسب — قرار محمد ١٩ ديسمبر): سعر العميل بيتقارن بـpricelayer.splitPrice
