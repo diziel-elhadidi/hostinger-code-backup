@@ -12341,7 +12341,7 @@ function pricePanel(row) {
               : tr('ارفعه على ملف العميل');
         const _tone = (x) => _code(x) === 'rejected' ? 'var(--bad,#b3261e)' : _code(x) === 'waiting' ? 'var(--muted-fg,#6b7280)' : 'var(--warn-fg,#a15c00)';
         const _docRow = (x, last) => h('div', { class: 'dz-docrow', style: 'padding:7px 0;border-bottom:' + (last ? '0' : '1px solid var(--line,#e6e6e6)') },
-          h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' },
+          h('div', { style: 'display:flex;align-items:center;justify-content:flex-start;gap:8px' },
             h('b', { style: 'font-size:13px' }, String((x && x.kind) || '')),
             h('span', { class: 'dz-badge', style: 'flex:0 0 auto;padding:1px 9px;border-radius:10px;font-size:11px;font-weight:700;color:#fff;background:' + _tone(x) }, tr(String((x && x.state) || '')))),
           h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, _act(x) + ((x && x.note) ? ' — ' + String(x.note) : '')));
