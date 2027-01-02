@@ -339,6 +339,20 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       // drvgate.logStart and wired to nothing. Now recorded with MOVE_LOAD (5).
       if (st === NUM.MOVE_LOAD) { try { require('./drvgate').logStart({ code: o.code, driver: driverOf(u) }, { lat: isFinite(+b.lat) ? +b.lat : null, lon: isFinite(+b.lng) ? +b.lng : null, selfieDoc: b.selfie_doc || b.selfie || null, byUser: u.username }); } catch (e) { try { D.audit(u.username, 'driver_start_log_failed', 'operations', o.code, { error: String((e && e.message) || e) }); } catch (e2) {} } }
       const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = require('./dzday').today(); }
+      // INVOICE-NEEDS-CLOSED-AT (٢ يناير ٢٠٢٧، قرار main): «تم التسليم» كان بيسجل الحالة وبس، وclosed_at
+      //   يفضل فاضي — والفاتورة بتشترط closed_at ⇒ مفيش فاتورة على أي نقلة. الإقفال = إثبات تسليم
+      //   (pflow.close، والمستند لازم يكون على النقلة دي — pflow.js:82-90). النقلة اللي بلا POD
+      //   **تفضل مفتوحة** (قاعدة محمد: مفيش مهمة تتقفل من غير إثبات مرفق) — مفيش أي تخفيف للشرط.
+      if (st === NUM.UNLOAD) {
+        try {
+          const _PF = require('./pflow');
+          const _stt = _PF.state(o.code);
+          if (!_stt.closed_at) {
+            const _doc = D.db.prepare("SELECT id FROM attachments WHERE entity='operations' AND ref_code=? AND (kind LIKE '%pod%' OR kind LIKE '%POD%' OR kind LIKE '%تسليم%') ORDER BY id DESC LIMIT 1").get(String(o.code));
+            if (_doc) _PF.close({ code: o.code }, 'operations', u.username, _doc.id, null);
+          }
+        } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'stages.js:invoice-needs-closed-at' }); }
+      }
       if (st === NUM.AT_LOAD && odo != null) patch.odo_start = odo;
       if (st === NUM.UNLOAD && odo != null) patch.odo_end = odo;
       if (Object.keys(patch).length) D.update('operations', o.code, patch, u.username);
