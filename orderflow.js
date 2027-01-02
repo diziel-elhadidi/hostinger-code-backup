@@ -93,6 +93,25 @@ function docsInfo(code) {
   };
 }
 
+// ---------- صفوف بوابة المستندات للشاشة ----------
+// DOC-GATE-SCREEN-ROW (٢ يناير ٢٠٢٧): شاشة التسعير لازم تعرض **كل** مستند ناقص/مرفوض/مستني
+//   كسطر باسمه وحالته قبل الضغط — مش رسالة عامة بعد المحاولة.
+//   المصدر هو نفسه اللي بيحرس الزرار (docsInfo ⇒ pricingBlocker) — مفيش شرط تاني للشاشة.
+//   كل صف بيحمل code للترجمة على الشاشة، والقيم المخزّنة (اسم المستند وحالته) بتتبعت زي ما هي.
+const DOC_ROW_CODES = { type: 'type', missing: 'missing', rejected: 'rejected', waiting: 'waiting' };
+function docRowsFrom(d) {
+  d = d || {};
+  const rows = [];
+  if (!d.kind) rows.push({ kind: 'نوع الحساب', state: DOCS_MISSING, code: DOC_ROW_CODES.type, note: d.why || null });
+  for (const kind of (d.need || [])) {
+    if ((d.missing || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_MISSING, code: DOC_ROW_CODES.missing, note: null });
+    else if ((d.rejected || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_REJECTED, code: DOC_ROW_CODES.rejected, note: d.rejected_note || null });
+    else if ((d.unapproved || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_WAIT, code: DOC_ROW_CODES.waiting, note: null });
+  }
+  return rows;
+}
+function docRows(code) { return docRowsFrom(docsInfo(code)); }
+
 function salesName(code) {
   const c = String(code || ''); if (!c) return '';
   try { const e = D.db.prepare('SELECT name FROM employees WHERE code=?').get(c); return e ? String(e.name || c) : c; } catch (err) { return c; }
@@ -104,7 +123,7 @@ function stageOf(code) {
   if (!r) return { code: String(code || ''), stage: 'missing', why: 'الطلب غير موجود' };
   const st = String(r.status || '').trim();
   const appr = String(r.approval || '').trim();
-  const docs = docsInfo(code);
+  const _dInfo = docsInfo(code); const docs = Object.assign({}, _dInfo, { rows: docRowsFrom(_dInfo) });   // نفس المصدر + صفوف الشاشة
   const priced = Number(r.price) > 0 || Number(r.unit_price) > 0;
   let stage;
   if (appr === 'مرفوض' || st === 'مرفوض' || st === 'ملغي' || st === 'تم الاتفاق') stage = 'closed';
@@ -443,4 +462,4 @@ async function route(ctx) {
   throw nf('مسار غير موجود');
 }
 
-module.exports = { checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
+module.exports = { docRows, docRowsFrom, checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
