@@ -112,6 +112,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
+    // DRIVER-ACCEPT-BODY-ONLY-OK (٤٠٢٥): التطبيق بينادي POST /api/driver/accept والكود في الـbody،
+    // والسيرفر كان عنده /api/driver/ops/<code>/accept بس ⇒ ٤٠٤ لكل ضغطة «قبول» من التطبيق.
+    // نفس المعالج (OA.decideDriver) مش نسخة تانية، والمسار القديم شغال زي ما هو.
+    if (p[1] === 'accept' && !p[2] && method === 'POST') {
+      let ba = {}; try { ba = (await readBody(req, 4000)) || {}; } catch (e) { ba = {}; }
+      const _oc = String(ba.code || ba.trip_code || ba.op || ba.operation || '').trim();
+      if (!_oc) throw bad('اكتب كود الرحلة في code — أو استخدم POST /api/driver/ops/<code>/accept');
+      try { const ra = OA.decideDriver(u, d.code, _oc, ba.ok === true, ba.note); return send(res, 200, ra), true; }
+      catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+    }
     if (p[1] === 'arrive-load' && method === 'POST') {   // UI-017 (2026-12-22): الشاشة كانت بتنادي مسار مش موجود ⇒ 404 ووقت الوصول مش بيتسجل
       let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { b = {}; }
       const _code = String(b.code || b.trip_code || '').trim();
