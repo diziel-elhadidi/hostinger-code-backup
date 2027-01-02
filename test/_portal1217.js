@@ -35,6 +35,7 @@ module.exports = function run(body) {
     // ٢ يناير ٢٠٢٧: D.insert بيرجّع صف مش نص — كود العميل بيتجاب من الصف (أو من الـid) بدل ما يبقى undefined.
     let party = typeof PT === 'string' ? PT : (PT && (PT.code || PT.id));
     if (party != null && (typeof party === 'number' || /^\d+$/.test(String(party)))) { const _pr = D.db.prepare('SELECT code FROM parties WHERE id=?').get(Number(party)); party = (_pr && _pr.code) || party; }
+    try { D.bump(); } catch (e) {}
     D.db.prepare("UPDATE parties SET status='نشط', contact='مسؤول', address='عنوان قديم' WHERE code=?").run(party);
     const pw = 'Qa!' + crypto.randomBytes(9).toString('base64url'); const h = D.hashPw(pw);
     const uid = Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email,phone) VALUES('qa-1217','عميل اختبار','portal',?,?,?,'{}',0,1,?,'qa1217@example.com','01000000017')").run(h.salt, h.hash, party, D.now()).lastInsertRowid);
