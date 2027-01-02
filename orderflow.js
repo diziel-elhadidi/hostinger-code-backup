@@ -23,9 +23,9 @@ const ROLES = require('./roles');
 
 const Q = {
   review: { key: 'review', title: 'مراجعة الطلبات', roles: ['sales', 'admin', 'executive'] },
-  sales: { key: 'sales', title: 'توزيع المبيعات', roles: ['sales', 'admin', 'executive'] },
+  sales: { key: 'sales', title: 'توزيع المبيعات', roles: ['sales', 'admin', 'executive', 'ops_mgr'] },   // OFFER-NEEDS-SALES-ASSIGN: مدير التشغيل يوزّع
   docs: { key: 'docs', title: 'مراجعة الوثائق', roles: ['operations', 'admin', 'executive'] },
-  pricing: { key: 'pricing', title: 'التسعير', roles: ['sales', 'admin', 'executive'] },
+  pricing: { key: 'pricing', title: 'التسعير', roles: ['sales', 'admin', 'executive', 'ops_mgr'] },   // OFFER-NEEDS-SALES-ASSIGN: مدير التشغيل يسعّر
   trucks: { key: 'trucks', title: 'قبول الشاحنات', roles: ['data', 'admin', 'executive'] },
 };
 const OPEN = ['جديد', 'ناقص بيانات', 'قيد التسعير', 'مرسل للعميل', 'تفاوض'];
@@ -37,6 +37,8 @@ const APPROVED = 'معتمد';
 const PENDING = 'بانتظار الموافقة';
 
 const roleOf = (u) => { try { return ROLES.normalizeRole(u && u.role).role; } catch (e) { return String((u && u.role) || ''); } };
+// OFFER-NEEDS-SALES-ASSIGN: ops_mgr دور متعطّل فبيتطبّع لـoperations — بنقارن الدور الكامل كمان عشان يبان
+const roleFullOf = (u) => { try { return String(ROLES.fullRole(u) || ''); } catch (e) { return String((u && u.role) || ''); } };
 const empOf = (u) => String((u && u.employee) || '');
 const who = (u) => String((u && (u.name || u.username)) || 'system');
 
@@ -212,7 +214,14 @@ function pricingBlocker(code, o) {
   //   كان: التسعير مرفوض لحد ما approval='معتمد'، والاعتماد الوحيد (offers-accept) بيرفض لو price<=0
   //   ⇒ أي عرض اتعمل من غير سعر مالوش أي مسار يتسعّر. الترتيب الصح: سعّر الأول، والاعتماد يتحقق من السعر.
   //   الاعتماد لسه بيتحقق من السعر (offers-accept.js: price>0) — الشرط اتشال من التسعير بس، مش من الاعتماد.
-  if (!String(r.sales_emp || '').trim()) return 'الطلب لسه مش موزّع على مبيعات — وزّعه الأول من طابور توزيع المبيعات.';
+  if (!String(r.sales_emp || '').trim()) {
+    // OFFER-NEEDS-SALES-ASSIGN (٢ يناير ٢٠٢٧، قرار main): كان أي عرض من غير توزيع مقفول على التسعير للأبد —
+    //   ولو مفيش موظف مبيعات أصلًا، التوزيع على حد مش موجود مستحيل ⇒ العرض مايتسعّرش. القاعدة:
+    //   **مفيش موظف مبيعات ⇒ الأدمن/مدير التشغيل يسعّر من غير توزيع** (وبيتسجل). فيه موظفين ⇒ التوزيع الأول.
+    const none = (() => { try { return salesPool().length === 0; } catch (e) { return false; } })();
+    const byRole = ['admin', 'ops_mgr'].indexOf(roleOf(o && o.u)) >= 0 || ['admin', 'ops_mgr'].indexOf(roleFullOf(o && o.u)) >= 0;
+    if (!(none && byRole)) return 'الطلب لسه مش موزّع على مبيعات — وزّعه الأول من طابور توزيع المبيعات.';
+  }
   const d = docsInfo(code);
   if (d.state !== DOCS_PASSED) {
     const why = d.state === DOCS_MISSING ? ('ناقصة: ' + ((d.missing || []).join('، ') || d.why || 'وثائق العميل'))
@@ -226,7 +235,7 @@ function pricingBlocker(code, o) {
 function assertPricing(code, patch, u, raw) {
   const touches = Object.keys(patch || {}).some((k) => PRICE_FIELDS.indexOf(k) >= 0 && String(patch[k] == null ? '' : patch[k]) !== '');
   if (!touches) return;
-  const why = pricingBlocker(code);
+  const why = pricingBlocker(code, { u: u });
   if (!why) return;
   // سبب التجاوز بييجي من جسم الطلب الخام (prepare بيرمي أي حقل مش في meta)
   const reason = String(((raw && raw.docs_override_reason) || (patch && patch.docs_override_reason) || '')).trim();
@@ -255,15 +264,17 @@ function checkPriceConsistency(o) {
 function priceOffer(code, o) {
   o = o || {};
   const u = o.u;
-  if (Q.pricing.roles.indexOf(roleOf(u)) < 0) { const e = new Error('التسعير للمبيعات بس'); e.status = 403; throw e; }
+  if (Q.pricing.roles.indexOf(roleOf(u)) < 0 && Q.pricing.roles.indexOf(roleFullOf(u)) < 0) { const e = new Error('التسعير للمبيعات بس'); e.status = 403; throw e; }
   const price = Number(o.price);
   if (!(price > 0)) { const e = new Error('اكتب سعر أكبر من صفر'); e.status = 400; throw e; }
   { const _r0 = rowOf(code); const _bad = checkPriceConsistency({ price: price, unit_price: (o.unit_price != null ? o.unit_price : _r0.unit_price), tons: _r0.tons, weight_kg: _r0.weight_kg });
     if (_bad) { const e = new Error(_bad.message); e.status = 400; e.code = _bad.code; throw e; } }
-  const why = pricingBlocker(code);   // بوابة الوثائق/التوزيع الأول — هي اللي بتمنع التسعير
+  const why = pricingBlocker(code, { u: u });   // بوابة الوثائق/التوزيع الأول — هي اللي بتمنع التسعير
   if (why) { const e = new Error(why); e.status = 409; e.code = 'DOCS_NOT_PASSED'; throw e; }
   const reason = String(o.reason || '').trim();
   if (reason.length < 5) { const e = new Error('سبب التسعير مكتوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
+  // OFFER-NEEDS-SALES-ASSIGN: التسعير من غير توزيع لازم يبان في التدقيق بسببه — مش استثناء صامت
+  try { const _r0b = rowOf(code); if (_r0b && !String(_r0b.sales_emp || '').trim()) D.audit(String((u && u.username) || 'system'), 'offer_price_without_sales_assign', 'offers', String(code), { reason: 'مفيش موظف مبيعات', by_role: roleOf(u) }); } catch (e) { }
   const r = rowOf(code);
   const basis = (() => { try { return require('./pricelayer').unitBasis(String(r.unit || '')); } catch (e) { return ''; } })();
   if (!basis) { const e = new Error('حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.'); e.status = 400; throw e; }
@@ -413,13 +424,13 @@ function partyQueue(u) {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'orderflow') return false;
-  const role = roleOf(u);
+  const role = roleOf(u), roleFull = roleFullOf(u);
   if (method === 'GET' && p[1] === 'queues') { return send(res, 200, { queues: queues(u) }), true; }
   if (method === 'GET' && p[1] === 'stage' && p[2]) { const s = stageOf(p[2]); if (s.stage === 'missing') throw nf('الطلب غير موجود'); return send(res, 200, s), true; }
   if (method === 'GET' && p[1] === 'my-queue') { return send(res, 200, partyQueue(u)), true; }
   if (method === 'GET' && p[1] === 'pool') { if (Q.sales.roles.indexOf(role) < 0) throw forbid('قايمة موظفي المبيعات للمبيعات والإدارة'); return send(res, 200, { pool: salesPool() }), true; }
   if (method === 'POST' && p[1] === 'assign' && p[2]) {
-    if (Q.sales.roles.indexOf(role) < 0) throw forbid('توزيع الطلبات على المبيعات للمبيعات والإدارة');
+    if (Q.sales.roles.indexOf(role) < 0 && Q.sales.roles.indexOf(roleFull) < 0) throw forbid('توزيع الطلبات على المبيعات للمبيعات والإدارة');
     const b = (await readBody(req)) || {};
     let to = String(b.to || '').trim();
     if (!to) { const em = empOf(u); to = em; }   // «خده لنفسي»: الموظف المرتبط بحساب المستخدم
