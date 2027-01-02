@@ -126,6 +126,11 @@ function defaults() {
     min_price: _defaultMinPrice(), km_factor: 1, round_to: 500, spread: _defaultSpread(), road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
     // ---- 2026-12-07: مدخلات المحور والحد المسموح والتكلفة والهامش (كلها إعدادات، لا أرقام في الكود) ----
     policy: { increase_pct: 0, max_weight_tons: 0, over_limit_pct: 0, over_limit_egp: 0, block_over: false },
+    // ROAD-COST (٢ يناير ٢٠٢٧ — أمر main): «مصروف الطريق شامل السعر ولا على العميل؟» كان سؤال
+    //   في الشاشة ومفيش له حقل. الحقل هنا، **مقفول وبصفر افتراضيًا** ⇒ صفر أثر على أي رقم لحد
+    //   ما الإدارة تحط مبلغ. mode='included' = المبلغ جوّه السعر (سطر عرض بس) ·
+    //   mode='on_client' = المبلغ بيتضاف على اللي العميل بيدفعه.
+    road_cost: { on: false, mode: 'included', amount: 0, currency: 'EGP' },
     truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
     axles: { on: true, options: [
       { n: 2, label: '٢ محور', max_tons: 0, mult: 1, add: 0 },
@@ -242,6 +247,9 @@ function clean(b, bad) {
 
   { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
   out.spread = num(b.spread ?? _defaultSpread(), 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
+  { const rc = b.road_cost || {}; const _m = (rc.mode === 'on_client') ? 'on_client' : 'included';
+    const _c = String(rc.currency || 'EGP').trim().toUpperCase().slice(0, 4);
+    out.road_cost = { on: rc.on === true, mode: _m, amount: num(rc.amount ?? 0, 'مصروف الطريق: المبلغ', 0, 1e7), currency: /^[A-Z]{3,4}$/.test(_c) ? _c : 'EGP' }; }
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
   out.routes = rs.map((r, i) => ({ from: txt(r.from, `المسار ${i + 1} (من)`, 40), to: txt(r.to, `المسار ${i + 1} (إلى)`, 40), km: num(r.km, `المسار ${i + 1} (كم)`, 1, 5000) }));
   const ps = Array.isArray(b.places) ? b.places : []; if (ps.length > 300) throw bad('الأماكن الإضافية: 300 مكان بحد أقصى');
