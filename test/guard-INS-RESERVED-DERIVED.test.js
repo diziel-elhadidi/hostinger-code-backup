@@ -16,10 +16,11 @@ let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 const now = D.now();
-const opRow = (code) => ({ code, client: 'C1', truck: 'TR1', status: 'جاري التنفيذ', start_date: '2027-01-01', c_cur: 'جنيه', s_cur: 'جنيه', client_price: 103000, c_rate: 103000, s_rate: 80000, qty_plan: 1, tons: 20, calc: 'بالنقلة (مبلغ مقطوع)', approval: 'معتمد', is_test: 0, created_at: now });
+const opRow = (code) => ({ code, client: 'C1', truck: 'TR1', status: 'جاري التنفيذ', start_date: '2027-01-01', c_cur: 'جنيه', s_cur: 'جنيه', client_price: 103000, c_rate: 103000, s_rate: 100000, qty_plan: 1, tons: 20, calc: 'بالنقلة (مبلغ مقطوع)', approval: 'معتمد', is_test: 0, created_at: now });
 H.ins('parties', { code: 'C1', type: 'عميل مباشر', name: 'عميل تأمين', status: 'نشط', approval: 'معتمد', credit_limit: 500000, created_at: now });
 H.ins('operations', opRow('OP-ID1'));   // هيتقفل
 H.ins('operations', opRow('OP-ID2'));   // مش هيتقفل
+try { D.setSetting('insurance_reserve_pct', 0.13); D.setSetting('insurance_off', '0'); } catch (e) { }   // التأمين مفتوح (أمر محمد 343893714 + 344048445)
 D.bump();
 TS.freezeRates('OP-ID1', { by: 'qa' });
 
@@ -34,7 +35,8 @@ ok(row1.insurance_reserve_pct != null && +row1.insurance_reserve_pct > 0, '(٢) 
 // (٣) المبلغ = الأساس B × النسبة — محسوب، مش مخزّن
 const insOf = (code) => { D.bump(); const o = K.computeAll().maps.ops.get(code) || {}; return { amt: r2(o.insurance_reserved), owner: r2(o.owner_net) }; };
 const own = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('../ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('../ratedefaults').DEFAULT_TRUCK_PCT; } })();
-const B = r2(80000 / own);
+// ٢ يناير ٢٠٢٧: اصطلاح B-IS-INPUT — سعر المورد = الناولون نفسه، مفيش قسمة على نسبة المالك.
+const B = 100000;
 const i1 = insOf('OP-ID1');
 ok(i1.amt === r2(B * (+row1.insurance_reserve_pct || 0)), '(٣) المحجوز = B × النسبة (مش سعر المورد × النسبة)', { amt: i1.amt, b: B, pct: row1.insurance_reserve_pct });
 ok(i1.amt === 13000, '(٣) مالك ٨٠٬٠٠٠ ونسبة ١٣٪ ⇒ ١٣٬٠٠٠', i1.amt);
