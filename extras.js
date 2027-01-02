@@ -408,6 +408,13 @@ async function route(ctx) {
     if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البتّ في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).');
     { const _mt = require('./moneytiers').check(u, x.amount); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
+    // EXPENSE-LIMIT-BYPASS-ON-APPROVE (٢ يناير ٢٠٢٧): السقف كان على الإنشاء بس. فوق السقف
+    // مابيتعتمدش غير بصلاحية أعلى (مالك/أدمن/تنفيذي/مدير مالي)، والقرار بيتسجل.
+    if (p[2] === 'approve') {
+      const _el = require('./expenselimit').checkApprove(x, u);
+      if (!_el.ok) throw forbid(_el.message);
+      if (_el.above) { try { D.audit(u.username, 'expense_approve_above_cap', 'expenses', x.code, { amount: x.amount, cap: _el.cap, role: require('./expenselimit').roleOf(u) }); } catch (e) {} }
+    }
     // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز
     // لحد تأكيد المالك. المفتاح money_owner_confirm مطفي افتراضيًا = صفر تغيير في السلوك.
     if (p[2] === 'approve') require('./spendgate').check({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', requester: x.created_by || null, party: x.payee || x.category || null, user: u, bad: bad, NT: NT });
