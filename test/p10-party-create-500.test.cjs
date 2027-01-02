@@ -1,17 +1,20 @@
 'use strict';
 // عيب: إنشاء طرف/سائق/وكيل من الـAPI بيرجع ٥٠٠ «Assignment to constant variable»
-//   server.js:4844 — `out = require('./persons').enforceEntity(...)` بينما `out` معرّفة const فوق.
+//   server.js — `out = require('./persons').enforceEntity(...)` بينما `out` معرّفة const فوق.
 // القياس: إنشاء طرف حقيقي من الـAPI وقراءة الرد + قراءة القاعدة.
-const H = require('./_browserharness.js');
+// (٢ يناير ٢٠٢٧) كان بيعتمد على test/_browserharness.js المش موجود ⇒ كان بيموت قبل أول فحص.
+//   بقى على _evharness زي باقي التيستات.
+const H = require('./_evharness').boot('p10party500');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  [' + x + ']' : '')); } else { pass++; console.log('  ok   ' + l + (x ? '  [' + x + ']' : '')); } };
 
 (async () => {
-  const s = await H.start('p10party500');
-  const post = async (p, b) => { const r = await fetch(s.base + p, { method: 'POST', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify(b) }); return { st: r.status, t: (await r.text()).slice(0, 160) }; };
+  const uid = H.user('p10-admin', 'admin');
+  const cookie = H.sess(uid);
+  const post = async (p, b) => { const r = await H.call('POST', p, { body: b, cookie }); return { st: r.status, t: String(r.body || '').slice(0, 160) }; };
 
-  const metaR = await fetch(s.base + '/api/meta', { headers: { cookie: s.cookie, 'x-requested-with': 'app' } });
-  const metaJ = await metaR.json().catch(() => ({}));
+  const metaR = await H.call('GET', '/api/meta', { cookie });
+  const metaJ = (metaR && metaR.json) || {};
   const pt = ((metaJ.meta || metaJ).lists || {}).party_types || [];
   const clientType = pt.find(x => /عميل/.test(x)) || pt[0] || 'عميل';
   console.log('  (أنواع الأطراف: ' + JSON.stringify(pt.slice(0, 6)) + ' · استخدمت: ' + clientType + ')');
@@ -24,7 +27,5 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   console.log('  (إنشاء سائق: ' + dr.st + ' ' + dr.t.slice(0, 120) + ')');
   ok(dr.st === 200 || dr.st === 201, 'إنشاء سائق من الـAPI بينجح', 'status=' + dr.st);
 
-  await s.close();
-  console.log('\n' + (fail ? 'FAIL' : 'OK') + ' p10-party500 — ' + pass + ' ناجح، ' + fail + ' فاشل');
-  process.exit(fail ? 1 : (pass ? 0 : 2));
+  H.done(null, { pass, fail });
 })().catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(3); });
