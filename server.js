@@ -6173,7 +6173,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
     // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
     try {
       const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
-      res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
+      res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'Service-Worker-Allowed': '/' }));
       return res.end(swSrc);
     } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:sw.js' }); }
   }
