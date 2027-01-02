@@ -24,7 +24,12 @@ ok(S.officeStageGate(14, row(), { reason: 'إعفاء لسبب تشغيلي' }, 
 
 // ٣) المراحل في القايمة
 const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'stages.js'), 'utf8');
-ok(/OFFICE_STAGES = \[2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15\]/.test(src), '٣ و١٤ في OFFICE_STAGES');
+// تحديث (٢ يناير ٢٠٢٧) — مبرر مكتوب: القايمة اتوسّعت بعد قرار «المكتب يسجّل ٨ و١٣ لما السواق يتعطّل»
+// (OFFICE-CAN-RECORD-8-13، كوميت 8e59a02b1)، فالتيست كان بيقارن نصّ القايمة القديم ويفضل أحمر على سلوك
+// هو الصح. الفحص بقى يتأكد إن ٣ و١٤ موجودين فعلًا في القايمة الحالية (مش نصها التاريخي).
+const _os = (src.match(/const OFFICE_STAGES = \[([^\]]*)\]/) || [])[1] || '';
+const _osNums = _os.split(',').map((x) => +x.trim()).filter((x) => Number.isFinite(x));
+ok(_osNums.includes(3) && _osNums.includes(14), '٣ و١٤ في OFFICE_STAGES', _osNums);
 ok(/const PREV = \{ 4: 3,/.test(src), 'بوابة PREV زي ما هي (مفيش تخطي)');
 
 // ٤) syncFromStatus

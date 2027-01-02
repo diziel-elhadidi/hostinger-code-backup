@@ -353,6 +353,14 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   const stoppedAt = MEASURE.find((m) => !m.wrote);
   console.log('الوقفة: ' + (reached13 ? 'مفيش — وصلت ١٣' : 'عند مرحلة ' + (stoppedAt ? stoppedAt.n + ' (' + (stoppedAt.why || 'بدون سبب') + ')' : '؟')));
   ok(reached13, 'النقلة وصلت المرحلة ١٣ على مسارات المنتج');
+  // OP-STATUS-NOT-SYNCED-FROM-STAGES: كل مرحلة من ٥ لـ١٣ لازم تسيب حالة على النقلة (مش فاضية = «واقف»)
+  const noStatus = MEASURE.filter((m) => m.status == null || m.status === '').map((m) => m.n);
+  ok(noStatus.length === 0, 'كل مرحلة من ٥ لـ١٣ بقت بتكتب حالة على النقلة (مفيش «واقف» بعد التحرك)', noStatus);
+  ok((MEASURE.find((m) => m.n === 5) || {}).status === 'جاري التنفيذ', 'بعد المرحلة ٥ الحالة «جاري التنفيذ» مش فاضية', (MEASURE.find((m) => m.n === 5) || {}).status);
+  ok((MEASURE.find((m) => m.n === 7) || {}).status === 'جاري التنفيذ', 'بعد المرحلة ٧ الحالة «جاري التنفيذ»', (MEASURE.find((m) => m.n === 7) || {}).status);
+  // والشاشة بتقرا المرحلة من الأحداث — اسم المرحلة هو اللي بيتعرض، مش الحالة
+  const sc = await H.call('GET', '/api/op-stages/' + encodeURIComponent(tripCode), { cookie: OPS });
+  ok(sc.json && sc.json.current === 13, 'الشاشة بتقرا المرحلة من سجل الأحداث (current = ١٣)', sc.json && sc.json.current);
   ok(MEASURE.every((m) => m.wrote), 'كل مرحلة من ٥ لـ١٣ كتبت حدثها', MEASURE.filter((m) => !m.wrote).map((m) => m.n));
   const st13 = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
   ok(String(st13 && st13.status) === 'تم التسليم', 'حالة النقلة بعد ١٣ = «تم التسليم»', st13 && st13.status);
