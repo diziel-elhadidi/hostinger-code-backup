@@ -22,7 +22,25 @@ const ROOT = path.join(__dirname, '..');
 const _printed = [];
 const _origLog = console.log.bind(console);
 console.log = function () { try { _printed.push(Array.prototype.map.call(arguments, (x) => (typeof x === 'string' ? x : String(x))).join(' ')); } catch (e) { } return _origLog.apply(null, arguments); };
-function _strayFails() { let x = 0, n = 0; for (const l of _printed) { const t = String(l).trim(); if (/^✗/.test(t)) x++; const m = t.match(/^FAILED[:=]?\s*(\d+)/); if (m) n = Math.max(n, Number(m[1]) || 0); if (/^FAIL\b/.test(t)) n = Math.max(n, 1); } return x || n; }
+// TEST-HARNESS-FALSE-GREEN (٢ يناير ٢٠٢٧، أمر main): الهارنس كان بيعرف الفشل من '✗' أو 'FAILED n' بس.
+// أي تيست بيطبع علامة فشل تانية ('x ' · '✘' · 'X ') أو سطر «فشل N» كان بيطلع «نجح ٠ · فشل ٠» وكود خروج ٠
+// — يعني دليل أخضر كاذب. دلوقتي كل الأشكال دي بتتحسب، وأي تيست ماابلغش بعدّاد بيتعلّم بسطر ظاهر.
+function _strayFails() {
+  let x = 0, n = 0;
+  for (const l of _printed) {
+    const t = String(l).trim();
+    if (/^✗/.test(t)) x++;
+    if (/^[xX✘]\s+\S/.test(t) && t.length > 3) x++;              // 'x فحص' · 'X something' · '✘ ...'
+    const m = t.match(/^FAILED[:=]?\s*(\d+)/) || t.match(/^FAIL[:=]?\s*(\d+)/);
+    if (m) n = Math.max(n, Number(m[1]) || 0);
+    if (/^FAIL\b/.test(t)) n = Math.max(n, 1);
+    // الأرقام العربية-الهندية (٠١٢…) مش \d في JS — بنحوّلها قبل المطابقة
+    const t2 = t.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+    const ar = t2.match(/فشل\s*(\d+)/);                              // «النتيجة: نجح ٣ · فشل ٢»
+    if (ar && Number(ar[1]) > 0) n = Math.max(n, Number(ar[1]) || 0);
+  }
+  return x || n;
+}
 
 function stub(mod, exports) {
   try { const p = require.resolve(path.join(ROOT, mod)); require.cache[p] = { id: p, filename: p, loaded: true, exports }; } catch (e) { }
@@ -161,6 +179,9 @@ function boot(tag) {
       if (_u) { extPass = Math.max(extPass, Number(_u.pass) || 0); if (Number(_u.fail) > 0) c.fail = Math.max(Number(c.fail) || 0, Number(_u.fail)); } } catch (e) { }
     const fails = Math.max(T.fail.length, extFail, _strayFails());
     const pass = Math.max(T.pass, extPass);
+    // TEST-HARNESS-FALSE-GREEN: عدّاد فاضي + مفيش أي فحص مطبوع = التيست ماابلغش الهارنس بحالته.
+    // بنعلّمها بسطر ظاهر بدل ما نطبع «نجح ٠ · فشل ٠» على أنها نجاح.
+    if (!fails && pass === 0) console.log('⚠ NO-COUNTER: التيست ماابلغش الهارنس بعدّاد ولا طبع أي فحص — النتيجة دي مش دليل نجاح.');
     if (fails) {
       if (T.fail.length) console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
