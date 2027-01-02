@@ -5,7 +5,15 @@
 # الاستخدام: bash ops/cleanup.sh <path> [<path> ...]        (بيطبع الخطة بس)
 #            bash ops/cleanup.sh --apply <path> [...]       (بيمسح فعلاً، بس بعد ما البوابة تقبل الكل)
 set -u
-NODE_BIN=${NODE_BIN:-$(command -v node 2>/dev/null || true)}
+NODE_BIN=${NODE_BIN:-$(command -v node || true)}
+if [ -z "${NODE_BIN:-}" ] || [ ! -x "$NODE_BIN" ]; then
+  for c in /opt/alt/alt-nodejs22/root/bin/node /opt/alt/alt-nodejs20/root/usr/bin/node /opt/alt/alt-nodejs20/root/bin/node /usr/local/bin/node /usr/bin/node; do
+    [ -x "$c" ] && NODE_BIN="$c" && break
+  done
+fi
+if [ -z "${NODE_BIN:-}" ] || [ ! -x "$NODE_BIN" ]; then
+  echo "STOP: مفيش node على السيرفر — البوابة مش هتشتغل، ومفيش أي حذف"; exit 2
+fi
 [ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ] || NODE_BIN=/opt/alt/alt-nodejs22/root/bin/node
 HERE=$(cd "$(dirname "$0")" && pwd)
 GUARD="$HERE/cleanup-guard.js"
