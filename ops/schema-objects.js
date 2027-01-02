@@ -88,11 +88,18 @@ function ensureViews(db, sql, created, failed) {
   }
 }
 
+// DQ-TRIGGER-DEL-AUDIT-OP-STAGE-EVENTS (٤٠٢): التريجرات كانت بتتزرع مرة واحدة بـCREATE TRIGGER IF NOT EXISTS،
+// فأي نسخة قديمة مكسورة بتفضل على القاعدة للأبد — والنسخة اللي بتشاور على عمود مش موجود بتخلّي **كل حذف**
+// على الجدول يرمي، يعني التدقيق بيتحوّل لمانع كتابة. النسخ دي تعريفها في schema.sql بيتغيّر، فبتتشال قبل
+// التطبيق وبتتحزر من جديد من المصدر.
+const REPLACE_TRIGGERS = ['del_audit_op_stage_events'];
+
 function applyMissing(db, opts) {
   const o = opts || {};
   const file = o.schemaFile || path.join(__dirname, '..', 'schema.sql');
   let sql = '';
   try { sql = fs.readFileSync(file, 'utf8'); } catch (e) { return { ok: false, reason: 'schema.sql مش مقروء: ' + e.message, created: [], failed: [] }; }
+  for (const _t of REPLACE_TRIGGERS) { try { db.exec('DROP TRIGGER IF EXISTS "' + _t + '"'); } catch (e) { /* مش موجود */ } }
   const list = missing(db, sql);
   const created = [], failed = [], skipped = [];
   const hasTable = (n) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(n);
