@@ -2,6 +2,18 @@ const crypto = require('crypto');
 const D = require('./db');
 
 const KINDS_AR = { driver: 'سائق', client: 'عميل', supplier: 'مورد', agent: 'وكيل' };
+// INVITE-PARTY (٢ يناير ٢٠٢٧، قرار main): دعوة «مورد» بتحمل نوع الطرف — إضافة على الفورم، مش نوع خامس في النموذج.
+//   النوع بيتحفظ مع الدعوة وبيتنقل للتسجيل: نوع الطرف على signups.party_type، وفئة المورد (اللي السيرفر بيطلبها) من نفس النوع.
+const PARTY = [
+  { key: 'owner', ar: 'مالك فرد', en: 'Individual owner', supplier_class: 'فرد' },
+  { key: 'agent', ar: 'وكيل', en: 'Agent', supplier_class: 'عام' },
+  { key: 'provider', ar: 'مزوّد خدمة', en: 'Service provider', supplier_class: 'خدمة' },
+  { key: 'other', ar: 'تاني', en: 'Other', supplier_class: 'عام' },
+];
+const PARTY_BY_KEY = PARTY.reduce((m, x) => (m[x.key] = x, m), {});
+function partyOf(v) { return PARTY_BY_KEY[v] ? String(v) : null; }
+function partyLabel(v, lang) { const x = PARTY_BY_KEY[v]; return x ? (/^en/i.test(String(lang || '')) ? x.en : x.ar) : ''; }
+function partySupplierClass(v) { const x = PARTY_BY_KEY[v]; return x ? x.supplier_class : null; }
 const PENDING = 'بانتظار المراجعة';
 const DEFAULT_CAP = 30;
 
@@ -13,6 +25,9 @@ function ensure() {
   // UJ-VR-02 (٢٥ ديسمبر ٢٠٢٦): صلاحية زمنية للكود — الكود اللي عدّت مدة صلاحيته مايتقبلش في /join ولا في التسجيل.
   // الأكواد القديمة (قبل الهجرة) expires_at بتاعها فاضي = من غير صلاحية، فمفيش كود شغال بيتقفل بالغلط.
   if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'expires_at')) D.db.exec('ALTER TABLE invite_links ADD COLUMN expires_at TEXT');
+  // INVITE-PARTY: نوع الطرف على الدعوة، ونفس النوع على التسجيل — الاتنين بيتضافوا هنا عشان أي قاعدة قديمة تتظبط.
+  if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'party_type')) D.db.exec('ALTER TABLE invite_links ADD COLUMN party_type TEXT');
+  try { if (!D.db.prepare('PRAGMA table_info(signups)').all().some((c) => c.name === 'party_type')) D.db.exec('ALTER TABLE signups ADD COLUMN party_type TEXT'); } catch (e) { }
 }
 
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -77,7 +92,7 @@ function campaign(id) {
   return {
     id: c.id, name: c.name, kind: c.kind, kind_ar: KINDS_AR[c.kind] || c.kind, count: c.count, created_at: c.created_at, created_by: c.created_by,
     today: todayOf(c.id),
-    links: links.map((l) => ({ code: l.code, url: '/join?c=' + l.code, signup_at: l.signup_at || null, phone: l.phone || '', name: l.signup_name || '', status: l.signup_status || '', sent_today: l.sent_today || 0, recipient: l.recipient || '', expires_at: l.expires_at || null, expired: isExpired(l) })),
+    links: links.map((l) => ({ code: l.code, url: '/join?c=' + l.code, signup_at: l.signup_at || null, phone: l.phone || '', name: l.signup_name || '', status: l.signup_status || '', sent_today: l.sent_today || 0, recipient: l.recipient || '', party: l.party_type || null, party_ar: partyLabel(l.party_type), expires_at: l.expires_at || null, expired: isExpired(l) })),
     stats: { links: links.length, signups, completed, pct: links.length ? Math.round(signups / links.length * 100) : 0 },
   };
 }
@@ -108,29 +123,37 @@ function contactInvite(input, u) {
   const phone = phoneOf(b.phone);
   if (!/^\+?\d{8,15}$/.test(phone)) throw Object.assign(new Error('رقم جهة الاتصال غير صالح'), { http: 400 });
   const kind = KINDS_AR[b.kind] ? String(b.kind) : 'client';
+  const party = kind === 'supplier' ? partyOf(b.party) : null;   // نوع الطرف للمورد بس
   const by = String((u && (u.username || u.name)) || 'system');
   const dup = D.db.prepare("SELECT * FROM invite_links WHERE recipient=? AND signup_at IS NULL ORDER BY created_at DESC LIMIT 1").get(phone);
-  if (dup && !isExpired(dup)) return { ok: true, reused: true, code: dup.code, url: '/join?c=' + dup.code, phone, kind: dup.kind, expires_at: dup.expires_at || null };
+  if (dup && !isExpired(dup)) return { ok: true, reused: true, code: dup.code, url: '/join?c=' + dup.code, phone, kind: dup.kind, party: dup.party_type || null, party_ar: partyLabel(dup.party_type), expires_at: dup.expires_at || null };
   const c = cap(), madeToday = createdAllToday();
   if (madeToday >= c) throw Object.assign(new Error('وصلت لحد الدعوات النهاردة (' + c + '). جرّب بكرة.'), { http: 400 });
   const id = Number(D.db.prepare('INSERT INTO invite_campaigns(name,kind,count,created_by,created_at) VALUES(?,?,?,?,?)').run('دعوة جهة اتصال', kind, 1, by, D.now()).lastInsertRowid);
   const exp = expiryOf(DEFAULT_DAYS);
-  const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at,expires_at,recipient) VALUES(?,?,?,?,?,?)');
+  const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at,expires_at,recipient,party_type) VALUES(?,?,?,?,?,?,?)');
   let code = null, tries = 0;
-  while (!code && tries < 40) { tries++; const t = newCode(); if (ins.run(t, id, kind, D.now(), exp, phone).changes) code = t; }
+  while (!code && tries < 40) { tries++; const t = newCode(); if (ins.run(t, id, kind, D.now(), exp, phone, party).changes) code = t; }
   if (!code) throw Object.assign(new Error('تعذر توليد كود دعوة — جرّب تاني'), { http: 500 });
-  return { ok: true, reused: false, code, url: '/join?c=' + code, phone, kind, name: String(b.name || '').trim().slice(0, 80), expires_at: exp, campaign_id: id, invited_by: by };
+  return { ok: true, reused: false, code, url: '/join?c=' + code, phone, kind, party, party_ar: partyLabel(party), name: String(b.name || '').trim().slice(0, 80), expires_at: exp, campaign_id: id, invited_by: by };
 }
 
 // قايمة دعوات جهات الاتصال: المستخدم يشوف دعواته، والمالك يشوف الكل
 function listContact(u) {
   ensure();
   const owner = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
-  const sql = "SELECT l.*, c.created_by AS invited_by FROM invite_links l LEFT JOIN invite_campaigns c ON c.id=l.campaign_id WHERE l.recipient IS NOT NULL AND l.recipient<>''";
+  const sql = "SELECT l.*, c.created_by AS invited_by, c.name AS campaign_name FROM invite_links l LEFT JOIN invite_campaigns c ON c.id=l.campaign_id WHERE l.recipient IS NOT NULL AND l.recipient<>''";
   const rows = owner
     ? D.db.prepare(sql + ' ORDER BY l.created_at DESC LIMIT 200').all()
     : D.db.prepare(sql + ' AND c.created_by=? ORDER BY l.created_at DESC LIMIT 200').all(String((u && (u.username || u.name)) || ''));
-  return rows.map((r) => ({ code: r.code, phone: r.recipient || '', kind: r.kind, url: '/join?c=' + r.code, created_at: r.created_at || null, signup_at: r.signup_at || null, invited_by: r.invited_by || '', expired: isExpired(r) }));
+  // INVITE-TYPE: الحالة بالعربي + اسم الحملة، عشان الداعي يشوف «مين دخل من أنهي دعوة» من غير حساب في الواجهة.
+  return rows.map((r) => ({
+    code: r.code, phone: r.recipient || '', kind: r.kind, kind_ar: KINDS_AR[r.kind] || r.kind, url: '/join?c=' + r.code,
+    party: r.party_type || null, party_ar: partyLabel(r.party_type),
+    created_at: r.created_at || null, signup_at: r.signup_at || null, invited_by: r.invited_by || '',
+    campaign: r.campaign_name || 'دعوة جهة اتصال', expired: isExpired(r),
+    state: r.signup_at ? 'مسجّل' : (isExpired(r) ? 'منتهية' : 'سارية'),
+  }));
 }
 
 function markSignup(code, { sid, uid, phone }) {
@@ -151,4 +174,4 @@ function markSent(code, by, on) {
   return todayOf(L.campaign_id);
 }
 
-module.exports = { ensure, create, campaign, list, contactInvite, listContact, phoneOf, byCode, byCodeRaw, isExpired, expiryOf, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PENDING, DEFAULT_CAP, DEFAULT_DAYS };
+module.exports = { ensure, create, campaign, list, contactInvite, listContact, phoneOf, byCode, byCodeRaw, isExpired, expiryOf, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PARTY, partyOf, partyLabel, partySupplierClass, PENDING, DEFAULT_CAP, DEFAULT_DAYS };

@@ -19589,12 +19589,32 @@ function portalRoles() {
 //   مفيش route بالاسم ده فبتقع على الرئيسية. الرد من نفس مسار التطبيق portal/referral (UI-172).
 // FEAT-CONTACT-INVITES: زرار «دعوة جهة اتصال» — التمرير لوحدة dzContactInvites (اختيار من جهات الاتصال + POST /api/invite-links).
 //   مفيش أي فلوس هنا: دعوة بكود ولينك وبس. نصوص الشاشة من الوحدة نفسها (عربي/إنجليزي) عشان ماتتكررش.
-function inviteContactDialog() {
+function inviteContactDialog(prefill) {
   const CI = (typeof window !== 'undefined') ? window.dzContactInvites : null;
   const L = (typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar';
   if (!CI) { toast(tr('مقدرناش نعمل الدعوة — حاول مرة أخرى'), true); return; }
+  const pre = prefill || {};
   const phone = h('input', { type: 'tel', dir: 'ltr', autocomplete: 'off', 'aria-label': CI.t(L, 'phone') });
   const nameIn = h('input', { type: 'text', maxlength: '80', 'aria-label': CI.t(L, 'name') });
+  if (pre.phone) phone.value = String(pre.phone);
+  if (pre.name) nameIn.value = String(pre.name);
+  // INVITE-TYPE (٢ يناير ٢٠٢٧): الدعوة بنوع حساب. النوع بيتحفظ مع كود الدعوة على السيرفر،
+  //   والتسجيل بياخده من الكود مش من الفورم (onboard.js) — فالمدعو مايقدرش يغيّره.
+  let kind = CI.kindOf(pre.kind);
+  // INVITE-PARTY: نوع الطرف يظهر لما النوع «مورد» بس — إضافة على الفورم، والنوع نفسه محفوظ مع الدعوة.
+  let party = CI.partyOf(pre.party);
+  const partyBtns = (CI.PARTY || []).map((x) => h('button', { type: 'button', class: 'btn sm ' + (x.key === party ? 'gold' : 'ghost'), 'data-party': x.key, onclick: () => {
+    party = x.key;
+    for (const b of partyBtns) b.className = 'btn sm ' + (b.getAttribute('data-party') === party ? 'gold' : 'ghost');
+  } }, CI.partyLabel(x.key, L)));
+  const partyRow = h('div', { class: 'field', style: kind === 'supplier' ? '' : 'display:none' },
+    h('label', {}, CI.t(L, 'party')), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, partyBtns),
+    h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, CI.t(L, 'party_hint')));
+  const kindBtns = (CI.KINDS || ['client']).map((k) => h('button', { type: 'button', class: 'btn sm ' + (k === kind ? 'gold' : 'ghost'), 'data-kind': k, onclick: () => {
+    kind = k;
+    for (const x of kindBtns) x.className = 'btn sm ' + (x.getAttribute('data-kind') === kind ? 'gold' : 'ghost');
+    partyRow.style.display = (kind === 'supplier') ? '' : 'none';
+  } }, CI.kindLabel(k, L)));
   const err = h('div', { class: 'err' });
   const out = h('div', {});
   const pick = CI.canPick() ? h('button', { type: 'button', class: 'btn ghost', style: 'margin-bottom:8px', onclick: async () => {
@@ -19604,7 +19624,7 @@ function inviteContactDialog() {
   const go = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
     err.textContent = ''; go.disabled = true;
     try {
-      const inv = await CI.send({ phone: phone.value, name: nameIn.value }, { lang: L });
+      const inv = await CI.send({ phone: phone.value, name: nameIn.value, kind, party: kind === 'supplier' ? party : null }, { lang: L });
       const link = CI.linkOf(inv, location.origin);
       const txt = CI.shareText(inv, L, location.origin);
       out.textContent = '';
@@ -19618,6 +19638,8 @@ function inviteContactDialog() {
     go.disabled = false;
   } }, CI.t(L, 'send'));
   modal(CI.t(L, 'title'), h('div', {}, pick,
+    h('div', { class: 'field' }, h('label', {}, CI.t(L, 'kind')), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, kindBtns), h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, CI.t(L, 'kind_hint'))),
+    partyRow,
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'manual')), phone),
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'name')), nameIn),
     err, out, h('div', { style: 'margin-top:10px' }, go)), [], 520);
@@ -19724,16 +19746,9 @@ async function portalContacts() {
   const listBox = h('div', { class: 'muted' }, 'جاري التحميل…');
   let rows = [];
 
-  const inviteFrom = async (c) => {
-    err.textContent = '';
-    try {
-      const inv = await api('invite-links', { method: 'POST', body: { phone: c.phone, name: c.name, kind: 'client' } });
-      const link = String((inv && (inv.url || ('/join?c=' + inv.code))) || '');
-      const full = /^https?:/i.test(link) ? link : (location.origin + link);
-      try { await navigator.clipboard.writeText(full); toast('لينك الدعوة اتنسخ'); } catch (e) { toast('لينك الدعوة: ' + full); }
-      await draw();
-    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
-  };
+  // INVITE-TYPE: الدعوة من جهة الاتصال بقت بتفتح نفس نافذة الدعوة (وفيها نوع الحساب) —
+  //   كانت بتثبّت 'client' في الكود، فأي دعوة من الدفتر كانت بتسجّل عميل مهما كان المقصود.
+  const inviteFrom = async (c) => { err.textContent = ''; inviteContactDialog({ phone: c.phone, name: c.name }); };
   const editOne = (c) => {
     const n2 = h('input', { class: 'dlg-in', value: c.name }), p2 = h('input', { class: 'dlg-in', value: c.phone, dir: 'ltr' }), e2 = h('input', { class: 'dlg-in', value: c.email || '', dir: 'ltr' }), er2 = h('div', { class: 'err' });
     modal('تعديل جهة الاتصال', h('div', {}, h('label', { class: 'muted' }, 'الاسم'), n2, h('label', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الموبايل'), p2, h('label', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الإيميل'), e2, er2),
@@ -19813,6 +19828,9 @@ async function portalReferral() {
   const copy = h('button', { type: 'button', class: 'btn gold', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('اتنسخ اللينك'); } catch (e) { linkIn.select(); try { document.execCommand('copy'); toast('اتنسخ اللينك'); } catch (x) { toast('انسخ اللينك يدوي', true); } } } }, 'نسخ اللينك');
   const stat = (l, v) => h('div', { class: 'panel', style: 'padding:10px 12px;min-width:110px' }, h('div', { class: 'muted', style: 'font-size:12px' }, l), h('b', {}, v == null ? '—' : String(v)));
   const acc = Array.isArray(d.accounts) ? d.accounts : [];
+  // INVITE-TYPE: قايمة الدعوات اللي المستخدم بعتها (كود · نوع الحساب · الرقم · الحالة) — GET /api/invite-links.
+  let invs = [];
+  try { const iv = await api('invite-links'); invs = (iv && iv.invites) || []; } catch (e) { invs = []; }
   box.textContent = '';
   box.append(
     h('div', { class: 'muted' }, 'كودك'),
@@ -19825,7 +19843,17 @@ async function portalReferral() {
     acc.length ? h('div', { class: 'p-list' }, acc.map(a => h('div', { class: 'ship', style: 'cursor:default' },
       h('div', { class: 'ship-h' }, h('b', {}, a.name || '—'), h('span', { class: 'badge' }, a.active ? 'نشط' : 'مسجّل')),
       h('div', { class: 'muted' }, [a.phone, a.joined ? fmtDate(a.joined) : '', a.closed_trips ? fmtNum(a.closed_trips) + ' رحلة' : '', a.reward_total ? trf('{v} {c} مكافآت', { v: fmtNum(a.reward_total), c: curLabel() }) : ''].filter(Boolean).join(' • ')))))
-      : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.')
+      : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.'),
+    h('h4', { style: 'margin-top:14px' }, 'الدعوات اللي بعتها'),
+    invs.length ? h('div', { class: 'p-list' }, invs.map((v) => h('div', { class: 'ship', style: 'cursor:default' },
+      h('div', { class: 'ship-h' }, h('b', {}, v.name || v.phone || '—'), h('span', { class: 'badge' }, String(v.kind_ar || v.kind || ''))),
+      h('div', { class: 'muted' }, [v.phone, v.created_at ? fmtDate(v.created_at) : '', v.state || ''].filter(Boolean).join(' • ')),
+      h('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap' },
+        h('button', { type: 'button', class: 'btn ghost sm', onclick: () => {
+          const full = location.origin + String(v.url || ('/join?c=' + v.code));
+          try { navigator.clipboard.writeText(full); toast('لينك الدعوة اتنسخ'); } catch (e) { toast(full); }
+        } }, 'انسخ اللينك')))))
+      : h('div', { class: 'panel muted' }, 'مفيش دعوات بعتها لسه — اعمل دعوة من زرار «دعوة جهة اتصال».')
   );
 }
 // UI-021-CLIENT-CALC (٢٩ ديسمبر ٢٠٢٦): حاسبة السعر الاسترشادي جوه بوابة العميل.
