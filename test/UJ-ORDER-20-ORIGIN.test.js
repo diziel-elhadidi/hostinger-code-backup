@@ -34,8 +34,15 @@ ok(originOf({ requester_role: '', source: 'تطبيق (مالك)' }).key === 'ow
 console.log('\n=== ٤) الضابط السالب: المكتب مش وكيل');
 const office = originOf({ requester_role: null, source: 'موظف' });
 ok(office.key === 'ops' && office.label === 'تشغيل', 'طلب من المكتب ⇒ تشغيل', office);
-ok(office.from === 'default', 'الـNULL الباقي معلّم صريح (from=default) مش ساكت');
-ok(originOf({}).key === 'ops', 'صف فاضي خالص ⇒ تشغيل (مش وكيل)');
+ok(office.from === 'source', 'المكتب مصدره علامة معروفة (from=source)');
+
+console.log('\n=== ٤-ب) اللي مش عارفين مصدره: «غير محدد» صريح — مش مكتب بالسكوت');
+const blank = originOf({});
+ok(blank.key === 'unknown' && blank.label === 'غير محدد', 'صف بلا requester_role وبلا source ⇒ غير محدد', blank);
+ok(blank.from === 'unknown', 'from=unknown (مش default/تشغيل)');
+ok(originOf({ requester_role: null, source: 'تطبيق' }).key === 'unknown', "'تطبيق' لوحده بلا دور ⇒ غير محدد (مش مكتب ومش وكيل)");
+ok(originOf({ requester_role: null, source: 'حاجة غريبة' }).key === 'unknown', 'مصدر مش معروف ⇒ غير محدد');
+ok(/origin_unknown/.test(of) && /r\.origin\.from === 'unknown'/.test(of), 'الغير محدد بيتعدّ على الطابور (origin_unknown) — ظاهر في التقرير');
 
 console.log('\n=== ٥) الشارة على الشاشة');
 ok(/r\.origin && r\.origin\.key !== 'ops'/.test(ui), 'الشارة بتترسم من origin');

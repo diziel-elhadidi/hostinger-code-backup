@@ -379,13 +379,17 @@ function offerRows() { try { return D.db.prepare('SELECT * FROM offers ORDER BY 
 // الصفوف القديمة اللي requester_role فيها NULL بتُشتق من offers.source — والـNULL الباقي بيتعلّم
 // صريح (from:'default') عشان ماينزلش على «تشغيل» بالسكوت.
 const ORIGIN_ROLES = { agent: 'وكيل', owner: 'مالك', client: 'عميل' };
+const OFFICE_SOURCES = ['موظف', 'executive', 'admin', 'مكتب', 'system'];
 function originOf(r) {
   const role = String((r && r.requester_role) || '').trim();
   if (ORIGIN_ROLES[role]) return { key: role, label: ORIGIN_ROLES[role], from: 'requester_role', party: String((r && r.requester_party) || '') || null };
   const src = String((r && r.source) || '').trim();
   if (src === 'تطبيق (وكيل)') return { key: 'agent', label: 'وكيل', from: 'source', party: null };
   if (src === 'تطبيق (مالك)') return { key: 'owner', label: 'مالك', from: 'source', party: null };
-  return { key: 'ops', label: 'تشغيل', from: 'default', party: null };
+  // علامات المكتب المعروفة ⇒ تشغيل. أي حاجة تانية (فاضي · 'تطبيق' لوحده · قيمة مش معروفة)
+  // ⇒ «غير محدد» صريح: مش بنسمّيه مكتب بالسكوت.
+  if (OFFICE_SOURCES.indexOf(src) >= 0) return { key: 'ops', label: 'تشغيل', from: 'source', party: null };
+  return { key: 'unknown', label: 'غير محدد', from: 'unknown', party: null };
 }
 function brief(r, extra) {
   const s = stageOf(r.code);
@@ -419,7 +423,9 @@ function queues(u) {
   for (const key of Object.keys(Q)) {
     if (!visible(u, key)) continue;
     const rows = queueRows(key, u);
-    out.push({ key: key, title: Q[key].title, count: rows.length, rows: rows });
+    // UJ-ORDER-20: الغير محدد بيتعدّ ويتقال — مش بيسقط على «تشغيل» بالسكوت
+    const unknown = rows.filter((r) => r.origin && r.origin.from === 'unknown').length;
+    out.push({ key: key, title: Q[key].title, count: rows.length, rows: rows, origin_unknown: unknown });
   }
   return out;
 }
