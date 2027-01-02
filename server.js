@@ -6434,7 +6434,11 @@ async function handle(req, res) {
   //   OPTIONS من أصل مسجّل ⇒ ٢٠٤، ومن أصل غريب ⇒ ٤٠١ (مش يفتح).
   {
     const _org = String(req.headers.origin || '').trim();
-    const _appPath = /^\/api\/(driver|portal|agent|me)(\/|$)/.test(url.pathname);
+    // CORS-PRICING (٢ يناير ٢٠٢٧ — أمر main): صفحة «احسب السعر» بتتنقل لموقع diziel.com وبتنادي
+    //   /api/pricing هنا — والمسارات المسموحة كانت driver|portal|agent|me بس، فالنداء كان هيتمنع
+    //   في المتصفح (صفحة شغالة على التيست وواقعة على الموقع). pricing اتضاف — قراءة/تسعير عام
+    //   محمي أصلًا بـpublic_on + rate-limit، ومفيش أي صلاحية كتابة بتتوسّع.
+    const _appPath = /^\/api\/(driver|portal|agent|me|pricing)(\/|$)/.test(url.pathname);
     if (_appPath && _org) {
       let _list = [];
       try { const _v = (D.getSettings() || {}).app_cors_origins; _list = Array.isArray(_v) ? _v.map(String) : String(_v == null ? '' : _v).split(',').map((x) => x.trim()).filter(Boolean); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6141' }); _list = []; }

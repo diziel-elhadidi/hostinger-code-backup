@@ -793,6 +793,23 @@ function quote(cfg, input, bad) {
     out.market_factor = _mktByTruck;
     lines.push({ label: 'ضغط السوق — ' + String(_tLabel || 'النوع'), detail: '×' + _mktByTruck, amount: r2(_after - _before) });
   }
+  // ROAD-COST (٢ يناير ٢٠٢٧): مصروف الطريق. **مقفول على amount > 0** — لحد ما الإدارة تحط مبلغ،
+  //   مفيش أي أثر على أي رقم (الحقل موجود والمسار مش ميت: بيتنفذ أول ما يبقى فيه مبلغ).
+  //   mode='on_client' ⇒ المبلغ بيتضاف على اللي العميل بيدفعه · 'included' ⇒ جوّه السعر (سطر عرض بس).
+  try {
+    const _rc = (cfg && cfg.road_cost) || out.road_cost || {};
+    if (_rc.on === true && +(_rc.amount) > 0) {
+      if (_rc.mode === 'on_client') {
+        const _b = +out.price || 0; out.price = roundMoney(_b + +_rc.amount);
+        if (out.exact_price != null) out.exact_price = r2(+out.exact_price + +_rc.amount);
+        lines.push({ label: 'مصروف الطريق (على العميل)', detail: _rc.currency || 'EGP', amount: +_rc.amount });
+        out.road_cost_applied = 'on_client';
+      } else {
+        lines.push({ label: 'مصروف الطريق (شامل السعر)', detail: _rc.currency || 'EGP', amount: +_rc.amount });
+        out.road_cost_applied = 'included';
+      }
+    } else { out.road_cost_applied = null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricing.js:road_cost' }); out.road_cost_applied = null; }
   out.slabs = slabs; out.lines = lines; if (_rough) out.rough = _rough;
   if (_needTruckType) { out.need_truck_type = true; out.warning = 'نوع العربية مش محدد — السعر محسوب على الحمولة الافتراضية (' + cap + ' طن). حدد النوع لدقة أعلى.'; }
   return out;
