@@ -69,10 +69,15 @@ try {
   const adminRes = (() => { try { return CA.staffOnBehalf(op, { role: 'admin', name: 'QAJ أدمن' }, 'اختبار'); } catch (e) { return { err: e.message, status: e.status }; } })();
   ok(adminRes && adminRes.ok === true, '١٨) أدمن ديزل يقدر يوافق بدل العميل', JSON.stringify(adminRes).slice(0, 100));
 
-  // أي دور تاني (موظف تشغيل): مرفوض
+  // موظف التشغيل: مسموح (٢ يناير ٢٠٢٧ — كان متوقع ٤٠٣ بالغلط، وده كان فاشل على الشجرة المنشورة)
   D.db.prepare('UPDATE operations SET client_ok=? WHERE code=?').run(CA.PENDING, op);
-  const opsErr = throws403(() => CA.staffOnBehalf(op, { role: 'operations', name: 'QAJ موظف' }, 'x'));
-  ok(!!opsErr && opsErr.status === 403, '١٨) موظف التشغيل مرفوض من الموافقة بدل العميل', String(opsErr && opsErr.status) + ' ' + String(opsErr && opsErr.message).slice(0, 90));
+  const opsRes = (() => { try { return CA.staffOnBehalf(op, { role: 'operations', name: 'QAJ موظف' }, 'العميل مش بيرد'); } catch (e) { return { err: e.message, status: e.status }; } })();
+  ok(opsRes && opsRes.ok === true, '١٨) موظف التشغيل يقدر يوافق بدل العميل (سبب مكتوب)', JSON.stringify(opsRes).slice(0, 100));
+
+  // أي دور تاني: مرفوض
+  D.db.prepare('UPDATE operations SET client_ok=? WHERE code=?').run(CA.PENDING, op);
+  const opsErr = throws403(() => CA.staffOnBehalf(op, { role: 'sales', name: 'QAJ مبيعات' }, 'العميل مش بيرد'));
+  ok(!!opsErr && opsErr.status === 403, '١٨) دور تاني (sales) مرفوض من الموافقة بدل العميل', String(opsErr && opsErr.status) + ' ' + String(opsErr && opsErr.message).slice(0, 90));
 
   // موظف عند العميل بلا صلاحية approve_truck: مرفوض
   const noPerm = throws403(() => CA.portalOnBehalf(op, { party: client, name: 'QAJ موظف عميل' }, { approve_truck: false, member: true }, 'x'));
