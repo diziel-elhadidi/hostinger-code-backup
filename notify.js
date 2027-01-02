@@ -449,7 +449,9 @@ function _notify(userIds, n) {
   // المحبوس في مواعيد الصمت مايتدفعش على الأجهزة، ومايتبعتش واتساب، لحد ما النافذة تخلص (releaseHeld).
   const subs = (held || silent) ? [] : D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${_ids.map(() => '?').join(',')})`).all(..._ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, Object.assign({}, payload, { nid: nidOf[s.user_id] || null })).catch(() => {}); });
-  if (!held && !silent) { try { FCM.push(_ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
+  // FCM-NID-MAP (٢ يناير ٢٠٢٧): كل صف تسليم في push_delivery لازم يعرف الإشعار اللي جابه —
+  //   قبل كده كان بيروح بـnid فاضي، فمفيش ربط بين «الإشعار اتسجل» و«اتحاول يتبعت».
+  if (!held && !silent) { try { FCM.push(_ids, Object.assign({}, payload, { nid_map: nidOf })); } catch (e) { console.error('fcm push:', e && e.message); } }
   // NT-07: واتساب — طابور دائم؛ الإرسال الفعلي لما مزوّد يضبط في الإعدادات (مفيش توكن في الكود)
   try { if (POL.whatsapp.enabled && !held && !silent) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }   // الإشعارات الأقدم من 90 يوم

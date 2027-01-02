@@ -116,7 +116,8 @@ function push(userIds, msg) {
       try {
         const r = await sendOne(row.token, msg);
         // FCM-DELIVERY-LOG: كل محاولة تتسجل في push_delivery (نفس جدول Web Push) — نجاح أو فشل بسبب.
-        const _rec = (ok, err) => { try { D.db.prepare('INSERT INTO push_delivery(nid,sub_id,ok,err,at) VALUES(?,?,?,?,?)').run((msg && msg.nid) || null, null, ok ? 1 : 0, err ? String(err).slice(0, 80) : null, D.now()); } catch (e) { } };
+        const _nid = (msg && msg.nid_map && msg.nid_map[row.user_id]) || (msg && msg.nid) || null;
+        const _rec = (ok, err) => { try { D.db.prepare('INSERT INTO push_delivery(nid,sub_id,ok,err,at) VALUES(?,?,?,?,?)').run(_nid, null, ok ? 1 : 0, err ? String(err).slice(0, 80) : null, D.now()); } catch (e) { } };
         if (r.ok) { D.db.prepare('UPDATE push_tokens SET last_ok=?, fails=0 WHERE id=?').run(D.now(), row.id); _rec(true, null); continue; }
         const code = r.err && r.err.status;
         const dead = r.status === 404 || (r.status === 400 && code === 'INVALID_ARGUMENT' && /token/i.test(JSON.stringify(r.err || {})));
