@@ -15,6 +15,10 @@ ok(/function requireStaff\(u\)/.test(src), 'requireStaff موجودة');
 const line = (src.split('\n').find(l => l.indexOf("p[0] === 'dashboard'") >= 0 && l.indexOf('dashboardFor') >= 0) || '');
 ok(/requireStaff\(u\)/.test(line), 'راوت /api/dashboard بينادي requireStaff قبل dashboardFor', line.slice(0, 120));
 
+// ٢ب) /api/home بيرجّع نفس حمولة الداشبورد — لازم نفس الحارس
+const homeLine = (src.split('\n').find(l => l.indexOf("p[0] === 'home'") >= 0 && l.indexOf('dashboardFor') >= 0) || '');
+ok(/requireStaff\(u\)/.test(homeLine), 'راوت /api/home بينادي requireStaff', homeLine.slice(0, 120));
+
 // ٣) نفس شرط الصفحة — EXT_ROLES_CK
 ok(/EXT_ROLES_CK\.includes\(String\(u\.role\)\)/.test(src), 'requireStaff بيستخدم EXT_ROLES_CK زي صفحة /dashboard');
 

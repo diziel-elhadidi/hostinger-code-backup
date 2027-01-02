@@ -3349,7 +3349,7 @@ async function apiInner(req, res, url) {
     if (method === 'GET') { const r = D.db.prepare("SELECT v FROM settings WHERE k='mapplan'").get(); let v = null; try { v = r ? JSON.parse(r.v) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3106' }); v = null; } return send(res, 200, v || { empty: true }); }
     if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة يجب أن يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
   }
-  if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
+  if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع requireStaff(u);   // DEF-185: نفس حمولة الداشبورد — نفس الحارس
     const out = { dashboard: dashboardFor(u, url) };
     // 2026-12-15 (طلب محمد): عدّاد تغطية بيانات الأسطول — بيتحدّث لوحده
     try { out.fleet_coverage = require('./axleload').coverage(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3112' }); out.fleet_coverage = null; }
