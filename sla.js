@@ -213,7 +213,7 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'late') { send(ctx.res, 200, { rows: late(), policies: policies() }); return true; }
   if (method === 'GET' && p[1] === 'policies') { send(ctx.res, 200, { rows: policies() }); return true; }
   if (method === 'PUT' && p[1] === 'policies' && p[2]) { if (!WRITE.includes(u.role)) throw forbid('تعديل المهل للإدارة فقط'); send(ctx.res, 200, setPolicy(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] === 'scan') { if (!WRITE.includes(u.role) && !['operations', 'ops_mgr'].includes(u.role)) throw forbid('الفحص للتشغيل والإدارة'); send(ctx.res, 200, run(null, u)); return true; }
+  if (method === 'POST' && p[1] === 'scan') { if (!WRITE.includes(u.role) && !require('./roles').roleIn(u, ['operations', 'ops_mgr'])) throw forbid('الفحص للتشغيل والإدارة'); send(ctx.res, 200, run(null, u)); return true; }
   if (method === 'GET' && p[1] && p[2]) { const it = itemOf(decodeURIComponent(p[1]), decodeURIComponent(p[2])); if (!it) throw nf('بند المهلة غير موجود'); send(ctx.res, 200, Object.assign({}, it, { events: events(it.kind, it.code) })); return true; }
   return false;
 }

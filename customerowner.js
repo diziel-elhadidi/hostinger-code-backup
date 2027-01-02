@@ -183,7 +183,7 @@ function partiesStore(D) {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (p[0] !== 'customer-owner') return false;
-  if (!u || !['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr'].includes(String(u.role))) throw forbid('ملكية العميل للإدارة والتشغيل');
+  if (!u || !require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr'])) throw forbid('ملكية العميل للإدارة والتشغيل');
   const D = require('./db');
   const CO = createCustomerOwner({ store: partiesStore(D) });
   if (method === 'GET' && p[1] === 'unowned') return send(res, 200, { unowned: CO.unowned(D.db.prepare("SELECT code FROM parties WHERE type LIKE '%عميل%'" + D.noTest('parties') + " ORDER BY code LIMIT 500").all().map((r) => r.code)) }), true;

@@ -504,7 +504,7 @@ function summary(op) {
 }
 
 function err(msg) { const e = new Error(msg); e.status = 400; return e; }
-function isStaff(u) { return !!u && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant'].includes(String(u.role || '')); }
+function isStaff(u) { return !!u && require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant']); }
 
 // ---- مسارات الستاف ----
 async function route(ctx) {

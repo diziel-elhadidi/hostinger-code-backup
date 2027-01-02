@@ -1628,7 +1628,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, { ok: true, payment: out, pay: live && live.pay }), true;
   }
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
-    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة فقط');   // GAP-03
+    if (!u || !require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr'])) throw forbid('قايمة البوالص للتشغيل والإدارة فقط');   // GAP-03
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
     return true;
   }

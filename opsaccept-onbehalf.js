@@ -155,7 +155,7 @@ async function route(ctx) {
   // POST /api/operations/<code>/dispute — نزاع/حادث على النقلة (التشغيل والإدارة)
   if (p[0] === 'operations' && p[1] && p[2] === 'dispute') {
     if (method !== 'POST') return false;
-    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(String(u.role || ''))) throw forbid('تسجيل النزاع للتشغيل والإدارة بس.');
+    if (!u || !require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr'])) throw forbid('تسجيل النزاع للتشغيل والإدارة بس.');
     let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
     return send(res, 200, openDispute(p[1], u, b)), true;
   }

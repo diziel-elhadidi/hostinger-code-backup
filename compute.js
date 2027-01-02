@@ -1149,7 +1149,7 @@ function alerts(u, Rv) {
   // عطلات سجّلها الأوبريشن ومستنية اعتماد مدير التشغيل (أو الإدارة)
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_wait && o._due) add(`det:${o.code}:${o.det_at || ''}`, 'العطلات', 'warn', `عطلة بانتظار الاعتماد: ${o.code}`, `${o._det_kind_missing ? 'ناقص: ' + o.det_missing : detHoursRec(o) ? `التحميل ${N(o.det_load_hours)} ساعة، التعتيق ${N(o.det_unload_hours)} ساعة` : o.det_days + ' يوم محتسب'}${o.det_by ? ' — سجّلها ' + o.det_by : ''}`, '#/operations/' + o.code);
   // بند 463: زيادة وقت التحميل/التعتيق فوق 10% من السماح — تنبيه لمسؤول التشغيل، والفاتورة مستنية اعتماده
-  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ تحتاج مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
+  if (mgr || require('./roles').roleIn(u, ['operations', 'ops_mgr'])) for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ تحتاج مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o.det_client === M.DETC_NO && o._due !== false) add(`detc:${o.code}:${o.det_client_at || ''}`, 'العطلات', 'bad', `العميل رفض العطلة: ${o.code}`, o.det_client_note || '', '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_conflict) add(`detx:${o.code}`, 'العطلات', 'bad', `عطلة متسجلة بالأيام والساعات مع بعض: ${o.code}`, 'الحساب ماشي بالساعات وتجاهل الأيام. سجّل العطلة من جديد بطريقة واحدة.', '#/operations/' + o.code);
   if (['admin', 'executive', 'operations', 'data'].includes(u.role)) {
@@ -1163,7 +1163,7 @@ function alerts(u, Rv) {
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
   // 2026-12-18 (بند ٣٧١): فرق العهدة صفر بعد التسوية الأسبوعية — أي عهدة على نقلة اتسوت في آخر ٧ أيام
   // ولسه مش معتمدة (أو مرفوضة/ملغاة) = فرق مش صفر لازم يتقفل قبل ما الأسبوع يقفل.
-  if (M.FINANCE.includes(u.role) || mgr || ['operations', 'ops_mgr'].includes(u.role)) {
+  if (M.FINANCE.includes(u.role) || mgr || require('./roles').roleIn(u, ['operations', 'ops_mgr'])) {
     const _cut = addDays(today, -7); const _byOp = new Map();
     for (const x of R.custody) { if (!x.operation || x._on) continue; const amt = N(x.amount); if (!(amt > 0)) continue;
       _byOp.set(x.operation, round2((_byOp.get(x.operation) || 0) + amt)); }
@@ -1177,7 +1177,7 @@ function alerts(u, Rv) {
   //   الحالة المعاكسة كانت بتعدّي في السكوت: نقلة «تم التسليم» أو «مقفلة مالياً» وعهدتها **سارية**
   //   (اتعتمدت واتدفعت) — يعني العربية خلصت والعهدة لسه مفتوحة على النقلة. تنبيه للمالية والتشغيل،
   //   ومفيش أي تغيير في مبالغ أو قيود — قراءة ووسم بس.
-  if (M.FINANCE.includes(u.role) || mgr || ['operations', 'ops_mgr'].includes(u.role)) {
+  if (M.FINANCE.includes(u.role) || mgr || require('./roles').roleIn(u, ['operations', 'ops_mgr'])) {
     const _openByOp = new Map();
     for (const x of R.custody) { if (!x.operation || !x._on) continue; const amt = N(x.amount); if (!(amt > 0)) continue;
       _openByOp.set(x.operation, round2((_openByOp.get(x.operation) || 0) + amt)); }
@@ -1251,7 +1251,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٠ — قرار الأب: «مقفولة» = النقلة مقفلة مالياً): العهدة تتقفل في نفس يوم التسليم.
   // أي نقلة «تم التسليم» عدّى على تسليمها ٤٨ ساعة، وفيها عهدة معتمدة (مش ملغاة ومش مستنية اعتماد)،
   // والنقلة لسه مش «مقفلة مالياً» = عهدة مفتوحة → تصعيد لمدير التشغيل والمالية.
-  if (mgr || ['operations', 'ops_mgr'].includes(u.role) || M.FINANCE.includes(u.role)) for (const o of R.operations) {
+  if (mgr || require('./roles').roleIn(u, ['operations', 'ops_mgr']) || M.FINANCE.includes(u.role)) for (const o of R.operations) {
     if (o.status !== 'تم التسليم' || !o.delivery_date) continue;
     const open = dayDiff(today, o.delivery_date) - 2; if (open <= 0) continue;
     const cu = N(o.c_custody) + N(o.s_custody); if (!(cu > 0)) continue;

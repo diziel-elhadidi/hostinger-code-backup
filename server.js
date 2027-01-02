@@ -718,7 +718,7 @@ function prepare(e, input, u, existing, opts = {}) {
     const _opsPrice = (() => {
       try {
         if (e !== 'operations') return false;
-        if (!['operations', 'ops_mgr'].includes(String(u.role || ''))) return false;
+        if (!require('./roles').roleIn(u, ['operations', 'ops_mgr'])) return false;
         if (!['c_rate', 's_rate'].includes(String(f.k || ''))) return false;
         const _changed = !existing || String(existing[f.k] ?? '') !== String(input[f.k] ?? '');
         if (_changed) { try { D.audit(u.username, 'price_on_behalf', 'operations', String((existing && existing.code) || ''), { field: f.k, before: existing ? (existing[f.k] ?? null) : null, after: input[f.k] ?? null, by_role: u.role }); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'server.js:630' });} }
@@ -3618,7 +3618,7 @@ function pillsBody(u) {
     if (method === 'POST') { if (!require('./backupx').isOwner(u)) throw forbid('التأكيد اليدوي لحساب المالك'); const b = await readBody(req); const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String(b.account_password || ''), row.salt, row.hash)) throw bad('كلمة مرور حسابك غير صحيحة'); if (b.action === 'platform') return send(res, 200, SS.platform(u.username, b, bad)); return send(res, 200, SS.confirm(u.username, b, bad)); }
   }
   if (p[0] === 'phone-verify') {   // تأكيد ملكية رقم الموبايل: السواق يطلب، التشغيل/الإدارة يولّد ويبعت على واتساب، السواق يأكد
-    const PVM = require('./codes'); const pvStaff = ['admin', 'executive', 'operations', 'ops_mgr'].includes(String(u.role));
+    const PVM = require('./codes'); const pvStaff = require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr']);
     if (p[1] === 'me' && method === 'GET') return send(res, 200, PVM.pvState(u));
     if (p[1] === 'request' && method === 'POST') { if (u.role !== 'driver') throw forbid('تأكيد الرقم لحسابات السواقين فقط'); try { return send(res, 200, PVM.pvRequest(u)); } catch (e) { throw bad(e.message); } }
     if (p[1] === 'confirm' && method === 'POST') {
@@ -3869,7 +3869,7 @@ function pillsBody(u) {
     return send(res, 200, { rows });
   }
   if (p[0] === 'devicesmap' && method === 'GET') {
-    const internal = require('./itperms').isOwner(u) || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(u.role);
+    const internal = require('./itperms').isOwner(u) || require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr']);
     if (!internal) throw bad('هذه الشاشة للفريق فقط');
     const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
     return send(res, 200, { colors: DVM.ROLE_COLORS, pins: DVM.pins({ with_loc: q.with_loc === '1', max_age_min: q.max_age_min }) });
@@ -3889,7 +3889,7 @@ function pillsBody(u) {
     return send(res, 200, { ok: true });
   }
   if (p[0] === 'drv-sessions' && method === 'GET') {   // EX-126: سجل ساعات القيادة — علامة على أي جلسة عدّت ١٢ ساعة
-    const _ok = ['admin','executive','ops_mgr','operations','fleet_mgr','accountant','reviewer'].includes(u.role) || require('./itperms').isOwner(u);
+    const _ok = require('./roles').roleIn(u, ['admin','executive','ops_mgr','operations','fleet_mgr','accountant','reviewer']) || require('./itperms').isOwner(u);
     if (!_ok) throw forbid('سجل ساعات القيادة للتشغيل والإدارة والحسابات');
     const DS = require('./drvsess'); const lim = +new URL(req.url, 'http://x').searchParams.get('limit') || 100;
     const v = DS.view(lim);
@@ -3898,7 +3898,7 @@ function pillsBody(u) {
   }
   // ===== سجل التغييرات: قراءة بس، نفس صلاحية خريطة الأجهزة (56457006)
   if (p[0] === 'opslog' && method === 'GET') {
-    const internal = require('./itperms').isOwner(u) || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'reviewer'].includes(u.role);
+    const internal = require('./itperms').isOwner(u) || require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'reviewer']);
     if (!internal) throw bad('السجل للفريق فقط');
     const fsx = require('node:fs'), px = require('node:path');
     const f = px.join(D.DATA_DIR, 'ops-changelog.md');

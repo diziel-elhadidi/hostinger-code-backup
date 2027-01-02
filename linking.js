@@ -670,7 +670,7 @@ function setPayVisible({ link, visible, user, ip }) {   // DRIVER-PAY-VISIBLE: �
   require('./driver').ensurePayCol();
   const lk = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+link || 0);
   if (!lk) { const e = new Error('الربط غير موجود'); e.status = 404; throw e; }
-  const staff = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(String(user.role || ''));
+  const staff = require('./roles').roleIn(user, ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations']);
   const ownerSide = isRealOwner(lk.truck, user) || (String(user.role || '') === 'portal' && String(user.party || '') && String(user.party) === String(lk.party || ''));
   if (!staff && !ownerSide) { try { D.audit(user.username, 'driver_pay_visible_denied', 'driver_links', String(lk.id), { truck: lk.truck, driver: lk.driver, ip: ip || '-' }); } catch (e) { } const e2 = new Error('إظهار مستحقات السواق قرار المالك — مش متاح لحسابك'); e2.status = 403; throw e2; }
   D.db.prepare('UPDATE driver_links SET pay_visible=? WHERE id=?').run(visible ? 1 : 0, lk.id);

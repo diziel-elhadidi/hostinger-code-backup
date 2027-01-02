@@ -50,7 +50,7 @@ const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة �
 const CAP_HOURS = 72, DEF_HOURS = 24;
 const isLic = (a) => !!a && LICENSE_KINDS.includes(String(a.kind || ''));
 const isAdmin = (u) => u.role === 'admin' || require('./itperms').isOwner(u);
-const canDecide = (u) => isAdmin(u) || ['operations', 'ops_mgr'].includes(u.role);
+const canDecide = (u) => isAdmin(u) || require('./roles').roleIn(u, ['operations', 'ops_mgr']);
 
 function logRow(o) {
   try {
@@ -83,7 +83,7 @@ function onTripDoc(op, a) {
   return false;
 }
 function onTripUser(u, op) {
-  if (['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(u.role)) return true;
+  if (require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'])) return true;
   if (u.role === 'driver') return String(op.driver || '') === driverCodeOf(u);
   if (u.role === 'portal') {
     const pc = String(u.party || ''); if (!pc) return false;

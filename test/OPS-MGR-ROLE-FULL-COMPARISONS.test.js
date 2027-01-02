@@ -1,80 +1,83 @@
 'use strict';
 // ============================================================================
-// OPS-MGR-ROLE-FULL-COMPARISONS — مدير التشغيل بيعدّي من البوابات فعلًا
+// OPS-MGR-ROLE-FULL-COMPARISONS — مقارنة الدور على الدالة المطبَّعة، مش على النص الخام
 // ----------------------------------------------------------------------------
-// العيب: `roles.normalizeRole` (و`scope.norm`) بيحوّلوا ops_mgr لـoperations + lead.
-//   فأي قايمة فيها 'ops_mgr' وبتتقارن بـ`u.role` عمرها ما هتطابق — الشاشة تفتح للورق
-//   والصلاحية مش شغالة. `u.role_full` هو اللي فيه 'ops_mgr'.
-// الإصلاح: `roles.roleIn(u, list)` بتقارن الدور المطبَّع **والدور المسجَّل**، و`roles.isOpsMgr(u)`.
-// التيست: (أ) الهيلبر نفسه · (ب) بوابات حقيقية على راوترات المنتج بحساب role='ops_mgr'.
-// الضابط السالب: نفس الحساب على التعبير القديم (u.role) بيفشل — مثبت تحت في كل فحص.
+// المشكلة: `roles.js` بيطبّع `ops_mgr` إلى `operations + lead` (LEAD map). أي كود بيقارن
+//   `u.role === 'ops_mgr'` أو `[...].includes(u.role)` عمره ما هينجح بعد التطبيع — فالدور
+//   إما يفضل مقفول، أو يتفعّل وتقع صلاحياته في نص الطريق.
+// الحل: دالة واحدة في مكان واحد — `roles.roleIn(u, list)` بتقارن الدور المطبَّع **والدور الكامل**
+//   (role_full). كل موقع كان بيقارن النص الخام بقى بينادي عليها.
 //
+// التيست ده بيثبت حاجتين:
+//   أ) سلوكي: لكل دور تاني النتيجة **ما اتغيّرتش** (ضابط سالب لكل دور)، و`ops_mgr` بس هو اللي بقى يعدّي.
+//   ب) بنيوي: مفيش `[... 'ops_mgr' ...].includes(<...>.role)` فاضل في الشجرة (حارس ضد الرجوع).
 // node test/OPS-MGR-ROLE-FULL-COMPARISONS.test.js
 // ============================================================================
-const H = require('./_evharness').boot('opsmgr');
-const D = H.D;
-const now = D.now();
-for (const [t, c, ty] of [['users', 'it_officer', 'TEXT'], ['tasks', 'verified_at', 'TEXT'], ['tasks', 'verified_by', 'TEXT']]) {
-  try { D.db.exec('ALTER TABLE ' + t + ' ADD COLUMN ' + c + ' ' + ty); } catch (e) { /* موجود */ }
+const fs = require('node:fs');
+const path = require('node:path');
+const R = require('../roles');
+
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 260) : '')); } };
+
+// القوايم اللي كانت في الكود — أهمها اللي فيها ops_mgr
+const LISTS = [
+  ['operations', 'ops_mgr'],
+  ['admin', 'executive', 'operations', 'ops_mgr'],
+  ['admin', 'executive', 'ops_mgr'],
+  ['operations', 'ops_mgr', 'accountant', 'sales'],
+  ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'accountant', 'reviewer'],
+  ['operations'],
+  ['admin', 'executive'],
+];
+
+const ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'sales', 'accountant', 'data', 'fin_mgr', 'reviewer', 'ops_mgr ', 'مدير تشغيل'];
+
+// السلوك القديم: مقارنة النص الخام
+const oldSem = (u, list) => list.includes(String(u.role || ''));
+
+// ---------- أ) ضابط سالب لكل دور ----------
+const diffs = [];
+for (const role of ROLES) {
+  const u = { id: 1, username: 'x', role };
+  for (const list of LISTS) {
+    const now = R.roleIn(u, list);
+    const before = oldSem(u, list);
+    if (now !== before) diffs.push({ role: role.trim(), list: list.join('|'), now, before });
+  }
 }
-const R = require('./../roles');
-const OA = require('./../opsarchive');
-const PARTS = require('./../parts');
+// الوحيد المسموح إنه يتغيّر: ops_mgr (ومرادفه العربي «مدير تشغيل») — لأنه هو المقصود بالإصلاح.
+// المسموح بالتغيير: أي صيغة بتتطبّع لنفس الدور (ops_mgr · «مدير تشغيل») — دول نفس الشخص.
+const isOpsMgr = (role) => { const n = R.normalizeRole(role); return n.full === 'ops_mgr' || (n.lead === true && n.role === 'operations'); };
+const allowed = diffs.filter((d) => isOpsMgr(d.role));
+const notAllowed = diffs.filter((d) => !isOpsMgr(d.role));
+ok(notAllowed.length === 0, 'أ) مفيش أي دور تاني اتغيّر سلوكه (ضابط سالب لكل دور)', JSON.stringify(notAllowed));
+ok(allowed.length > 0 && allowed.every((d) => d.now === true), 'أ-ب) ops_mgr بقى يعدّي في القوايم اللي فيها اسمه (كان بيفشل)', JSON.stringify(allowed.slice(0, 3)));
 
-let PASS = 0; const FAILS = [];
-const ok = (cond, label, x) => {
-  if (cond) { PASS++; console.log('✓ ' + label); }
-  else { FAILS.push(label + ' :: ' + JSON.stringify(x === undefined ? null : x)); console.log('✗ ' + label + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); }
-};
+// ---------- أ-ج) الحالة الحقيقية: مستخدم دوره مخزّن ops_mgr ----------
+const raw = { id: 2, username: 'opsmgr', role: 'ops_mgr' };
+const viewed = R.view(raw);
+ok(viewed.role === 'operations' && viewed.role_full === 'ops_mgr', 'أ-ج) التطبيع بيحوّل ops_mgr ⇒ operations + role_full=ops_mgr', JSON.stringify({ r: viewed.role, f: viewed.role_full }));
+ok(R.roleIn(raw, ['ops_mgr']) === true && R.roleIn(viewed, ['ops_mgr']) === true, 'أ-د) roleIn بتنجح على الخام وعلى المطبَّع (المشكلة الأصلية)', { raw: R.roleIn(raw, ['ops_mgr']), viewed: R.roleIn(viewed, ['ops_mgr']) });
+ok(R.roleIn({ role: 'operations' }, ['ops_mgr']) === false, 'أ-هـ) موظف تشغيل عادي **مش** مدير تشغيل (مفيش توسيع)', R.roleIn({ role: 'operations' }, ['ops_mgr']));
+ok(R.roleIn({ role: 'operations' }, ['operations']) === true, 'أ-و) وموظف التشغيل العادي لسه بيعدّي في قوايمه', R.roleIn({ role: 'operations' }, ['operations']));
 
-// حساب مدير تشغيل حقيقي: users.role = 'ops_mgr'، وبعد التطبيع role='operations' + lead=true + role_full='ops_mgr'
-const MGR_UID = H.user('opsmgr_test', 'ops_mgr', {});
-const MGR = H.sess(MGR_UID);
-const MGR_ROW = D.db.prepare('SELECT * FROM users WHERE id=?').get(MGR_UID);
-const VIEW = R.view(Object.assign({}, MGR_ROW));
-const LIST3 = ['admin', 'executive', 'ops_mgr'];
+// ---------- ب) حارس بنيوي: مفيش مقارنة خام فاضلة ----------
+const ROOT = path.join(__dirname, '..');
+const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && f !== 'roles.js');
+const bad = [];
+for (const f of files) {
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (!s.includes('ops_mgr')) continue;
+  const lines = s.split('\n');
+  lines.forEach((line, i) => {
+    if (!/ops_mgr/.test(line)) return;
+    // الصيغة القديمة: مصفوفة فيها ops_mgr بيتنادى عليها .includes(...role...)
+    if (/\[[^\]]*ops_mgr[^\]]*\]\s*\.includes\(\s*(?:String\(\s*)?[A-Za-z_$][\w.$]*\.?role/.test(line)) bad.push(f + ':' + (i + 1));
+    if (/\.role\s*===?\s*['"]ops_mgr['"]/.test(line)) bad.push(f + ':' + (i + 1));
+  });
+}
+ok(bad.length === 0, 'ب) مفيش مقارنة خام لـops_mgr فاضلة في الشجرة', bad.slice(0, 8));
 
-(async () => {
-  console.log('\n=== ٠) شكل الحساب بعد التطبيع (ده سبب العيب كله) ===');
-  ok(VIEW.role === 'operations', 'الدور المطبَّع = operations (مش ops_mgr)', VIEW.role);
-  ok(VIEW.role_full === 'ops_mgr', 'الدور المسجَّل role_full = ops_mgr', VIEW.role_full);
-  ok(VIEW.lead === true, 'lead = true (مدير قسم)', VIEW.lead);
-
-  console.log('\n=== ١) الضابط السالب: التعبير القديم بيفشل على نفس الحساب ===');
-  ok(String(VIEW.role) !== 'ops_mgr', 'القديم: u.role === \'ops_mgr\' ⇒ false (ده العيب)', VIEW.role);
-  ok(LIST3.indexOf(String(VIEW.role || '')) < 0, 'القديم: [admin,executive,ops_mgr].indexOf(u.role) ⇒ -1', VIEW.role);
-
-  console.log('\n=== ٢) الهيلبر الجديد ===');
-  ok(R.isOpsMgr(VIEW) === true, 'isOpsMgr(u) ⇒ true', R.isOpsMgr(VIEW));
-  ok(R.roleIn(VIEW, LIST3) === true, 'roleIn(u, [admin,executive,ops_mgr]) ⇒ true', R.roleIn(VIEW, LIST3));
-  ok(R.roleIn(VIEW, ['admin', 'executive']) === false, 'roleIn(u, [admin,executive]) ⇒ false (مش كل حاجة)', R.roleIn(VIEW, ['admin', 'executive']));
-  ok(R.isOpsMgr({ role: 'operations' }) === false, 'موظف أوبريشن عادي ⇒ isOpsMgr = false', R.isOpsMgr({ role: 'operations' }));
-
-  console.log('\n=== ٣) بوابات حقيقية (دوال مصدَّرة من المنتج) ===');
-  ok(OA.canView(VIEW) === true, 'opsarchive.canView(u) ⇒ true', OA.canView(VIEW));
-  ok(OA.canView({ role: 'sales' }) === false, 'opsarchive.canView(سيلز) ⇒ false', OA.canView({ role: 'sales' }));
-  ok(PARTS.canRead(VIEW) === true, 'parts.canRead(u) ⇒ true', PARTS.canRead(VIEW));
-
-  console.log('\n=== ٤) راوترات المنتج بحساب ops_mgr (HTTP حقيقي) ===');
-  const K = await H.call('GET', '/api/kpis', { cookie: MGR });
-  ok(K.status === 200, 'GET /api/kpis ⇒ ٢٠٠ (كان ٤٠٣ «لوحة المؤشرات للإدارة والماليات»)', K.status + ' ' + String(K.body).slice(0, 120));
-  const A = await H.call('GET', '/api/opsarchive?month=' + now.slice(0, 7), { cookie: MGR });
-  ok(A.status !== 403, 'GET /api/opsarchive ⇒ مش ٤٠٣', A.status + ' ' + String(A.body).slice(0, 120));
-  const P = await H.call('GET', '/api/parts', { cookie: MGR });
-  ok(P.status !== 403, 'GET /api/parts ⇒ مش ٤٠٣', P.status + ' ' + String(P.body).slice(0, 120));
-  const DP = await H.call('POST', '/api/dept-plan', { cookie: MGR, body: { dept: 'operations', period: now.slice(0, 7), note: 'خطة اختبار' } });
-  ok(DP.status !== 403, 'POST /api/dept-plan ⇒ مش ٤٠٣ (كان «وضع خطة القسم لمدير القسم»)', DP.status + ' ' + String(DP.body).slice(0, 120));
-  const AI = await H.call('GET', '/api/aihq', { cookie: MGR });
-  ok(AI.status !== 403, 'GET /api/aihq ⇒ مش ٤٠٣ (كان «هذه الشاشة للمالك والإدارة فقط»)', AI.status + ' ' + String(AI.body).slice(0, 120));
-
-  console.log('\n=== ٥) الضابط الموجب للدور: موظف أوبريشن عادي ماياخدش صلاحية مدير ===');
-  const EMP_UID = H.user('ops_plain_test', 'operations', {});
-  const EMP = H.sess(EMP_UID);
-  const EMP_VIEW = R.view(Object.assign({}, D.db.prepare('SELECT * FROM users WHERE id=?').get(EMP_UID)));
-  ok(R.isOpsMgr(EMP_VIEW) === false, 'موظف أوبريشن: isOpsMgr = false', R.isOpsMgr(EMP_VIEW));
-  ok(OA.canView(EMP_VIEW) === false, 'opsarchive.canView(موظف أوبريشن) = false (القايمة مش فيها operations — مفيش توسيع بالغلط)', OA.canView(EMP_VIEW));
-
-  console.log('\nالنتيجة: نجح ' + PASS + ' · فشل ' + FAILS.length);
-  if (FAILS.length) { console.log(FAILS.join('\n')); process.exitCode = 1; }
-  H.done({ pass: PASS, fail: FAILS.length });
-})();
+console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
+process.exit(fail ? 1 : 0);

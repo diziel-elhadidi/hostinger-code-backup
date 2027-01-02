@@ -103,7 +103,7 @@ function clientOwnsTrip(u, code) {
   const o = opOf(cd);
   return !!o && String(o.client || '') === party;
 }
-function isStaff(u) { return !!u && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(String(u.role || '')); }
+function isStaff(u) { return !!u && require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr']); }
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid } = ctx;

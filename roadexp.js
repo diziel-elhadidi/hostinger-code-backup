@@ -151,7 +151,7 @@ function truckStatement(truck, months) {
 }
 
 // ---- الصلاحيات ----
-function isStaff(u) { return !!u && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'fleet_mgr'].includes(String(u.role || '')); }
+function isStaff(u) { return !!u && require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'fleet_mgr']); }
 function isFinance(u) { return !!u && ['admin', 'executive', 'accountant', 'acc_mgr'].includes(String(u.role || '')); }
 
 async function route(ctx) {

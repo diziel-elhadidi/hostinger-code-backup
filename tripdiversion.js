@@ -237,12 +237,12 @@ async function routeOp({ req, res, p, method, u, send, readBody, bad, forbid, nf
   if (p[0] !== 'operations' || !p[1] || p[2] !== 'diversions') return false;
   const code = decodeURIComponent(String(p[1]));
   if (method === 'GET') {
-    if (!(u && (M.MANAGERS.includes(u.role) || ['operations', 'ops_mgr', 'accountant', 'sales'].includes(u.role)))) throw forbid('غير مسموح');
+    if (!(u && (M.MANAGERS.includes(u.role) || require('./roles').roleIn(u, ['operations', 'ops_mgr', 'accountant', 'sales'])))) throw forbid('غير مسموح');
     const t = tripOf(code); if (!t) throw nf('النقلة غير موجودة');
     return send(res, 200, { code, to_place: t.to_place || '', to_place_en: t.to_place_en || t.to_place || '', status: t.status, can_request: MOVED.includes(String(t.status || '')) && !openOf(code), open: view(openOf(code)), items: list(code).map(view) }), true;
   }
   if (method === 'POST') {
-    if (!(u && ['admin', 'executive', 'ops_mgr', 'operations', 'sales'].includes(u.role))) throw forbid('غير مسموح');
+    if (!(u && require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'operations', 'sales']))) throw forbid('غير مسموح');
     const b = (await readBody(req, 8000)) || {};
     try { return send(res, 200, { ok: true, diversion: request({ op: code, to_place: b.to_place, to_place_id: b.to_place_id, km_added: b.km_added, note: b.note, u, role: u.role }) }), true; }
     catch (e) { if (e && e.status === 404) throw nf(e.message); if (e && e.status === 409) return send(res, 409, { error: e.message }), true; throw bad(e.message); }

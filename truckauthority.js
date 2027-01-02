@@ -258,7 +258,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   const truckCode = p[1] ? decodeURIComponent(p[1]) : null;
   if (!truckCode) throw nf();
   if (method === 'GET' && !p[2]) return send(res, 200, view(truckCode)), true;
-  const isStaff = ['admin', 'operations', 'ops_mgr'].includes(String(u.role || '')) || require('./itperms').isOwner(u);
+  const isStaff = require('./roles').roleIn(u, ['admin', 'operations', 'ops_mgr']) || require('./itperms').isOwner(u);
   if (method === 'POST' && p[2] === 'managed') {
     if (!isStaff) throw forbid('الإدارة في السوفت للأدمن والتشغيل');
     const b = await readBody(req);
