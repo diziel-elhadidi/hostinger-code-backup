@@ -777,6 +777,16 @@ function custodyView(kind, perms, o) {
 // عهدة بقيمتها (**تظهر له بس لو هو دافعها** — CUSTODY-PAYER) · استلام بضاعة (تأمين + وزن/كمية/حالة) ·
 // تسليم · تقرير تسليم الشحنة. القراءة من نفس مصادر التشغيل: `custody` · `weigh_tickets` · `podreport`.
 // مفيش أي رقم فلوس هنا غير قيمة العهدة اللي هو دافعها: **مفيش تأمين بفلوس، ولا سعر عربية، ولا تليفون سواق**.
+// WEIGHT-SHOWN-AS-TONS-ON-CLIENT (٤٠٥٩): الوزن بالكيلو للعميل بيتحسم من الوحدة المخزّنة على الصف.
+// الحساب بالوزن (أو calc فاضي = السلوك القديم بالطن) ⇒ الكمية بالطن ×١٠٠٠. عدد/يوم/شهر/مقطوع ⇒ مفيش وزن.
+function _receiptKg(o, of_) {
+  const calc = String((o && o.calc) || '').trim();
+  const byWeight = calc === '' || calc === 'بالوزن (طن)';
+  if (!byWeight) return null;
+  const q = (o && o.qty_plan != null && o.qty_plan !== '') ? +o.qty_plan : null;
+  const t = q != null ? q : ((o && o.tons != null) ? +o.tons : ((of_ && of_.load_gross_ton != null) ? +of_.load_gross_ton : null));
+  return (t != null && Number.isFinite(t) && t > 0) ? Math.round(t * 1000) : null;
+}
 function clientStageRead(c, o, perms) {
   const out = {};
   // ١) العهدة — القيمة للدافع بس
@@ -790,7 +800,11 @@ function clientStageRead(c, o, perms) {
   const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
   out.receipt = {
     at: (wt && wt.load_at) || null,
-    weight_kg: wt && wt.load_weight != null ? +wt.load_weight : (o.qty_plan != null ? +o.qty_plan : null),
+    // WEIGHT-SHOWN-AS-TONS-ON-CLIENT (٤٠٥٩): نفس قاعدة الكارت — الوزن بالكيلو من **الوحدة المخزّنة**.
+    // qty_plan مخزّن بوحدة الحساب (طن/وحدة/يوم)، فوضعه في weight_kg كان بيعرض ٢٠ طن كـ«٢٠ كجم».
+    weight_kg: wt && wt.load_weight != null ? +wt.load_weight : _receiptKg(o, of_),
+    qty: o.qty_plan != null ? +o.qty_plan : null,
+    qty_unit: (require('./meta').CALC_UNIT[String(o.calc || '').trim()] || (String(o.calc || '').trim() === '' ? 'طن' : null)),
     ticket_no: (wt && wt.scale_ticket_no) || null,
     state: (wt && wt.state) || null,
     insurance_type: of_.ins_type || null,
