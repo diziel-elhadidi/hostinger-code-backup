@@ -1,7 +1,9 @@
 #!/bin/bash
 # ops/db-backup.sh — المسار الوحيد لنسخ قاعدة البيانات (DEF-180، أمر main عن محمد ٢ يناير ٢٠٢٧).
 # السبب: ٨٬٦٠٤ ميجا في ٦٠ دقيقة — كلها نسخ app.db كاملة (٢٠٩ ميجا × ١٠+) بره سياسة الاحتفاظ.
-# القاعدة: أي نسخة تعدّي من هنا. سياسة واحدة: آخر ٣ لكل نوع · حد أقصى ٦ إجمالًا · مش أكتر من نسخة كل ٣٠ دقيقة إلا deploy.
+# القاعدة: أي نسخة تعدّي من هنا. النسخة نفسها بتتعمل وتتفحص في ops/db-backup-preflight.sh
+#   (.backup + quick_check + فحص الحجم والانكماش) — مش نسخة تانية، بنعيد استخدام اللي موجود.
+# السياسة: آخر ٣ لكل نوع · حد أقصى ٦ إجمالًا · مش أكتر من نسخة كل ٣٠ دقيقة إلا deploy.
 # الاستخدام:
 #   bash ops/db-backup.sh --reason deploy [--db /path/app.db]
 #   bash ops/db-backup.sh --reason test   [--db /path/app.db]
@@ -13,6 +15,7 @@ DEST=${DZ_BACKUP_DIR:-$HOME/private-backups-diziel/db}
 THROTTLE_MIN=${DZ_BACKUP_THROTTLE_MIN:-30}
 KEEP_PER_REASON=3
 KEEP_TOTAL=6
+HERE=$(cd "$(dirname "$0")" && pwd)
 while [ $# -gt 0 ]; do
   case "$1" in
     --reason) REASON="${2:-manual}"; shift 2;;
@@ -25,8 +28,6 @@ done
 case "$REASON" in deploy|test|manual) ;; *) echo "DB_BACKUP_REFUSED — --reason لازم يكون deploy أو test أو manual (جالك: $REASON)" >&2; exit 2;; esac
 [ -n "$DB" ] || DB=$HOME/domains/dashboard.diziel.app/ops-data/app.db
 if [ ! -f "$DB" ]; then echo "DB_BACKUP_REFUSED — قاعدة البيانات مش موجودة: $DB" >&2; exit 3; fi
-SQLITE=$(command -v sqlite3 || echo /usr/bin/sqlite3)
-[ -x "$SQLITE" ] || { echo "DB_BACKUP_REFUSED — مفيش sqlite3" >&2; exit 4; }
 mkdir -p "$DEST" || { echo "DB_BACKUP_REFUSED — مش قادر أعمل $DEST" >&2; exit 5; }
 
 # ١) الخنق الزمني — test/manual مش أكتر من نسخة كل ٣٠ دقيقة. deploy مستثنى (قرار main).
@@ -41,23 +42,29 @@ if [ "$REASON" != "deploy" ] && [ "${DZ_BACKUP_FORCE:-0}" != "1" ]; then
   fi
 fi
 
-# ٢) النسخة — sqlite .backup (متسقة، مش cp على ملف شغال)
+# ٢) النسخة — من المسار المعتمد اللي فيه الفحص الكامل
+OUTPF=$(bash "$HERE/db-backup-preflight.sh" "$DB" "$DEST" 2>&1 | tail -1)
+case "$OUTPF" in
+  DB_BACKUP_OK*) : ;;
+  *) echo "DB_BACKUP_FAILED — $OUTPF" >&2; exit 6 ;;
+esac
+SRC=$(printf '%s' "$OUTPF" | sed -n 's/.*path=\([^ ]*\).*/\1/p')
+if [ -z "$SRC" ] || [ ! -f "$SRC" ]; then echo "DB_BACKUP_FAILED — مفيش مسار من الفحص: $OUTPF" >&2; exit 7; fi
+
+# ٣) الاسم بياخد النوع عشان الاحتفاظ يبقى لكل نوع
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 OUT="$DEST/app-$REASON-$STAMP.db"
-if ! "$SQLITE" "$DB" ".backup '$OUT'" 2>/dev/null; then
-  rm -f "$OUT"
-  echo "DB_BACKUP_FAILED — .backup فشل على $DB" >&2; exit 6
-fi
+mv -f "$SRC" "$OUT" || { echo "DB_BACKUP_FAILED — مش قادر أسمّي $OUT" >&2; exit 8; }
 SIZE=$(du -m "$OUT" | cut -f1)
-echo "DB_BACKUP_OK $OUT ${SIZE}MB reason=$REASON"
+echo "DB_BACKUP_OK $OUT ${SIZE}MB reason=$REASON $OUTPF"
 
-# ٣) الاحتفاظ — آخر ٣ لكل نوع
+# ٤) الاحتفاظ — آخر ٣ لكل نوع
 for R in deploy test manual; do
   ls -1t "$DEST"/app-"$R"-*.db 2>/dev/null | tail -n +$((KEEP_PER_REASON + 1)) | while read -r f; do
     echo "DB_BACKUP_PRUNE (per-reason) $f"; rm -f "$f"
   done
 done
-# ٤) الحد الأقصى الكلي — ٦ نسخ
+# ٥) الحد الأقصى الكلي — ٦ نسخ
 ls -1t "$DEST"/app-*.db 2>/dev/null | tail -n +$((KEEP_TOTAL + 1)) | while read -r f; do
   echo "DB_BACKUP_PRUNE (total) $f"; rm -f "$f"
 done
