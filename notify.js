@@ -634,6 +634,21 @@ function tripParty(code, o, actor) { return safe(() => {
   }
   return sent;
 }); }
+// قرار محمد ٢١١ (٢ يناير ٢٠٢٧): التحصيل اليدوي **بيتحسب في حد العميل بعد الاعتماد بس**، لكن
+//   **الإشعار بيطلع أول ما يتسجل** — للمبيعات والحسابات والأدمن. قبل كده ما كانش فيه أي إشعار
+//   عند التسجيل (notify.payment بيبعت بعد الاعتماد، وبيرجع صفر للمعلّق).
+function receiptPending(no, row, actor) { return safe(() => {
+  if (!row) return 0;
+  if (String(row.status || '') !== 'pending') return 0;
+  const ids = new Set(staff(['sales', 'accountant', 'admin']));
+  if (actor && actor.id) ids.delete(actor.id);
+  if (!ids.size) return 0;
+  const amt = Number(row.amount) || 0;
+  const cl = String(row.client_name || row.client_id || '');
+  return notify([...ids], { title: 'تحصيل يدوي بانتظار الاعتماد',
+    body: 'إيصال ' + no + ' من ' + cl + ' بمبلغ ' + amt.toLocaleString('en-US') + ' — بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.',
+    url: '/staff/#/receipts', tag: 'receipt-pending-' + String(no), kind: 'payment', ref_type: 'payment_receipts', ref: String(no) });
+}); }
 const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
 function payment(code, row, actor) { return safe(() => {
   if (!row || !PAY_TYPES.includes(String(row.type || ''))) return 0;
@@ -795,6 +810,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
+module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, receiptPending, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
   notifPolicy, validatePolicyPatch, openTarget, retryPush, pushDeliveryStats, enqueueRetry, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };

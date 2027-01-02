@@ -161,12 +161,33 @@ function prepaidOn() {
 }
 
 // إجمالي الدفعات المقدمة المعتمدة (إيصالات بلا نقلة) — قراءة فقط من payment_receipts
+// COLLECTED-TWO-SOURCES (قرار محمد ٢١١ · ٢ يناير ٢٠٢٧): مصدر واحد للمتحصل = **ledger**.
+//   كانت بتقرا payment_receipts، وبوابة التحميل (paygate.paidFor) بتقرا ledger ⇒ نفس الفلوس
+//   بتتحسب في بوابة ومش بتتحسب في التانية. الاعتماد (paymentreceipts.approve) بيكتب صف ledger
+//   بنوع «تحصيل من عميل» وحالة «معتمد» — يعني التحصيل بيتحسب **بعد الاعتماد بس**، مش من أول التسجيل.
 function prepaidOf(clientCode) {
   try {
     const D = require('./db');
-    const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM payment_receipts WHERE client_id=? AND status='approved' AND (operation IS NULL OR operation='')").get(String(clientCode || ''));
-    return r ? Number(r.s) || 0 : 0;
-  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:166' }); return 0; }
+    const { ST } = require('./statuses');   // نفس مصدر paygate (GATES-KEYED-ON-FREE-TEXT)
+    const SK = require('./statuskeys');
+    const code = String(clientCode || '');
+    let rows = [];
+    try {
+      rows = D.db.prepare("SELECT net, currency, type, review, void, operation FROM ledger WHERE party=?").all(code);
+    } catch (e) {
+      // لو جدول ledger مش مقروء: منرجعش صفر بصمت — بنرمي للمنادي (البوابة تفشل مقفولة)
+      require('./gatefail').throwGate('credit-gate.prepaidOf', e, { client: code });
+    }
+    let s = 0;
+    for (const r of rows) {
+      if (String(r.type || '') !== String(ST.LEDGER_CLIENT_COLLECT)) continue;
+      if (String(r.void || '').trim() === String(ST.YES)) continue;
+      if (SK.resolveStatusKey(r.review).key !== 'approved') continue;
+      if (String(r.operation || '').trim() !== '') continue;   // مربوط بنقلة ⇒ مش رصيد دائن
+      s += Number(r.net) || 0;
+    }
+    return r2(s);
+  } catch (e) { return 0; }
 }
 
 // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
@@ -231,7 +252,10 @@ function evaluate(clientCode, value, opts) {
   // GATES-KEYED-ON-FREE-TEXT: نوع الطرف من دالة واحدة (gates.isIndividualParty) مش بنص حر.
   const indiv = require('./gates').isIndividualParty(p);
   const credit = r2(Math.max(0, (prepaidOn() && !indiv) ? prepaidOf(clientCode) : 0));
-  const over = limit > 0 ? after > limit : (order - credit) > 0.009;
+  // PREPAID-OFFSET-WITH-LIMIT (قرار محمد ٢١١ · ٢ يناير ٢٠٢٧): الرصيد المقدم **بيتخصم** كمان لما يكون
+  //   فيه حد ائتماني. قبل كده كان بيتخصم بس في حالة الحد = صفر، فأي عميل ليه حد كان الرصيد الدائن
+  //   بتاعه متجاهَل تمامًا (٥٬٠٠٠ مدفوعة مقدّم ما كانوش بيقللوا الالتزام على حد ٥٬٠٠٠).
+  const over = limit > 0 ? r2(after - credit) > limit : (order - credit) > 0.009;
   if (indiv && prepaidOn() && prepaidOf(clientCode) > 0 && limit <= 0) {
     // CREDIT-GATE-INDIV-PREPAD-OK-OVER-TRUE (١ يناير ٢٠٢٧، main): البوابة كانت بترجّع ok:true مع over:true
     //   للفرد اللي دفع مقدمًا — فكل مستدعي بيقرا `over` (زي أوامر الشغل والكاش) كان بيقفله غلط.
