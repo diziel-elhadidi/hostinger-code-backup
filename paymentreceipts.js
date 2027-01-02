@@ -247,6 +247,12 @@ function approve(no, input, u) {
       .run(WHO(u), D.now(), String(ledgerCode || ''), v.receipt_no);
     // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): الإيصال اللي عليه penalty_ref بيقفل بنده — جوه نفس المعاملة،
     // والقيد بيتعمل هنا (نفس مسار الإيصال) زي أي تحصيل. جزئي ⇒ «محصّلة جزئيًا» بالباقي.
+    // U-088 (أمر main ٢ يناير ٢٠٢٧): الإيصال **المعتمد** بيوزّع على مستحقات العميل — أقدم فاتورة أولًا،
+    //   والباقي يبقى «دفعة مقدمة». التوزيع جوه نفس المعاملة: لو الاعتماد فشل مفيش صفوف.
+    try {
+      const _al = require('./receiptalloc').allocate({ receipt_no: v.receipt_no, client_id: v.client_id, amount: v.amount, received_at: v.received_at, method: v.method, created_by: WHO(u) });
+      D.audit(WHO(u), 'receipt_allocated', 'payment_receipts', v.receipt_no, { allocated: _al.allocated, prepaid: _al.prepaid, rows: _al.rows });
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paymentreceipts.js:allocate' }); }
     if (v.penalty_ref) {
       require('./refundrule').collectPenalty(v.penalty_ref, v.receipt_no, v.amount, u);
     }
@@ -288,6 +294,11 @@ function voidReceipt(no, input, u) {
   D.tx(() => {
     D.db.prepare("UPDATE payment_receipts SET status='void', void_reason=?, void_by=?, void_at=? WHERE receipt_no=?")
       .run(reason, WHO(u), D.now(), v.receipt_no);
+    // U-088: الإلغاء بيرجّع التوزيع كامل (المستحق يرجع زي ما كان)
+    try {
+      const _rv = require('./receiptalloc').unallocate(v.receipt_no);
+      D.audit(WHO(u), 'receipt_allocation_reversed', 'payment_receipts', v.receipt_no, { reversed: _rv.reversed });
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paymentreceipts.js:unallocate' }); }
     if (v.ledger_code) {
       try { D.db.prepare("UPDATE ledger SET void='نعم', notes=COALESCE(notes,'')||' — ملغى: '||? WHERE code=?").run(reason, v.ledger_code); } catch (e) { throw err(500, 'تعذر عكس القيد: ' + (e && e.message)); }
     }
