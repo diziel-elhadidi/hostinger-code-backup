@@ -7,7 +7,14 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
-BR="${DZ_BRANCH:-prod-live-20261217}"
+# DEF-170 (2 Jan 2027, main order on Mohamed's go): the old default was prod-live-20261217 —
+#   any run without DZ_BRANCH rolled prod back 7 days. Default is now release, and the script
+#   refuses to run at all when DZ_BRANCH is not set explicitly (fail loud, never roll back silently).
+BR="${DZ_BRANCH:-release}"
+if [ -z "${DZ_BRANCH:-}" ]; then
+  echo "DEPLOY_REFUSED — DZ_BRANCH is not set. Pass the branch explicitly, e.g. DZ_BRANCH=release bash ops-tools/deploy.sh" >&2
+  exit 11
+fi
 # ٣١ ديسمبر ٢٠٢٦ (WEB-DEPLOY-MANUAL): DZ_BRANCH بيتحكم في الفرع من غير تعديل السكربت —
 # والافتراضي **ماتغيّرش** (prod-live-20261217) لأن تغييره بيغيّر اللي بيتنشر على برود = قرار محمد.
 BRANCH="$BR"   # 2026-12-17 (قرار main): فرع النشر = اللي بيطابق اللايف، مش snapshot القديم
