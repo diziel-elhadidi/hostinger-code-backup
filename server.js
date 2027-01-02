@@ -251,16 +251,40 @@ function clientIp(req) {
 }
 // 475: كود الموافقة على الاتفاق — بيتبعت بالإيميل لحسابات البوابة الفعالة بتاعة عميل العرض، لحظة «تم الاتفاق».
 // بيتنادى من غير await (fire-and-forget) عشان ما يأخرش ولا يوقف حفظ العرض نفسه لو الإيميل اتأخر أو فشل.
-async function sendAgreementCode(offerCode, clientCode, price) {
+// OFFER-ACCEPT-CODE-SILENT (٢ يناير ٢٠٢٧، أمر main): كان بيرجع صامت (`if (!clientCode || !ML.config()) return;`).
+//   لو البريد مش متظبط، الكود ماكانش بيتصدر أصلًا والعميل يقف ومحدش عارف. القاعدة دلوقتي:
+//   **الكود بيصدر في كل الأحوال**، والإرسال محاولة منفصلة، والنتيجة بترجع للموظف في نفس الرد عشان يبعته بنفسه.
+//   حالة الإرسال بتتحسب **بالتزامن** قبل الرد — عشان الشاشة تقول «اتبعت» ولا «ماتبعتش» بثقة.
+function mailReady(clientCode) {
   try {
-    const AC = require('./agreementcode'), ML = require('./mail');
-    if (!clientCode || !ML.config()) return;
+    const ML = require('./mail');
+    if (!ML.config()) return { ok: false, reason: 'mail_not_configured' };
+    if (!clientCode) return { ok: false, reason: 'no_client' };
     const tos = D.db.prepare("SELECT email FROM users WHERE role='portal' AND active=1 AND party=? AND email IS NOT NULL AND email<>''").all(clientCode).map(r => r.email).filter(e => ML.EMAIL_RE.test(e));
-    if (!tos.length) return;
-    const { code, expires_in_min } = AC.issue(offerCode, price);
-    const mm = ML.render('كود الموافقة على الاتفاق — ' + offerCode, [`كود الموافقة: ${code}`, `الكود صالح ${expires_in_min} دقايق ويُستخدم مرة واحدة.`, 'لو مش متوقع الرسالة دي تجاهلها.']);
-    await ML.send(tos.map(to => ({ to, subject: 'كود الموافقة على الاتفاق', text: mm.text, html: mm.html })));
-  } catch (e) { console.error('agreement code send:', e && e.message); }
+    if (!tos.length) return { ok: false, reason: 'no_client_email' };
+    return { ok: true, reason: null, tos: tos, ML: ML };
+  } catch (e) { return { ok: false, reason: 'mail_error' }; }
+}
+function issueAgreementCode(offerCode, price) {   // sync — لازم الكود يكون جاهز قبل ما الرد يتبعت
+  try { return require('./agreementcode').issue(offerCode, price); }
+  catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:issueAgreementCode' }); } catch (_) { } return null; }
+}
+async function sendAgreementCodeMail(offerCode, clientCode, code, price, expiresInMin) {
+  const st = mailReady(clientCode);
+  if (!st.ok) {
+    try { D.audit('system', 'agreement_code_not_sent', 'offers', String(offerCode), { reason: st.reason }); } catch (e) { }
+    try { console.warn('[agreement-code] الكود ما اتبعتش — ' + st.reason + ' · عرض ' + offerCode + ' — ابعته للموظف يدويًا'); } catch (e) { }
+    return { sent: false, reason: st.reason };
+  }
+  try {
+    const mm = st.ML.render('كود الموافقة على الاتفاق — ' + offerCode, ['كود الموافقة: ' + code, 'الكود صالح ' + expiresInMin + ' دقايق ويُستخدم مرة واحدة.', 'لو مش متوقع الرسالة دي تجاهلها.']);
+    await st.ML.send(st.tos.map(to => ({ to, subject: 'كود الموافقة على الاتفاق', text: mm.text, html: mm.html })));
+    try { D.audit('system', 'agreement_code_sent', 'offers', String(offerCode), { to: st.tos.length }); } catch (e) { }
+    return { sent: true, reason: null };
+  } catch (e) {
+    try { D.audit('system', 'agreement_code_send_failed', 'offers', String(offerCode), { err: String((e && e.message) || e).slice(0, 120) }); } catch (_) { }
+    return { sent: false, reason: 'send_failed' };
+  }
 }
 // منع تخمين كلمات المرور: القفل على (العنوان + اسم المستخدم) حتى لا يقفل خطأ مستخدم واحد الدخول على الباقين، مع حد أعلى للعنوان كله
 // ملف كلمة مرور الأدمن الأولى (admin-initial-password.txt) بيمسح نفسه أول دخول ناجح،
@@ -1077,7 +1101,15 @@ function prepare(e, input, u, existing, opts = {}) {
     }
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
     // 475: لحظة «تم الاتفاق» بس — كود موافقة بالإيميل لعميل العرض (مش بيقفل ولا يمنع حاجة تانية، تسجيل في سجل التأكيدات بس عند التحقق)
-    if (agreedNow) { const prevAfter4 = after; const clientCode = full.client, finalPrice = nz(full.price) ? +full.price : null; after = (code) => { if (prevAfter4) prevAfter4(code); sendAgreementCode(code, clientCode, finalPrice).catch(() => {}); }; }
+    if (agreedNow) { const prevAfter4 = after; const clientCode = full.client, finalPrice = nz(full.price) ? +full.price : null;
+      after = (code) => { if (prevAfter4) prevAfter4(code);
+        // الكود بيصدر في كل الأحوال (sync) — والإرسال محاولة. الحالة بترجع في نفس الرد للموظف.
+        const _ag = issueAgreementCode(code, finalPrice);
+        const _st = mailReady(clientCode);
+        if (_ag && _ag.code) { out.agreement_code = _ag.code; out.agreement_code_expires_min = _ag.expires_in_min; out.agreement_code_sent = !!_st.ok; out.agreement_code_reason = _st.reason; }
+        else { out.agreement_code_sent = false; out.agreement_code_reason = 'issue_failed'; }
+        sendAgreementCodeMail(code, clientCode, _ag && _ag.code, finalPrice, _ag && _ag.expires_in_min).catch(() => { });
+      }; }
   }
   if (e === 'operations') {
     {   // 2026-12-14: مكان التحميل والتنزيل مطلوبان على النقلة الجديدة، والمسافة تُحسب من جدول مسافات الطرق
@@ -6785,7 +6817,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, acctArea, KNOWN_AREAS };   // acctArea/KNOWN_AREAS للاختبار: نفس الحارس اللي المسار بينده   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, acctArea, KNOWN_AREAS, mailReady, issueAgreementCode, sendAgreementCodeMail };   // acctArea/KNOWN_AREAS للاختبار: نفس الحارس اللي المسار بينده   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
