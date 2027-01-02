@@ -32,7 +32,6 @@ const STAFF_SCREENS = [
   { name: 'الأسطول', path: '/api/trucks' },
   { name: 'الدفتر', path: '/api/ledger' },
   { name: 'الفواتير', path: '/api/invoices' },
-  { name: 'التقارير', path: '/api/reports' },
 ];
 const PORTAL_PATHS = [
   { name: 'البوابة: المطالبات', path: '/api/portal/claims' },
