@@ -81,9 +81,13 @@ const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
 
 // 2026-12-18 (بند ٣١٠): الأدوار الأربعة دي متعطّلة من شاشة المستخدمين.
 // «عرض فقط بدون حذف صف»: الحسابات القائمة ما تتلمسش، والجديد ما يتسندش.
-// NEW-OPS-STAFF-SEES-ZERO-TRUCKS (٢ يناير ٢٠٢٧، قرار main): ops_mgr اتفعّل — `scope.js` بيحوّله لـoperations+lead
-//   وبكده مدير التشغيل بيشوف الأسطول. sales_mgr/acc_mgr/fleet_mgr لسه معطّلين زي ما هم (مفيش توسيع تلقائي).
-const DISABLED_ROLES = ['sales_mgr', 'acc_mgr', 'fleet_mgr'];
+// OPS-MGR-ENABLE-ON-PAPER-ONLY (٢ يناير ٢٠٢٧، قرار main): محاولة تفعيل ops_mgr اترجعت.
+//   `scope.js` بيحوّل ops_mgr لـoperations + lead، وأكتر من ٢٠ ملف بيقارنوا `u.role === 'ops_mgr'`
+//   (afterhours.js:171 · aiclose.js:123 · bol.js:1613 · agentpublish.js:237 …) — بعد التحويل المقارنة
+//   دي عمرها ما تنجح، فالدور كان هيتفعّل على الورق والشاشات تفتح والصلاحيات مش شغالة.
+//   الصح: المقارنة على `roles.fullRole(u)` (زي chat.js:126) في كل الملفات دي، وبعدها التفعيل دفعة واحدة.
+//   البند: OPS-MGR-ROLE-FULL-COMPARISONS (بنفس شكل البنود: ملف/سطر/الدالة الصح) — لحد ما يتنفّذ، الدور مقفول.
+const DISABLED_ROLES = ['sales_mgr', 'acc_mgr', 'fleet_mgr', 'ops_mgr'];
 const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 
 // H12 (مأخوذ من 6ea81b00 — كان على dev-37 ومحدش دمجه): الصلاحيات من الدور الأصلي (role_full) لمدير القسم،
