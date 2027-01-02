@@ -299,7 +299,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const o = D.db.prepare('SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?' + D.noTest('operations') + ' AND status IN (?,?,?) ORDER BY start_date DESC, rowid DESC LIMIT 1').get(dc, _OPEN[0], _OPEN[1], _OPEN[2]); if (!o) throw bad('لا توجد رحلة جارية');
     if (o.client_ok && !require('./statuskeys').isApproved(o.client_ok)) throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' }[st];
-    if (need && o.status !== need) throw bad('الرحلة تحدّثت من مكان آخر. حدّث الصفحة.');
+    // STAGE-286-MISLEADING-MESSAGE (٢ يناير ٢٠٢٧): الرسالة كانت «الرحلة تحدّثت من مكان آخر. حدّث الصفحة.»
+    //   وده تشخيص غلط: الحالة مش «اتغيّرت في نفس اللحظة» — الحالة (operations.status) مش متزامنة مع
+    //   المرحلة اللي بيتسجّلها السواق. الرسالة بقت تقول الحالة الحقيقية والمرحلة اللي محتاجة إيه.
+    if (need && o.status !== need) throw bad('المرحلة «' + NAMES[st] + '» بتتسجّل بعد ما تكون حالة النقلة «' + need + '»، وحالتها دلوقتي «' + String(o.status || 'غير محددة') + '». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.');
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
