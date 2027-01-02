@@ -80,7 +80,13 @@
         const missing = items.filter((it) => !it.optional && !it.doc).length;
         box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي'),
           h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» يجب أن ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
-          missing ? h('div', { class: 'err', style: 'margin:6px 0' }, 'ناقص ' + missing + ' مستند مطلوب — مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم.') : null,
+          // DRIVER-DOCS-BANNER-USES-ENFORCE (٢ يناير ٢٠٢٧ — أمر main): النص القديم كان بيوعد بمنع
+          //   والمفتاح docs_gate_enforce مقفول. اللافتة بقت تقرا enforce من السيرفر:
+          //   enforce=true ⇒ وعد بالمنع (حقيقي) · enforce=false ⇒ تحذير بس، مش وعد بمنع.
+          missing ? h('div', { class: r.enforce === false ? 'muted' : 'err', style: 'margin:6px 0' },
+            r.enforce === false
+              ? ('مستنداتك ناقصة — ناقص ' + missing + ' مستند مطلوب. ارفعهم واعتمدهم.')
+              : ('ناقص ' + missing + ' مستند مطلوب — مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم.')) : null,
           ...items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
             h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted', style: it.optional ? '' : 'color:#b3261e;font-weight:700' }, it.optional ? '(اختياري)' : '(مطلوب)')),
             it.doc ? h('div', { style: 'margin:4px 0' }, reviewBadge(it.doc), expBadge(it.doc), h('small', { class: 'muted' }, it.doc.name)) : h('div', { class: 'muted', style: 'margin:4px 0' }, 'لم ترفعه بعد'),
