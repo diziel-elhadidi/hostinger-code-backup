@@ -65,13 +65,18 @@ function permitRow(username, cap) {
 
 function check(u, cap) {
   ensure();
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): السلّم كله (الحساب · المراجع · الدور · التوثيق · التصريح)
+  // بيتقيّم في permissions.can. هنا بنحوّل القرار لكود الرفض اللي الراوترز بتقراه، وبنحافظ
+  // على سطور التدقيق اللي كانت بتتكتب عند رفض التوثيق أو التصريح.
+  const d = require('./permissions').explain(u, 'fin:' + String(cap || ''));
+  if (!d.ok) {
+    const KNOWN = ['FIN_ACCOUNT', 'FIN_REVIEW', 'FIN_ROLE', 'FIN_TOTP', 'FIN_NO_APPROVAL'];
+    const code = KNOWN.includes(d.code) ? d.code : 'FIN_ROLE';
+    if (code === 'FIN_TOTP' || code === 'FIN_NO_APPROVAL') { try { D.audit(String((u && u.username) || ''), 'fin_perm_denied', 'fin_permits', cap, { why: code === 'FIN_TOTP' ? 'no_totp' : 'no_approval' }); } catch (e) { } }
+    throw err(403, code);
+  }
   const row = u && u.id ? D.db.prepare(userSel() + 'id=?').get(u.id) : null;
-  if (!row || !row.active) throw err(403, 'FIN_ACCOUNT');
-  if (isReview(row)) throw err(403, 'FIN_REVIEW');
-  if (!roleAllowed(row, cap)) throw err(403, 'FIN_ROLE');
-  if (!row.totp_enabled) { D.audit(row.username, 'fin_perm_denied', 'fin_permits', cap, { why: 'no_totp' }); throw err(403, 'FIN_TOTP'); }
   const p = permitRow(row.username, cap);
-  if (!p) { D.audit(row.username, 'fin_perm_denied', 'fin_permits', cap, { why: 'no_approval' }); throw err(403, 'FIN_NO_APPROVAL'); }
   return { ok: true, username: row.username, capability: cap, permit: p };
 }
 

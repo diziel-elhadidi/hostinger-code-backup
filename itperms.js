@@ -29,24 +29,16 @@ const SECTIONS = {
 };
 const OWNER_ONLY = ['mail'];   // قرار المالك: البريد للمالك فقط ولا يُمنح لأي أدمن
 
-const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.username).toLowerCase());
+const isOwner = (u) => require('./permissions').isOwner(u);
 // بند 521 (2026-12-17): مفيش حساب أدمن جديد قبل ما يكون فيه مالك مسجل في النظام
 function adminOwnerReady() { try { return require('./backupx').ownerNames().length > 0; } catch (e) { return false; } }
 
 function has(u, section) {
-  if (!SECTIONS[section]) return false;
+  if (!SECTIONS[section]) return false;   // قسم غير معروف = مرفوض (قبل أي استثناء مالك)
   if (!u) return false;
-  if (isOwner(u)) return true;
-  if (OWNER_ONLY.includes(section)) return false;
-  // 2026-12-19 (طلب محمد): المنحة الصريحة من الشاشة تُفعَّل لأي دور، مش للأدمن بس.
-  // admin_grants هي المصدر: شغالة = مش مسحوبة ولسه ما انتهتش.
-  try {
-    const g = D.db.prepare('SELECT 1 AS ok FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?')
-      .get(String(u.username || '').toLowerCase(), section, Date.now());
-    if (g) return true;
-  } catch (e) { /* الجدول لسه ما اتعملش — نكمّل بالمسار القديم */ }
-  if (u.role !== 'admin') return false;
-  return require('./caps').can(u, 'it:' + section);
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): القسم كله بيتقيّم في permissions.can — المالك،
+  // OWNER_ONLY، منحة admin_grants السارية، وبعدها الأدمن + منحة caps.
+  return require('./permissions').can(u, 'it:' + section);
 }
 
 // يرجع null لو مسموح، أو رسالة الرفض (السيرفر يرميها كـ403)

@@ -47,7 +47,7 @@ function permsOfUser(userId) {
 }
 
 function assign(body, u) {
-  if (!u || !STAFF.includes(u.role)) throw forbid('إدارة أدوار الحساب للإدارة أو مسؤول البيانات');
+  if (!u || !require('./permissions').can(u, 'vendor:admin:manage')) throw forbid('إدارة أدوار الحساب للإدارة أو مسؤول البيانات');   // PERM-SINGLE-SOURCE
   const userId = Number(body && body.user_id), party = clip(body && body.party, 40), role = clip(body && body.role, 20);
   if (!userId) throw err('user_id مطلوب');
   if (!party) throw err('كود الطرف مطلوب');
@@ -84,14 +84,14 @@ async function route(ctx) {
     const q = ctx.url && ctx.url.searchParams;
     const userId = Number(q && q.get('user')), perm = clip(q && q.get('perm'), 30);
     if (!userId || !perm) throw err('user و perm مطلوبين');
-    if (!STAFF.includes(u.role) && Number(u.id) !== userId) throw forbid('فحص أدوار حساب تاني للإدارة');
+    if (!require('./permissions').can(u, 'vendor:admin:manage') && Number(u.id) !== userId) throw forbid('فحص أدوار حساب تاني للإدارة');   // PERM-SINGLE-SOURCE
     send(ctx.res, 200, { user_id: userId, perm, allowed: allows(userId, perm), roles: rolesOf(userId).map((x) => x.role) });
     return true;
   }
   if (method === 'GET') {
     const q = ctx.url && ctx.url.searchParams;
     const userId = Number(q && q.get('user')) || Number(u.id);
-    if (!STAFF.includes(u.role) && Number(u.id) !== userId) throw forbid('أدوار حساب تاني للإدارة');
+    if (!require('./permissions').can(u, 'vendor:admin:manage') && Number(u.id) !== userId) throw forbid('أدوار حساب تاني للإدارة');   // PERM-SINGLE-SOURCE
     const row = userRow(userId); if (!row) throw nf('حساب غير موجود');
     send(ctx.res, 200, { user_id: userId, username: row.username, roles: rolesOf(userId), perms: permsOfUser(userId) });
     return true;

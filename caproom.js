@@ -13,7 +13,8 @@
 const D = require('./db');
 
 function isOwner(u) {
-  try { return require('./backupx').ownerNames().includes(String(u && u.username).toLowerCase()); } catch (e) { return false; }
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): نقطة المالك واحدة.
+  return require('./permissions').isOwner(u);
 }
 // 2026-12-15: «ملك الشركة» = لا مالك في العمود ولا في جدول روابط الملّاك النشطة
 function ownerLinkedSet() { const s = new Set(); try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE status='نشط'").all()) if (r && r.truck) s.add(String(r.truck)); } catch (e) {} return s; }

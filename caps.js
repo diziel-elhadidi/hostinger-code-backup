@@ -54,19 +54,15 @@ function registry() {
 }
 
 function isOwner(u) {
-  try { return require('./backupx').isOwner(u); } catch (e) { return false; }
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): نقطة المالك واحدة في permissions.js.
+  return require('./permissions').isOwner(u);
 }
 
-// ---- الدالة الوحيدة ----
+// ---- الدالة الواحدة ----
+// PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): الحكم من permissions.can بمسار المنح الصريح ('cap').
+// نفس الشرط القديم بالحرف: المالك، أو صف منحة ساري غير مسحوب وغير منتهي.
 function can(u, cap) {
-  if (!u || !cap) return false;
-  if (isOwner(u)) return true;                       // المالك: كل شيء، من غير صفوف
-  const sub = String(u.username || '').toLowerCase();
-  if (!sub) return false;
-  const row = D.db.prepare(
-    "SELECT 1 FROM caps WHERE subject=? AND cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) LIMIT 1"
-  ).get(sub, String(cap), nowISO());
-  return !!row;
+  return require('./permissions').can(u, cap, { path: 'cap' });
 }
 
 function grant({ subject, cap, by, until, note }) {
@@ -159,7 +155,7 @@ function activeGrants() {
 function route(ctx) {
   const { req, res, p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'caps') return false;
-  const _owner = isOwner(u);
+  const _owner = require('./permissions').can(u, 'caps:manage');   // PERM-SINGLE-SOURCE: المالك وحده، من الجدول
   const _admin = !!u && String(u.role || '') === 'admin';
   // UJ-ORG-8 (قرار محمد ٣٠ ديسمبر ٢٠٢٦): السجل للأدمن والمالك — قراءة فقط، وأي حد تاني 403.
   if (p[1] === 'log' && method === 'GET') {
