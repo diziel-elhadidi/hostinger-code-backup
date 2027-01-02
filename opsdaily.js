@@ -21,7 +21,11 @@ function build(dateArg) {
   const todayOps = ops.filter((o) => live(o) && String(o.start_date || '').slice(0, 10) === date);
   const counts = {};
   for (const o of todayOps) counts[o.status || 'بدون حالة'] = (counts[o.status || 'بدون حالة'] || 0) + 1;
-  const moving = todayOps.filter((o) => MOVING.includes(String(o.status || '')));
+  // UJ-OPS-02 (٢ يناير ٢٠٢٧): «جارية» = كل اللي شغال دلوقتي، مش اللي بدأ النهاردة بس.
+  //   قبل كده كانت بتتفلتر بـstart_date=النهاردة، فنقلة بدأت إمبارح ولسه في الطريق كانت تختفي
+  //   من اللوحة ومن الاستثناءات («جارية بدون شاحنة أو سائق» · «نواقص مستندات»). «شحنات اليوم» فضلت
+  //   زي ما هي (start_date=النهاردة) — دي تعريفها.
+  const moving = ops.filter((o) => live(o) && MOVING.includes(String(o.status || '')));
   const done = todayOps.filter((o) => DONE.includes(String(o.status || '')));
   const cancelled = todayOps.filter((o) => CANCEL.includes(String(o.status || '')));
   const unassigned = moving.filter((o) => !o.truck || !o.driver);
