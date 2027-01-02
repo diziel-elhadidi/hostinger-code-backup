@@ -1477,8 +1477,6 @@ async function pageCreditLimits(main) {
   paint();
 }
 
-// تتضاف الدالة دي قبل `async function route() {
-  dzLoadFailsReset();   // FETCH-ERRORS-SWALLOWED-26: كل انتقال شاشة بيبدأ من غير أعلام فشل قديمة` مباشرة
 
 async function consistencyView(main) {
   main.textContent = '';
