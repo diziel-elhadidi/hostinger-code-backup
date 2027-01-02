@@ -1355,6 +1355,30 @@ function recPage(title, body, actions, back, backLbl, navExtra, foot) {
   const fin = (v) => { if (done) return; done = true; ov.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) fin(null); }); ov.append(build(fin)); document.body.append(ov); document.addEventListener('keydown', onKey, true); const f = ov.querySelector('textarea,input,button.btn'); if (f) f.focus(); }); }
 // p54h46: شاشة فشلت في التحميل ما تسكتش — رسالة واضحة + زرار «حاول تاني»
+// FETCH-ERRORS-SWALLOWED-26 (٢ يناير ٢٠٢٧، أمر main): **الفشل يبان، مايتحولش لصفر.**
+// أي نداء بيرجع [] أو null في catch بيسجّل هنا باسم القسم + الكود، والشاشة بتطلع بانر فوق المحتوى
+// وزرار إعادة المحاولة. مكانش ينفع نسيبها [] في صمت — «صفر عربيات» و«مفيش بوليصات» كذبتين.
+function dzLoadFailsReset() { S.loadFails = []; }
+function dzLoadFail(label, e) {
+  const L = S.loadFails || (S.loadFails = []);
+  const code = (e && (e.status || (e.data && (e.data.code || e.data.error_code)) || e.code)) || '';
+  if (!L.some(x => x.label === label)) L.push({ label: String(label), code: String(code || '') });
+  try { setTimeout(dzLoadFailMount, 0); } catch (_) { }
+}
+function dzLoadFailMount() {
+  try {
+    document.querySelectorAll('[data-load-fail]').forEach(x => x.remove());
+    const L = S.loadFails || []; if (!L.length) return;
+    const host = document.querySelector('.modal .dlg-box') || document.querySelector('#main') || document.body; if (!host) return;
+    const txt = 'تعذّر تحميل: ' + L.map(x => x.label + (x.code ? ' (' + x.code + ')' : '')).join(' · ');
+    const bar = h('div', { class: 'panel', role: 'alert', 'data-load-fail': '1' },
+      h('p', { class: 'err' }, txt),
+      h('p', { class: 'muted' }, 'اللي فشل مش معروض — مش صفر.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { dzLoadFailsReset(); route(); } }, 'إعادة المحاولة'));
+    host.insertBefore(bar, host.firstChild);
+  } catch (_) { }
+}
+async function dzGet(label, p, fallback) { try { return await p; } catch (e) { dzLoadFail(label, e); return fallback; } }
 function pageErr(main, e, retry) {
   const msg = (e && e.message) || tr('حدثت مشكلة أثناء جلب البيانات');
   const tb = document.querySelector('#toast .e'); const dup = !!tb && String(tb.textContent || '').includes(String(msg).slice(0, 24));   // p54h48: صندوق الحجب فوق شايل نفس النص → الكارت يعرض الزرار بس
@@ -6165,7 +6189,8 @@ async function pageAgentFuel(main) {
 async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
   let rows, E, DRV;
-  try { rows = await api('users'); [E, DRV] = await Promise.all([load('employees').catch(() => []), load('drivers').catch(() => [])]); }
+  dzLoadFailsReset();
+  try { rows = await api('users'); [E, DRV] = await Promise.all([dzGet('الموظفين', load('employees'), []), dzGet('السائقين', load('drivers'), [])]); }
   catch (e) { if (authGate(e)) throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
   const edit = (u) => { const un = h('input', { value: u?.username || '', disabled: !!u }), nm = h('input', { value: u?.name || '' }), rl = h('select', {}, u ? null : h('option', { value: '' }, '— اختر الدور —'), Object.entries(Object.assign({}, S.meta.roles, { driver: 'سائق (تطبيق السائق)' })).filter(([k]) => (k !== 'partner_owner' || S.meta.user.is_owner) && (!(S.meta.roles_hidden || []).includes(k) || (u && u.role === k))).map(([k, v]) => h('option', { value: k, selected: u?.role === k, disabled: (S.meta.roles_disabled || []).includes(k) }, (S.meta.roles_disabled || []).includes(k) ? v + ' — معطّل (عرض فقط)' : v)), u ? null : h('option', { value: 'driver' }, 'سائق (تطبيق السائق فقط)')), dv = h('select', {}, h('option', { value: '' }, '— اختر السائق —'), DRV.filter(x => !x.approval || x.approval === 'معتمد').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: u ? 'اتركه فارغاً لعدم التغيير' : '8 أحرف على الأقل' }), pwc = h('input', { type: 'password', autocomplete: 'new-password', 'data-nometer': '1', placeholder: 'تأكيد كلمة المرور' }), ml = h('input', { type: 'email', dir: 'ltr', value: u?.email || '', placeholder: 'name@diziel.app' }), ph = h('input', { type: 'tel', dir: 'ltr', value: u?.phone || '', placeholder: '01xxxxxxxxx', required: '' }), ac = h('select', {}, h('option', { value: 1 }, 'نشط'), h('option', { value: 0, selected: u && !u.active }, 'معطّل')), em = h('select', {}, h('option', { value: '' }, u ? '— غير مرتبط —' : '— إنشاء موظف جديد تلقائياً بنفس الاسم —'), E.map(x => h('option', { value: x.code, selected: u?.employee === x.code }, `${x.code} — ${x.name} (${x.role})`))), ho = h('input', { type: 'checkbox', checked: !!u?.hr_officer }), io = h('input', { type: 'checkbox', checked: !!u?.it_officer }), err = h('div', { class: 'err' });
     if (u && (S.meta.roles_disabled || []).includes(u.role)) { rl.disabled = true; rl.title = 'هذا الدور معطل — عرض فقط، ولا يتغيّر من هنا'; }   // بند ٣١٠: عرض فقط بدون حذف صف
@@ -8244,7 +8269,8 @@ async function pageGovernance(main) {
       h('td', {}, x.approved_by ? (x.approved_by + ' · ' + String(x.approved_at || '').slice(0, 10)) : '—'),
       h('td', {}, acts)));
   }
-  const partnersList = (S.meta.entities && S.meta.entities.partners) ? await api('partners').catch(() => []) : [];
+  dzLoadFailsReset();
+  const partnersList = (S.meta.entities && S.meta.entities.partners) ? await dzGet('قايمة الشركاء', api('partners'), []) : [];
   const rowsP = Array.isArray(partnersList) ? partnersList : ((partnersList && partnersList.rows) || []);
   const pSel = h('select', { 'aria-label': 'الشريك' }, rowsP.map((p) => h('option', { value: p.code }, (p.name || p.code) + ' — ' + p.code)));
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'ورق الحوكمة'), h('span', { class: 'sp' })),
@@ -9134,7 +9160,8 @@ async function bolGateDialog(o, ov) {
   ov = ov || {};
   const err = h('div', { class: 'err' }), box = h('div', {});
   let D = { reasons: [], conditions: [], printable: false, bol_no: null }, PT = [], PL = [];
-  try { PT = await load('parties').catch(() => []); PL = await load('places').catch(() => []); } catch (e) { }
+  dzLoadFailsReset();
+  PT = await dzGet('الأطراف', load('parties'), []); PL = await dzGet('الأماكن', load('places'), []);
   const refresh = async () => { try { D = await api('bol/gate?op=' + encodeURIComponent(o.code)); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } draw(); };
   const put = async (path, body) => { err.textContent = ''; try { await api(path, { method: 'PUT', body }); toast('اتحفظ — بنعيد فحص الشروط'); await refresh(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   const OP = 'operations/' + encodeURIComponent(o.code);
@@ -9307,7 +9334,8 @@ async function tripPodDialog(row) {
 // صفحة البوالص المكتملة: كل رحلة اتسلمت، تفتح بوليصتها بالقالب الثابت وتتطبع أو تتحفظ PDF
 async function pageWaybills(main) {
   const all = await load('operations', true); const ui = S.ui.waybills || (S.ui.waybills = { q: '', no: '', from: '', to: '' });
-  const _bols = await api('bol/list').catch(() => []); const BOLOF = {}; (_bols || []).forEach((b) => { if (b && b.op_code) BOLOF[b.op_code] = b.bol_no; });
+  dzLoadFailsReset();
+  const _bols = await dzGet('مستندات الشحن (BOL)', api('bol/list'), []); const BOLOF = {}; (_bols || []).forEach((b) => { if (b && b.op_code) BOLOF[b.op_code] = b.bol_no; });
   const draw = () => {
     const q = arDigits(ui.q.trim()).toLowerCase(); const rows = all.filter(r => BOL_DONE.includes(r.status) && (!ui.from || (r.delivery_date || r.start_date || '') >= ui.from) && (!ui.to || (r.delivery_date || r.start_date || '') <= ui.to) && (!ui.no.trim() || arDigits(String(r.code)).toLowerCase().includes(arDigits(ui.no.trim()).toLowerCase())) && (!q || arDigits([r.code, r.client_name, r.from_place, r.to_place, r.cargo, r.plate, r.driver_name, r.supplier_name].join(' ')).toLowerCase().includes(q))).sort((a, b) => String(b.delivery_date || '').localeCompare(String(a.delivery_date || '')) || String(b.code).localeCompare(String(a.code)));
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'بوالص الشحن المكتملة'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, `${rows.length} بوليصة`)),
@@ -10009,7 +10037,10 @@ async function rentDecide(b, act, after) {
 }
 // فاتورة الإيجار المطبوعة: نسخة العميل (بالضريبة) أو مستخلص المورد عن الفترة
 async function rentInvoiceDoc(b, side) {
-  const [ops, parties] = await Promise.all([load('operations').catch(() => []), load('parties').catch(() => [])]); const o = ops.find(x => x.code === b.operation) || {}; const s = S.meta.settings; const cl = side === 'client';
+  dzLoadFailsReset();
+  const [ops, parties] = await Promise.all([dzGet('العمليات', load('operations'), []), dzGet('الأطراف', load('parties'), [])]);
+  if ((S.loadFails || []).length) { toast('تعذّر تحميل بيانات الفاتورة — مش هتتطبع ناقصة. جرّب تاني.'); return; }   // فاتورة باسم عميل فاضي أو رقم غلط أسوأ من مفيش طباعة
+  const o = ops.find(x => x.code === b.operation) || {}; const s = S.meta.settings; const cl = side === 'client';
   const p = parties.find(x => x.code === (cl ? o.client : o.supplier)) || {}; const name = cl ? (b.client_name || p.name || '') : (b.supplier_name || p.name || ''); const title = cl ? 'فاتورة إيجار' : 'مستخلص إيجار للمورد'; const unit = b.unit || '';
   const rate = cl ? b.c_rate : b.s_rate, total = cl ? b.c_total : b.s_total, net = rate != null ? Math.round(rate * b.qty * 100) / 100 : null; const dcur = cl ? (b.c_cur || o.c_cur) : (b.s_cur || o.s_cur);
   printSheet(`${title} — ${b.code}`, h('div', { class: 'doc' }, docHead(title, b.code, b.date),
@@ -18490,7 +18521,8 @@ async function agentReview(code) {
       h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: async () => { if (st.value === 'موقوف' && a.status !== 'موقوف' && !await askConfirm('إيقاف الوكيل؟ لن يتمكن من الدخول على حسابه حتى تعيده نشطاً.')) return; call('', 'PUT', { reg_fee: fee.value, trip_pct: pct.value, status: st.value, area: ar.value, notes: nt.value, license_no: ln.value, license_issue: li.value, license_exp: le.value }, 'تم الحفظ'); } }, 'حفظ')),
       h('small', { class: 'muted' }, 'تغيير النسبة بيعيد حساب كل العمولة بالنسبة الجديدة، فسجّل المدفوع الأول لو اتفقت على نسبة مختلفة من تاريخ معين.')]; }
   let link = null;
-  if (a.can_edit || S.meta.user.role === 'data') { const [DRV_, PAR] = await Promise.all([load('drivers').catch(() => []), load('parties').catch(() => [])]); const mine = new Set(a.recruits.map(r => r.entity + '|' + r.code));
+  dzLoadFailsReset();
+  if (a.can_edit || S.meta.user.role === 'data') { const [DRV_, PAR] = await Promise.all([dzGet('السائقين', load('drivers'), []), dzGet('الأطراف', load('parties'), [])]); const mine = new Set(a.recruits.map(r => r.entity + '|' + r.code));
     const opts = [['', '— اختر —']].concat(DRV_.filter(x => !mine.has('drivers|' + x.code)).map(x => ['drivers|' + x.code, `سائق ${x.code} — ${x.name}`]), PAR.filter(x => ['مورد', 'مالك فرد'].includes(x.type) && !mine.has('parties|' + x.code)).map(x => ['parties|' + x.code, `${x.type} ${x.code} — ${x.name}`]));
     const sl = h('select', {}, opts.map(([v, l]) => h('option', { value: v }, l)));
     link = h('div', { class: 'bar nowrap', style: 'margin-top:8px' }, sl, h('button', { class: 'btn ghost', onclick: () => { if (!sl.value) return; const [entity, c] = sl.value.split('|'); call('/link', 'POST', { entity, code: c }, 'تم الربط'); } }, 'ربط بالوكيل')); }
@@ -22945,12 +22977,13 @@ async function pageContractBatch(main, code) {
 
 // 2026-12-20: منقولة من app.js — /staff/ بيقدم public/app.js
 async function pageProjects(main) {
+  dzLoadFailsReset();
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')), h('p', { class: 'muted' }, 'جاري تحميل المشاريع…'));
   let rows = [], tasks = [];
   try {
     const r = await api('projects');
     rows = Array.isArray(r) ? r : ((r && r.rows) || []);
-    tasks = await api('tasks').catch(() => []);
+    tasks = await dzGet('مهام المشاريع', api('tasks'), []);
   } catch (e) {
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')),
       h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المشاريع'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
