@@ -329,7 +329,7 @@ async function route(ctx) {
   // الستاف: /api/ops/<op>/dwell-fee/approve | /reject — اعتماد مبلغ العطلة (قرار محمد ٣:١٧م)
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell-fee' && method === 'POST' && ['approve', 'reject'].includes(String(p[3] || ''))) {
     const role = String(u.role || '');
-    if (!['admin', 'executive', 'ops_mgr'].includes(role)) throw forbid('اعتماد مبلغ العطلة للإدارة ومدير التشغيل.');
+    if (!require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr'])) throw forbid('اعتماد مبلغ العطلة للإدارة ومدير التشغيل.');
     const b = (await readBody(req, 4000)) || {};
     try {
       if (p[3] === 'approve') return send(res, 200, approveFee({ op: p[1], egp: (b.amount_egp != null ? b.amount_egp : b.egp), user: u, ip })), true;

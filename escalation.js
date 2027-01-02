@@ -101,7 +101,7 @@ async function route2(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, bad, nf } = ctx;
   if (p[0] !== 'dept-plan') return false;
   const role = String((u && u.role) || '');
-  const mgr = ['admin', 'executive', 'sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr'].includes(role);
+  const mgr = require('./roles').roleIn(u, ['admin', 'executive', 'sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr']);
   if (method === 'GET') { send(res, 200, { rows: plans(String((new URL(req.url, 'https://x')).searchParams.get('period') || '')) }); return true; }
   if (method === 'POST') { if (!mgr) throw forbid('وضع خطة القسم لمدير القسم أو الإدارة.'); const b = await readBody(req); send(res, 200, setPlan({ dept: b.dept, period: b.period, target: b.target, user: u })); return true; }
   throw nf();

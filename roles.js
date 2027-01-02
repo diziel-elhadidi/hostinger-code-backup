@@ -78,6 +78,17 @@ function isUnknown(u) {
 // 2026-12-17: role_full ليس عمودًا في users — يُحسب في view(). أي قراءة مباشرة
 // بترجع undefined وتفشل بصمت. الدالة دي المصدر الوحيد للقراءة.
 const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
+// OPS-MGR-ROLE-FULL-COMPARISONS (٢ يناير ٢٠٢٧، قرار main): مدير التشغيل (ops_mgr) بيتطبّع لـoperations + lead
+//   في normalizeRole/scope.norm، فأي قايمة فيها 'ops_mgr' وبتتقارن بـu.role عمرها ما هتطابق —
+//   الشاشة تتفتح للورق والصلاحية مش شغالة. القايمة هنا بتتقارن بالدور المطبَّع **وبالدور المسجَّل** مع بعض.
+function isOpsMgr(u) { try { return clean(fullRole(u)) === 'ops_mgr'; } catch (e) { return false; } }
+function roleIn(u, list) {
+  if (!u || !Array.isArray(list)) return false;
+  const v = view(u) || {};
+  const norm = clean(v.role), full = clean(v.role_full || fullRole(u));
+  for (const x of list) { const c = clean(x); if (c && (c === norm || c === full)) return true; }
+  return false;
+}
 
 // 2026-12-18 (بند ٣١٠): الأدوار الأربعة دي متعطّلة من شاشة المستخدمين.
 // «عرض فقط بدون حذف صف»: الحسابات القائمة ما تتلمسش، والجديد ما يتسندش.
@@ -118,11 +129,6 @@ function allows(u, def, action) {
   return !!k && require('./perms').can(u, k, cap);
 }
 
-
-// ROLE-LEAD-NAME-MISMATCH (قرار main ١ يناير ٢٠٢٧): القوايم في الكود مكتوبة بالاسم الخام
-// (ops_mgr · acc_mgr · sales_mgr · fleet_mgr) وبعضها بالاسم الأساسي (operations · accountant).
-// `view()` بيطبّع للاسم الأساسي، فمدير التشغيل كان بيقع من قايمة فيها 'ops_mgr'.
-// القرار: المقارنة تقبل الشكلين — القوايم ما اتلمستش، ومفيش حد بيخسر وصول.
 function matches(u, list) {
   const l = Array.isArray(list) ? list.map(clean) : [];
   if (!l.length) return false;
@@ -141,4 +147,4 @@ function matches(u, list) {
   return false;
 }
 
-module.exports = { allows, gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown, matches };
+module.exports = { gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, isOpsMgr, roleIn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown, matches };

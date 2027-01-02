@@ -50,7 +50,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'sales-comm') return false;
   if (method !== 'GET') throw (ctx.nf ? ctx.nf() : Object.assign(new Error('غير موجود'), { status: 404 }));
   const READ = ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'fin_mgr', 'reviewer', 'ops_mgr'];
-  if (!u || !READ.includes(String(u.role || ''))) throw forbid('عمولة المبيعات للإدارة والمبيعات والمالية بس');
+  if (!u || !require('./roles').roleIn(u, READ)) throw forbid('عمولة المبيعات للإدارة والمبيعات والمالية بس');
   const month = (ctx.url && ctx.url.searchParams.get('month')) || '';
   return send(ctx.res, 200, forMonth(month)), true;
 }
