@@ -70,6 +70,9 @@ function cfg(over, settings) {
       : (S.commission_pct != null ? S.commission_pct
       : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm)))),
     agent: pick('agent_commission_pct', o.agent, RD.DEFAULT_AGENT_PCT),
+    // AGENT-MODE-AMOUNT (قرار محمد ٢ يناير ٢٠٢٧ عبر main): الوكيل نسبة أو مبلغ ثابت — زي التأمين بالظبط.
+    agent_mode: (String(o.agent_mode != null ? o.agent_mode : (S.agent_mode || '')).trim() === 'amount') ? 'amount' : 'percent',
+    agent_fixed: (() => { const v = +(o.agent_fixed != null ? o.agent_fixed : (o.agent_fixed_amount != null ? o.agent_fixed_amount : S.agent_fixed_amount)); return Number.isFinite(v) && v >= 0 ? r2(v) : 0; })(),
     admin: pick('admin_fee_pct', o.admin, RD.DEFAULT_ADMIN_ON_TOP_PCT),
     vat: pick('vat_rate', o.vat),
     // التأمينات نسبة أو مبلغ ثابت لكل نقلة.
@@ -175,7 +178,7 @@ function build(ownerPrice, opts) {
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس (مفيش تأمين عليه)،
     //   والوكيل بند تكلفة ٢٪ × الناولون (أو المبلغ المتسجل). مثال محمد بالحرف:
     //   ناولون ١٠٬٠٠٠ ⇒ عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · وكيل ٢٠٠ · ديزل ٨٠٠.
-    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : (c.agent_mode === 'amount' ? r2(c.agent_fixed) : r2(B * c.agent))) : 0;
     // M436-INSURANCE-OWNER (قرار محمد ٢ يناير ٢٠٢٧ ٣:٣٩م عبر main — رسالة 343893714):
     //   «تسعير مع النقلة ١٠٠ / إدارية ٣ / عميل ١٠٣ / مالك ٨٠ / ديزل ٢٣ تدفع منهم الوكيل والتأمين».
     //   التأمين ١٣٪ × الناولون بيتخصم من المالك (مش بند على العميل)، وديزل = الباقي بعد المالك
@@ -341,7 +344,7 @@ function split(clientPrice, ownerPrice, opts) {
     const admin = r2(r2(B + extras - _disc) * c.admin);
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس، والتأمين بعيد عنه خالص.
     // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × الناولون
-    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : (c.agent_mode === 'amount' ? r2(c.agent_fixed) : r2(B * c.agent))) : 0;
     // M436-INSURANCE-OWNER (قرار محمد ٢ يناير ٢٠٢٧ ٣:٣٩م عبر main — رسالة 343893714): نفس قاعدة build —
     //   التأمين ١٣٪ × الناولون بيتخصم من المالك، مش بند على العميل.
     // M436-DIESEL-POOLS (قرار محمد ٣:٥٥م): المالك ٨٠٪ ثابت · ديزل الباقي ٢٣٪ · الوكيل والتأمين من ديزل.
@@ -465,7 +468,7 @@ function split(clientPrice, ownerPrice, opts) {
   // تحديث ٢ يناير ٢٠٢٧ (main بأرقام محمد في 343893714 · 344048445): الوكيل بقى **٢٪ × B** مش × نصيب العربية —
   //   على ١٠٠: ٢٣ − ٢ − ١٣ = ٨ (ولو على نصيب العربية: ٢٣ − ١٫٦ − ١٣ = ٨٫٤، مش رقمه). الفرع الشغّال (m436) على B.
   //   (سعر العميل T مدخل ومابيتغيّرش).
-  const agent = hasAgent ? r2(ownerGross * c.agent) : 0;
+  const agent = hasAgent ? (c.agent_mode === 'amount' ? r2(c.agent_fixed) : r2(ownerGross * c.agent)) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
   //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
   // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
