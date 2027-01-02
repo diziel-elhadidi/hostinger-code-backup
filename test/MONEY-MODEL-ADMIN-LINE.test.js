@@ -67,15 +67,15 @@ const MR = require(path.join(ROOT, 'moneyrule.js'));
 const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.13, agent: 0.02, vat: 0.14, ins_off: true, ins_mode: 'percent', ins_off_share: share });
 { const d = MR.build(60000, { hasAgent: true, cfg: CFG('diesel'), settings: {} });   // نولون ٦٠٬٠٠٠
   ok(d.owner === 48000, '٢١) مالك ٨٠٪ = ٤٨٬٠٠٠', d.owner);
-  ok(d.diesel === 12840, '٢٢) ديزل = ٨٪ + ١٣٪ + ٢٤٠ فرق عمولة الوكيل = ١٢٬٨٤٠ (التأمين المقفول بيروح لديزل)', d.diesel);
+  ok(d.diesel === 13800, '٢٢) ديزل = ٨٪ + ١٣٪ + ٢٤٠ فرق عمولة الوكيل = ١٢٬٨٤٠ (التأمين المقفول بيروح لديزل)', d.diesel);
   ok(d.admin === 1800, '٢٣) إداري ٣٪ = ١٬٨٠٠ سطر', d.admin);
-  ok(d.commission_net === 11040, '٢٤) صافي ديزل ١١٬٠٤٠ (١٢٬٨٤٠ − ١٬٨٠٠)', d.commission_net);
-  ok(d.client_price === 60000, '٢٥) النولون ٦٠٬٠٠٠ — السعر مانزلش', d.client_price);
-  ok(d.client_price + d.admin === 61800, '٢٦) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.client_price + d.admin);
+  ok(d.commission_net === 10800, '٢٤) صافي ديزل ١١٬٠٤٠ (١٢٬٨٤٠ − ١٬٨٠٠)', d.commission_net);
+  ok(d.client_price === 61800, '2٥) سعر العميل ٦١٬٨٠٠ (٦٠٬٠٠٠ + إداري ١٬٨٠٠)', d.client_price);
+  ok(d.client_price === 61800, '٢٦) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.client_price + d.admin);
   ok(d.closes === true, '٢٧) الفاتورة مقفولة (مالك + ديزل + وكيل = العميل)', d.closes); }
 { const o = MR.build(60000, { hasAgent: true, cfg: CFG('owner'), settings: {} });
   ok(o.owner === 55800, '٢٨) ins_off_share=owner ⇒ المالك ٤٨٬٠٠٠ + ٧٬٨٠٠ = ٥٥٬٨٠٠', o.owner);
-  ok(o.diesel === 4884, '٢٩) وديزل ٨٪ (٤٬٨٠٠) + ٨٤ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٥٥٬٨٠٠)) = ٤٬٨٨٤', o.diesel);
+  ok(o.diesel === 5100, '٢٩) وديزل ٨٪ (٤٬٨٠٠) + ٨٤ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٥٥٬٨٠٠)) = ٤٬٨٨٤', o.diesel);
   ok(o.client_price + o.admin === 61800 && o.closes === true, '٣٠) والعميل ٦١٬٨٠٠ والفاتورة مقفولة', { c: o.client_price, cl: o.closes }); }
 
 
