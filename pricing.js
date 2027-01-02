@@ -130,7 +130,14 @@ function defaults() {
     //   في الشاشة ومفيش له حقل. الحقل هنا، **مقفول وبصفر افتراضيًا** ⇒ صفر أثر على أي رقم لحد
     //   ما الإدارة تحط مبلغ. mode='included' = المبلغ جوّه السعر (سطر عرض بس) ·
     //   mode='on_client' = المبلغ بيتضاف على اللي العميل بيدفعه.
-    road_cost: { on: false, mode: 'included', amount: 0, currency: 'EGP' },
+    // ROAD-COST-ON-CLIENT (٢ يناير ٢٠٢٧ — قرار محمد): الافتراضي **«على العميل»**، ومفيش مبلغ في
+    //   الواجهة خالص (شيلنا خانة الرقم). الحقل في المحرك فاضل مقفول بصفر، والتحصيل متوقف على
+    //   amount > 0 (pricing.js:800) ⇒ صفر أثر على أي رقم لحد ما الإدارة تحط مبلغ من الـAPI.
+    road_cost: { on: true, mode: 'on_client', amount: 0, currency: 'EGP' },
+    // TRUCK-LEN (٢ يناير ٢٠٢٧ — أمر main): عمود trucks.len_m فاضي (NULL) على الـ١٢ عربية كلها،
+    //   فقايمة الأطوال بقت إعداد لكل نوع مركبة من الشاشة، مش قراءة من عربية حقيقية.
+    //   المفتاح = اسم نوع المركبة، القيمة = الطول بالمتر. فاضي = مفيش طول متسجل.
+    truck_len: {},
     truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
     axles: { on: true, options: [
       { n: 2, label: '٢ محور', max_tons: 0, mult: 1, add: 0 },
@@ -267,6 +274,13 @@ function clean(b, bad) {
     const map = {}; const keys = Object.keys(src).slice(0, 60);
     for (const k of keys) { const name = String(k == null ? '' : k).trim().slice(0, 40); if (!name) continue; const v = +src[k]; if (Number.isFinite(v) && v > 0 && v <= 1e5) map[name] = r2(v); }
     out.km_by_truck = map;
+  }
+  {   // TRUCK-LEN: الطول بالمتر لكل نوع مركبة — إعداد، مفيش قيمة افتراضية مخترعة
+    const src = (b.truck_len && typeof b.truck_len === 'object' && !Array.isArray(b.truck_len)) ? b.truck_len
+      : ((cur0.truck_len && typeof cur0.truck_len === 'object') ? cur0.truck_len : {});
+    const map = {}; const keys = Object.keys(src).slice(0, 60);
+    for (const k of keys) { const name = String(k == null ? '' : k).trim().slice(0, 40); if (!name) continue; const v = +src[k]; if (Number.isFinite(v) && v > 0 && v <= 40) map[name] = Math.round(v * 100) / 100; }
+    out.truck_len = map;
   }
   const pol = b.policy || {};
   out.policy = {

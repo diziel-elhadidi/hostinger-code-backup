@@ -50,15 +50,18 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
 
   <div class="grid">
     <div class="card" id="form">
-      <div class="f"><div class="step" id="t-s1">١</div><label id="t-l1">نوع المركبة *</label>
+      <div class="f"><div class="step" id="t-s0">١</div><label id="t-l0">الدولة *</label>
+        <select id="country"><option value="">— اختار —</option></select>
+        <div class="note" id="countrynote"></div></div>
+      <div class="f"><div class="step" id="t-s1">٢</div><label id="t-l1">نوع المركبة *</label>
         <select id="truck_type"><option value="" id="t-any">— اختار —</option></select></div>
-      <div class="f"><div class="step" id="t-s2">٢</div><label id="t-l2">وصف المركبة</label>
+      <div class="f"><div class="step" id="t-s2">٣</div><label id="t-l2">وصف المركبة</label>
         <select id="truck_desc"><option value="" id="t-any2">— اختار —</option></select></div>
-      <div class="f"><div class="step" id="t-s3">٣</div><label id="t-l3">البضاعة *</label>
+      <div class="f" id="f-cargo"><div class="step" id="t-s3">٤</div><label id="t-l3">البضاعة *</label>
         <select id="cargo"><option value="" id="t-any3">— اختار —</option></select></div>
-      <div class="f"><div class="step" id="t-s4">٤</div><label id="t-l4">وزن الشحنة (طن) *</label>
+      <div class="f" id="f-tons"><div class="step" id="t-s4">٥</div><label id="t-l4">وزن الشحنة (طن) *</label>
         <input id="tons" type="number" min="1" step="0.5" inputmode="decimal"></div>
-      <div class="f"><div class="step" id="t-s5">٥</div><label id="t-l5">وحدة الحساب</label>
+      <div class="f" id="f-unit"><div class="step" id="t-s5">٦</div><label id="t-l5">وحدة الحساب</label>
         <div class="seg" id="unit">
           <button type="button" data-u="trip" aria-pressed="true">نقلة</button>
           <button type="button" data-u="ton" aria-pressed="false">طن</button>
@@ -66,20 +69,14 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
           <button type="button" data-u="container" aria-pressed="false">حاوية</button>
         </div>
         <div class="note" id="unitnote"></div></div>
-      <div class="f"><div class="step" id="t-s6">٦</div><label id="t-l6">عملة الحساب</label>
-        <div class="seg" id="cur">
-          <button type="button" data-c="EGP" aria-pressed="true">جنيه</button>
-          <button type="button" data-c="USD" aria-pressed="false">دولار</button>
-          <button type="button" data-c="SAR" aria-pressed="false">ريال</button>
-          <button type="button" data-c="AED" aria-pressed="false">درهم</button>
-        </div>
-        <div class="note" id="curnote"></div></div>
+      <!-- FX-REMOVED (٢ يناير ٢٠٢٧ — قرار محمد): سعر الصرف اتشال خالص. العملة الأساسية جنيه،
+           وأي عملة تانية بتيجي من جدول الدول للدولة المختارة — مفيش تحويل في الصفحة. -->
       <div class="f"><label id="t-l7">مصروف الطريق</label>
         <div class="switch">
           <button type="button" class="sw" id="roadsw" role="switch" aria-checked="false" aria-label="مصروف الطريق"><i></i></button>
           <span class="swnote" id="roadnote"></span>
         </div></div>
-      <div class="row2">
+      <div class="row2" id="f-route">
         <div class="f"><div class="step" id="t-s7">٧</div><label id="t-l8">من (التحميل) *</label><select id="from"></select></div>
         <div class="f"><label id="t-l9">إلى (التفريغ) *</label><select id="to"></select></div>
       </div>
@@ -104,19 +101,19 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
   if (LANG === 'en') { document.documentElement.lang='en'; document.documentElement.dir='ltr'; }
   var T = {
     ar: { title:'احسب سعر رحلتك', sub:'اختار المركبة والبضاعة والطريق — والتقدير يظهر فورًا. الأرقام استرشادية ومش عرض سعر ملزم.',
-      l1:'نوع المركبة *', l2:'وصف المركبة', l3:'البضاعة *', l4:'وزن الشحنة (طن) *', l5:'وحدة الحساب', l6:'عملة الحساب', l7:'مصروف الطريق', l8:'من (التحميل) *', l9:'إلى (التفريغ) *',
+      l0:'الدولة *', l1:'نوع المركبة *', l2:'وصف المركبة', l3:'البضاعة *', l4:'وزن الشحنة (طن) *', l5:'وحدة الحساب', l7:'مصروف الطريق', l8:'من (التحميل) *', l9:'إلى (التفريغ) *',
       r0:'التقدير', r1:'المسافة', r2:'مدة القيادة', r3:'المركبة', r4:'البضاعة', any:'— اختار —',
       unitTrip:'السعر على النقلة كاملة.', unitTon:'السعر على النقلة كاملة — والرقم المعروض للطن الواحد.',
       unitPallet:'بالتة: وحدة طلب للعرض — السعر محسوب على النقلة كاملة.', unitContainer:'حاوية: وحدة طلب للعرض — السعر محسوب على النقلة كاملة.',
-      curNote:'السعر الأساسي بالجنيه المصري.', curFx:'محوّل بسعر الصرف المسجّل.',
+      countryDist:'الحساب بالمسافة جوه الدولة.', countryRange:'النطاق من جدول الدول.', noRange:'مفيش نطاق مسجّل للنوع ده في الدولة دي.', noCountries:'جدول الدول لسه فاضي.',
       roadOn:'شامل السعر', roadOff:'على العميل', roadNone:'مش متسجل في الإعدادات',
       off:'الحاسبة غير متاحة حالياً.', busy:'محاولات كثيرة — استنى دقيقة وجرّب تاني.', need:'اختار المركبة والبضاعة والمسار.', km:'كم', hrs:'ساعة', loading:'بنجيب البيانات…' },
     en: { title:'Estimate your trip', sub:'Pick the vehicle, the cargo and the route — the estimate shows instantly. Figures are indicative, not a binding offer.',
-      l1:'Vehicle type *', l2:'Vehicle description', l3:'Cargo *', l4:'Shipment weight (tons) *', l5:'Calculation unit', l6:'Currency', l7:'Road cost', l8:'From (loading) *', l9:'To (unloading) *',
+      l0:'Country *', l1:'Vehicle type *', l2:'Vehicle description', l3:'Cargo *', l4:'Shipment weight (tons) *', l5:'Calculation unit', l7:'Road cost', l8:'From (loading) *', l9:'To (unloading) *',
       r0:'Estimate', r1:'Distance', r2:'Driving time', r3:'Vehicle', r4:'Cargo', any:'— select —',
       unitTrip:'Price for the whole trip.', unitTon:'Price for the whole trip — the figure shown is per ton.',
       unitPallet:'Pallet: a request unit for display — the price is for the whole trip.', unitContainer:'Container: a request unit for display — the price is for the whole trip.',
-      curNote:'Base price is in Egyptian pounds.', curFx:'Converted at the recorded FX rate.',
+      countryDist:'Calculated by distance inside the country.', countryRange:'Range comes from the country table.', noRange:'No range recorded for this type in this country.', noCountries:'The country table is still empty.',
       roadOn:'Included in the price', roadOff:'On the client', roadNone:'Not recorded in settings',
       off:'The calculator is currently unavailable.', busy:'Too many attempts — wait a minute and retry.', need:'Select the vehicle, cargo and route.', km:'km', hrs:'h', loading:'Loading…' }
   }[LANG];
@@ -124,7 +121,11 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
   function setText(){ for (var k in T){ var el=$('t-'+k); if(el) el.textContent=T[k]; } $('lang').textContent = LANG==='ar'?'EN':'ع'; }
   setText();
 
-  var st = { opts:null, truck:'', desc:'', cargo:'', from:'', to:'', unit:'trip', cur:'EGP', road:false, quote:null, seq:0 };
+  var st = { opts:null, countries:[], country:'', truck:'', desc:'', cargo:'', from:'', to:'', unit:'trip', road:false, quote:null, seq:0 };
+  function country(){ for (var i=0;i<st.countries.length;i++) if (st.countries[i].code === st.country) return st.countries[i]; return null; }
+  function isRange(){ var c = country(); return !!(c && c.mode === 'range'); }
+  function curLabel(code){ code = code || 'EGP'; return code === 'EGP' ? (LANG==='ar'?'ج.م':'EGP') : code; }
+  function rangeOf(tt){ var c = country(); if (!c) return null; for (var i=0;i<(c.ranges||[]).length;i++) if (c.ranges[i].truck_type === tt) return c.ranges[i]; return null; }
   function api(path, body){
     var o = body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : {};
     return fetch(path, o).then(function(r){
@@ -144,19 +145,28 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
     var q = st.quote;
     $('km').textContent = q && q.km ? (Math.round(q.km) + ' ' + T.km) : '—';
     $('hrs').textContent = q && q.km ? (Math.max(1, Math.round(q.km/55)) + ' ' + T.hrs) : '—';
+    if (q && q.fromTable) { $('km').textContent = '—'; $('hrs').textContent = '—'; }
     $('vres').textContent = st.truck ? st.truck + (st.desc ? ' — ' + st.desc : '') : '—';
     $('cres').textContent = st.cargo || '—';
     var rng = $('range');
     if (!q || q.low == null) { rng.textContent = '—'; return; }
-    var curTxt = st.cur === 'EGP' ? (LANG==='ar'?'ج.م':'EGP') : st.cur;
+    // FX-REMOVED: مفيش تحويل عملة في الصفحة. العملة إما جنيه أو عملة الدولة من الجدول.
     var low = q.low, high = q.high;
-    if (st.cur !== 'EGP' && q.fx_rate) { low = Math.round(low*q.fx_rate); high = Math.round(high*q.fx_rate); }
     if (st.unit === 'ton' && q.tons_charged > 0) { low = Math.round(low/q.tons_charged); high = Math.round(high/q.tons_charged); }
-    rng.textContent = fmt(low) + ' – ' + fmt(high) + ' ' + curTxt;
+    rng.textContent = fmt(low) + ' – ' + fmt(high) + ' ' + curLabel(q.currency);
   }
   function fmt(n){ return Number(n).toLocaleString(LANG==='ar'?'ar-EG':'en-US'); }
 
   function ask(){
+    // COUNTRY-RANGE (٢ يناير ٢٠٢٧): دولة مصر → الحساب بالمسافة زي دلوقتي. أي دولة تانية → النطاق من الجدول مباشرة.
+    if (isRange()) {
+      var c = country(); st.quote = null;
+      if (!st.truck) { $('msg').textContent = ''; render(); return; }
+      var rg = rangeOf(st.truck);
+      if (!rg || (!rg.min && !rg.max)) { render(); $('msg').textContent = T.noRange; return; }
+      st.quote = { low: rg.min, high: rg.max, currency: c.currency, fromTable: true };
+      $('msg').textContent = T.countryRange; render(); return;
+    }
     if (!st.truck || !st.cargo || !st.from || !st.to || !(Number($('tons').value) > 0)) { $('msg').textContent = T.need; return; }
     var my = ++st.seq; $('msg').textContent = '';
     api('/api/pricing/quote', { from: st.from, to: st.to, tons: Number($('tons').value), truck_type: st.truck, cargo: st.cargo, currency: 'EGP' })
@@ -173,12 +183,15 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
     $('unitnote').textContent = st.unit==='ton'?T.unitTon : st.unit==='pallet'?T.unitPallet : st.unit==='container'?T.unitContainer : T.unitTrip;
     render();
   });
-  $('cur').addEventListener('click', function(ev){
-    var b = ev.target.closest('button[data-c]'); if(!b) return;
-    [].forEach.call(this.children, function(x){ x.setAttribute('aria-pressed', String(x===b)); });
-    st.cur = b.dataset.c;
-    $('curnote').textContent = st.cur==='EGP' ? T.curNote : (st.quote && st.quote.fx_rate ? T.curFx : T.curNote);
-    render();
+  $('country').addEventListener('change', function(){
+    st.country = this.value; st.quote = null; st.seq++;
+    var c = country();
+    $('countrynote').textContent = !c ? '' : (c.mode === 'range' ? T.countryRange : T.countryDist);
+    // وضع النطاق مش محتاج مسار ولا وزن — نخفي الحقول اللي مالهاش معنى ونرجّعها في وضع المسافة
+    var hide = isRange();
+    ['f-route','f-tons','f-unit','f-cargo'].forEach(function(id){ $(id).style.display = hide ? 'none' : ''; });
+    $('msg').textContent = '';
+    ask();
   });
   $('roadsw').addEventListener('click', function(){
     st.road = !st.road; this.setAttribute('aria-checked', String(st.road));
@@ -196,9 +209,30 @@ select,input[type=text],input[type=number]{width:100%;padding:10px 12px;border-r
     var cargos = (o.cargo || o.cargo_types || []).map(function(c){ return typeof c === 'string' ? { value:c, label:c } : { value:c.value||c.code||c.label, label:c.label||c.name }; });
     var places = (o.places || []).map(function(p){ return typeof p === 'string' ? { value:p, label:p } : { value:p.value||p.name, label:p.label||p.name }; });
     fill($('truck_type'), trucks); fill($('cargo'), cargos); fill($('from'), places); fill($('to'), places); reset();
-    var rc = o.road_cost || {}; $('roadnote').textContent = (!rc.amount) ? T.roadNone : (st.road ? T.roadOn : T.roadOff);
-    $('unitnote').textContent = T.unitTrip; $('curnote').textContent = T.curNote;
+    loadCountries();
+    // ROAD-COST-ON-CLIENT: الافتراضي «على العميل» (mode='on_client'). الزرار شغال فعلًا،
+    // وبما إن المبلغ صفر بيكتب جنبه «مش متسجل في الإعدادات» — مفيش خانة مبلغ في الصفحة.
+    var rc = o.road_cost || {};
+    st.road = (rc.mode === 'included');
+    $('roadsw').setAttribute('aria-checked', String(st.road));
+    $('roadnote').textContent = (!rc.amount) ? T.roadNone : (st.road ? T.roadOn : T.roadOff);
+    $('unitnote').textContent = T.unitTrip;
   }).catch(function(){ $('form').innerHTML = '<p class="err">' + T.off + '</p>'; });
+
+  // ٢) جدول الدول — القايمة من السيرفر، مفيش أسماء دول مكتوبة هنا
+  function loadCountries(){
+    api('/api/pricing/countries').then(function(r){
+      st.countries = (r && r.countries) || [];
+      var sel = $('country'); sel.innerHTML = '';
+      var o0 = document.createElement('option'); o0.value=''; o0.textContent = T.any; sel.appendChild(o0);
+      st.countries.forEach(function(c){ var o=document.createElement('option'); o.value=c.code; o.textContent = (LANG==='ar'?c.name_ar:c.name_en); sel.appendChild(o); });
+      if (!st.countries.length) { $('countrynote').textContent = T.noCountries; return; }
+      st.country = st.countries[0].code; sel.value = st.country;
+      $('countrynote').textContent = st.countries[0].mode === 'range' ? T.countryRange : T.countryDist;
+      var hide = st.countries[0].mode === 'range';
+      ['f-route','f-tons','f-unit','f-cargo'].forEach(function(id){ $(id).style.display = hide ? 'none' : ''; });
+    }).catch(function(){ $('countrynote').textContent = T.noCountries; });
+  }
 
   $('lang').addEventListener('click', function(){
     var u = new URL(location.href); u.searchParams.set('lang', LANG==='ar'?'en':'ar'); location.href = u.toString();

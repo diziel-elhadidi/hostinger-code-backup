@@ -20402,7 +20402,55 @@ async function pagePricing(main, preset) {
   const rsel = h('select', { disabled: !can }, d.round_steps.map(x => h('option', { value: x, selected: +cfg.round_to === x }, x === 0 ? 'بدون تقريب' : `لأقرب ${x} جنيه`))); rsel.addEventListener('change', () => { cfg.round_to = +rsel.value; touch(); });
   const note = h('textarea', { rows: 2, disabled: !can }, cfg.note || ''); note.addEventListener('input', () => { cfg.note = note.value; touch(); }); const err = h('div', { class: 'err' });
   const baseIn = inp(cfg, 'base_tons', { redraw: () => { drawW(); drawCalc(); } });
-  const drawAll = () => { drawTiers(); drawW(); drawFuel(); drawFac(); drawRt(); drawPl(); drawViz(); drawCalc(); };
+  // ==================================================================================
+  // COUNTRIES-PRICING (٢ يناير ٢٠٢٧ — قرار محمد): جدول الدول ونطاقات السعر + أطوال المركبات.
+  //   الدول في جدول مستقل على السيرفر (countryranges.js) — مش جوه settings.pricing —
+  //   عشان تعديل صف ما يمسحش إعداد التسعير كله. الأطوال إعداد جوه التسعير (truck_len).
+  // ==================================================================================
+  const TRUCKS = (() => { const f = (cfg.factors || []).find(x => x.id === 'truck'); return f && f.options && f.options.length ? f.options.map(o => o.label) : []; })();
+  let cRows = null; const cBox = h('div', {}), cErr = h('div', { class: 'err' });
+  const modeSel = (row) => { const el = h('select', { disabled: !can, 'aria-label': 'طريقة حساب الدولة ' + (row.name_ar || row.code) },
+    h('option', { value: 'distance', selected: row.mode !== 'range' }, 'بالمسافة (زي مصر)'),
+    h('option', { value: 'range', selected: row.mode === 'range' }, 'نطاق من الجدول'));
+    el.addEventListener('change', () => { row.mode = el.value; cErr.textContent = ''; });
+    return el; };
+  const drawC = () => {
+    if (!cRows) { cBox.replaceChildren(h('div', { class: 'muted' }, '…')); return; }
+    if (!cRows.length) { cBox.replaceChildren(emptyNote()); return; }
+    cBox.replaceChildren(...cRows.map((c, i) => {
+      const rg = Array.isArray(c.ranges) ? c.ranges : (c.ranges = []);
+      const rows = rg.map((r, j) => h('tr', {},
+        h('td', {}, h('select', { disabled: !can, 'aria-label': 'نوع المركبة' }, TRUCKS.map(t => h('option', { value: t, selected: r.truck_type === t }, t)))),
+        h('td', {}, inp(r, 'min', { label: 'أقل سعر' })),
+        h('td', {}, inp(r, 'max', { label: 'أعلى سعر' })),
+        h('td', {}, rm(rg, j, drawC, 'حذف النطاق'))));
+      rg.forEach((r, j) => { const sel = rows[j].querySelector('select'); if (sel) sel.addEventListener('change', () => { r.truck_type = sel.value; cErr.textContent = ''; }); });
+      return h('section', { class: 'panel ed-p', style: 'margin:8px 0' },
+        h('div', { class: 'grid' },
+          fld('الكود', h('input', { class: 'numin', value: c.code || '', disabled: !can, 'aria-label': 'كود الدولة ' + i, oninput: (e) => { c.code = e.target.value; } })),
+          fld('الاسم عربي', h('input', { value: c.name_ar || '', disabled: !can, 'aria-label': 'اسم الدولة عربي ' + i, oninput: (e) => { c.name_ar = e.target.value; } })),
+          fld('الاسم إنجليزي', h('input', { value: c.name_en || '', disabled: !can, 'aria-label': 'اسم الدولة إنجليزي ' + i, oninput: (e) => { c.name_en = e.target.value; } })),
+          fld('العملة', h('input', { class: 'numin', value: c.currency || '', disabled: !can, 'aria-label': 'عملة الدولة ' + i, oninput: (e) => { c.currency = e.target.value.toUpperCase(); } })),
+          fld('طريقة الحساب', modeSel(c))),
+        h('div', { style: 'margin-top:8px' }, tbl(['نوع المركبة', 'من (أقل سعر)', 'إلى (أعلى سعر)', ''], rows)),
+        add('نطاق', () => { rg.push({ truck_type: TRUCKS[0] || '', min: 0, max: 0 }); drawC(); }),
+        can ? h('button', { class: 'btn ghost sm', style: 'margin-inline-start:8px', onclick: () => { cRows.splice(i, 1); drawC(); } }, 'حذف الدولة') : null);
+    }));
+  };
+  const loadC = async () => { try { const r = await api('pricing/countries'); cRows = (r.countries || []).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, currency: c.currency, mode: c.mode, ranges: (c.ranges || []).map(x => ({ truck_type: x.truck_type, min: x.min, max: x.max })) })); drawC(); } catch (e) { cRows = []; drawC(); cErr.textContent = tr(e.message); } };
+  const saveC = async () => { cErr.textContent = ''; try { await api('pricing/countries', { method: 'PUT', body: { countries: cRows || [] } }); toast('تم حفظ جدول الدول'); await loadC(); } catch (e) { cErr.textContent = tr(e.message); } };
+  // أطوال المركبات: عمود len_m في جدول trucks فاضي، فالطول إعداد لكل نوع (بالسنتيمتر في الشاشة، بالمتر في الحفظ)
+  if (!cfg.truck_len || typeof cfg.truck_len !== 'object') cfg.truck_len = {};
+  const lenBox = h('div', {});
+  const drawLen = () => {
+    if (!TRUCKS.length) { lenBox.replaceChildren(emptyNote()); return; }
+    lenBox.replaceChildren(tbl(['نوع المركبة', 'الطول (متر)'], TRUCKS.map(t => h('tr', {},
+      h('td', {}, t),
+      h('td', {}, (() => { const el = h('input', { class: 'numin', inputmode: 'decimal', disabled: !can, value: cfg.truck_len[t] == null ? '' : cfg.truck_len[t], 'aria-label': 'طول ' + t });
+        el.addEventListener('input', () => { const raw = arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); if (raw === '') { delete cfg.truck_len[t]; } else { const v = Number(raw); if (Number.isFinite(v) && v > 0 && v <= 40) cfg.truck_len[t] = v; } touch(); });
+        return el; })())))));
+  };
+  const drawAll = () => { drawTiers(); drawW(); drawFuel(); drawFac(); drawRt(); drawPl(); drawViz(); drawCalc(); drawLen(); if (!cRows) loadC(); else drawC(); };
   const save = async () => { err.textContent = tr(''); try { await api('pricing', { method: 'PUT', body: cfg }); toast('تم حفظ التسعير'); dirty = false; route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); err.scrollIntoView({ block: 'center' }); } };
   const reset = async () => { if (!await askConfirm('إرجاع كل الشرائح والعوامل إلى القيم الأصلية؟ التغيير لن يُثبَّت إلا عند الضغط على حفظ.', 'رجّع القيم الأصلية')) return; try { const c = (await api('pricing/reset', { method: 'POST', body: {} })).config; toast('رجعنا للقيم الأصلية. راجعها واضغط حفظ.'); await pagePricing(main, c); } catch (e) { fail(e); } };
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'التسعير'), h('span', { class: 'sp' }), S.meta.user.finance ? h('a', { class: 'btn gold', href: '#/pricing/analysis' }, 'تحليل الأسعار والأرباح') : null, can ? h('button', { class: 'btn ghost', onclick: reset }, 'القيم الأصلية') : null, can ? h('button', { class: 'btn', onclick: save }, 'حفظ التسعير') : null),
@@ -20419,6 +20467,8 @@ async function pagePricing(main, preset) {
         panel('السعر النهائي', null, h('div', { class: 'grid' }, fld('أقل سعر للرحلة (جنيه)', inp(cfg, 'min_price')), fld('معامل سعر الكيلومتر', inp(cfg, 'km_factor')), fld('التقريب', rsel), fld('نطاق السعر ± %', inp(cfg, 'spread', { pct: true }), 'صفر = رقم واحد. 5 = من −5% إلى +5%'), fld('معامل الطريق للمسافة التقريبية', inp(cfg, 'road_factor'), 'المسافة على الخريطة × المعامل'))),
         panel('أماكن إضافية', 'إذا لم تكن المدينة أو المنطقة موجودة في الحاسبة فأضفها هنا. افتح المكان في خرائط جوجل وانسخ الرابط أو الإحداثيات (زر يمين على المكان) والصقها. بعد الحفظ ستظهر في القائمة على الموقع.', plBox),
         panel('مسافات مسجلة', 'المسافة الفعلية لمسار معيّن. بتتقدّم على المسافة التقريبية في الاتجاهين.', rtBox),
+        panel('دول ونطاقات سعر', 'لكل دولة: الاسم عربي وإنجليزي، العملة، ونطاق سعر (من–إلى) لكل نوع مركبة. مصر بالمسافة زي دلوقتي، وأي دولة تانية النطاق بييجي من هنا مباشرة.', cBox, cErr, add('دولة', () => { (cRows = cRows || []).push({ code: '', name_ar: '', name_en: '', currency: 'EGP', mode: 'range', ranges: [] }); drawC(); }), can ? h('button', { class: 'btn sm', style: 'margin-inline-start:8px', onclick: saveC }, 'حفظ جدول الدول') : null),
+        panel('أطوال المركبات', 'طول كل نوع مركبة بالمتر. عمود الطول في بيانات العربيات فاضي، فالطول بيتقرا من هنا.', lenBox),
         panel('النشر', null, h('div', { class: 'chks' }, chk(cfg, 'public_on', 'إظهار الحاسبة على الموقع قبل الدخول'), chk(cfg, 'show_tariff', 'إظهار جدول الشرائح وطريقة الحساب للزوار')), fld('ملاحظة تظهر تحت السعر', note)),
         err, can ? h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: save }, 'حفظ التسعير')) : null)));
   drawAll(); if (dirty) saveNote.textContent = tr('هذه القيم لم تُحفظ بعد. الحاسبة تحسب بها الآن للتجربة.');

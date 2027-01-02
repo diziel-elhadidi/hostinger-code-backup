@@ -20999,5 +20999,21 @@ window.I18N_EN={
   "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ (فرق {p}%)":"A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies ({p}% difference)",
   "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ":"A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies",
   "النظام (تلقائي)":"System (automatic)",
-  "تنبيه محاسب":"Accountant alert"
+  "تنبيه محاسب":"Accountant alert",
+  "دول ونطاقات سعر":"Countries and price ranges",
+  "لكل دولة: الاسم عربي وإنجليزي، العملة، ونطاق سعر (من–إلى) لكل نوع مركبة. مصر بالمسافة زي دلوقتي، وأي دولة تانية النطاق بييجي من هنا مباشرة.":"Per country: the name in Arabic and English, the currency, and a price range (from–to) for each vehicle type. Egypt is calculated by distance as it is now; any other country takes its range straight from here.",
+  "حفظ جدول الدول":"Save the country table",
+  "تم حفظ جدول الدول":"Country table saved",
+  "أطوال المركبات":"Vehicle lengths",
+  "طول كل نوع مركبة بالمتر. عمود الطول في بيانات العربيات فاضي، فالطول بيتقرا من هنا.":"The length of each vehicle type in metres. The length column in the truck data is empty, so the length is read from here.",
+  "بالمسافة (زي مصر)":"By distance (like Egypt)",
+  "نطاق من الجدول":"Range from the table",
+  "الاسم عربي":"Name in Arabic",
+  "الاسم إنجليزي":"Name in English",
+  "حذف الدولة":"Delete the country",
+  "حذف النطاق":"Delete the range",
+  "من (أقل سعر)":"From (lowest price)",
+  "إلى (أعلى سعر)":"To (highest price)",
+  "الطول (متر)":"Length (metres)",
+  "أعلى سعر":"Highest price"
 };

@@ -2455,6 +2455,9 @@ async function apiInner(req, res, url) {
     const cfg = PR.get(); const usr = getUser(req); const staff = !!usr && !usr.must_change && ![PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(usr.role) && canSeeFin(usr);
     if (usr && usr.role === 'accountant' && !p[1]) throw forbid('شاشة التسعير ليست من عمل الحسابات');   // 7 ديسمبر: قفل شاشة التسعير على المحاسب (الحاسبة العامة شغالة)
     if (p[1] === 'options' && method === 'GET') return send(res, 200, PR.publicOptions(cfg));
+    // COUNTRIES-PRICING (٢ يناير ٢٠٢٧ — قرار محمد): جدول الدول ونطاقات السعر. القراءة عامة
+    //   (صفحة احسب السعر على diziel.com بتقراها)، والتعديل للإدارة بس.
+    if (p[1] === 'countries' && method === 'GET') { const CR = require('./countryranges'); return send(res, 200, { countries: CR.publicList(), trucks: CR.TRUCKS }); }
     if (p[1] === 'quote' && method === 'POST') {
       if (!staff) { if (!cfg.enabled || !cfg.public_on) throw nf('الحاسبة غير متاحة حالياً'); if (TR.tooMany('quote|' + ip, 40)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة'); }
       const b = await readBody(req, staff ? 200000 : 5000); const use = staff && EX.isMgr(usr) && b.draft ? PR.clean(b.draft, bad) : cfg;   // الإدارة تجرّب الشرائح قبل الحفظ
@@ -2462,6 +2465,7 @@ async function apiInner(req, res, url) {
     }
     if (!usr) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' }); if (!staff) throw forbid();
     if (!p[1] && method === 'GET') return send(res, 200, { config: cfg, places: PR.placeNames(cfg), round_steps: PR.ROUND_STEPS, can_edit: EX.isMgr(usr) });
+    if (p[1] === 'countries' && method === 'PUT') { if (!EX.isMgr(usr)) throw forbid('تعديل جدول الدول للإدارة فقط'); const CR = require('./countryranges'); const b2 = await readBody(req, 200000); const r2 = CR.save(b2 && b2.countries, bad); try { D.audit(usr.username, 'pricing_countries', 'settings', '', { n: (r2.countries || []).length }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:pricing_countries' }); } return send(res, 200, Object.assign({ trucks: CR.TRUCKS }, r2)); }
     if (!p[1] && method === 'PUT') { if (!EX.isMgr(usr)) throw forbid('تعديل التسعير للإدارة فقط'); const _pv = PR.get(); const c = PR.clean(await readBody(req, 200000), bad); D.setSetting('pricing', c); D.audit(usr.username, 'pricing', 'settings', '', { tiers: c.tiers, weight_tiers: c.weight_tiers, fuel: c.fuel, public_on: c.public_on, enabled: c.enabled }); if (JSON.stringify(_pv.km_factor) !== JSON.stringify(c.km_factor) || JSON.stringify(_pv.km_by_truck || {}) !== JSON.stringify(c.km_by_truck || {})) D.audit(usr.username, 'pricing_km_factor', 'settings', '', { before: { km_factor: _pv.km_factor == null ? 1 : _pv.km_factor, km_by_truck: _pv.km_by_truck || {} }, after: { km_factor: c.km_factor, km_by_truck: c.km_by_truck } }); return send(res, 200, { ok: true }); }
     if (p[1] === 'reset' && method === 'POST') { if (!EX.isMgr(usr)) throw forbid('تعديل التسعير للإدارة فقط'); return send(res, 200, { config: PR.defaults() }); }
     throw nf();
