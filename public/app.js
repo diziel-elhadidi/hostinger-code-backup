@@ -20438,7 +20438,7 @@ async function pagePricing(main, preset) {
     }));
   };
   const loadC = async () => { try { const r = await api('pricing/countries'); cRows = (r.countries || []).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, currency: c.currency, mode: c.mode, ranges: (c.ranges || []).map(x => ({ truck_type: x.truck_type, min: x.min, max: x.max })) })); drawC(); } catch (e) { cRows = []; drawC(); cErr.textContent = tr(e.message); } };
-  const saveC = async () => { cErr.textContent = ''; try { await api('pricing/countries', { method: 'PUT', body: { countries: cRows || [] } }); toast('تم حفظ جدول الدول'); await loadC(); } catch (e) { cErr.textContent = tr(e.message); } };
+  const saveC = async () => { cErr.textContent = ''; try { await api('pricing/countries', { method: 'PUT', body: { countries: (cRows || []).map(c => Object.assign({}, c, { ranges: (c.ranges || []).map(r => ({ truck_type: r.truck_type, min: Number(r.min) || 0, max: Number(r.max) || 0 })) })) } }); toast('تم حفظ جدول الدول'); await loadC(); } catch (e) { cErr.textContent = tr(e.message); } };
   // أطوال المركبات: عمود len_m في جدول trucks فاضي، فالطول إعداد لكل نوع (بالسنتيمتر في الشاشة، بالمتر في الحفظ)
   if (!cfg.truck_len || typeof cfg.truck_len !== 'object') cfg.truck_len = {};
   const lenBox = h('div', {});
