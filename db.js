@@ -914,6 +914,12 @@ function _normTestIn(obj) {
 // TEST-STAMP-ACTOR-1227 (أمر محمد ٢٧ ديسمبر، عبر main): الصف اللي بيتعمل من حساب is_test=1 أو جوه رحلة
 // تجريبية بيتوسم is_test=1 صراحة. isTestEnv() لوحدها مابتغطيش الحالة دي: على برود بترجّع false، فرحلة
 // تجريبية بحساب تيست كانت بتتسجل is_test=0 — تفضل ظاهرة في الشاشات وتفلت من التصفير.
+// IS-TEST-QA-PREFIX (٢ يناير ٢٠٢٧، طلب main): حساب الفحص بيتعرف من بادئة الاسم — QA- أو qa. أو qa_ أو qa-
+// البادئة نفسها هي الدليل، مش فلاج ممكن يتنسى (١٩ حساب QA على برود اتعملوا is_test=0).
+// استثناء ضيق لقرار ٢٨ ديسمبر («الوسم من الزارع بس»): مابيوسمش صفوف حسابات حقيقية، لأن اسم العميل الحقيقي مابيبدأش بـQA-.
+const QA_ACCOUNT_RE = /^(?:qa[-._]|qa\d)/i;
+function isQaAccountName(name) { return QA_ACCOUNT_RE.test(String(name == null ? "" : name).trim()); }
+
 function actorIsTest(user) {
   try {
     const u = String((user && typeof user === 'object') ? (user.username || user.name || '') : (user || '')).trim();
@@ -1004,7 +1010,9 @@ function insert(e, obj, user) {
     //   كان بيرجع لـisTestEnv() ⇒ على بيئة التيست كل صف جديد يتوسم ١ حتى لو صاحبه حساب حقيقي،
     //   وصاحبه بعدها مايشوفهوش (فلتر القراءة =0). دلوقتي: مبعوت ⇒ زي ما هو · مش مبعوت ⇒ قيمة
     //   المستخدم اللي بيعمل العملية (reqCtx) · ومن غير مستخدم (سكربت) ⇒ قيمة البيئة زي الأول.
-    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : isTestStamp();
+    let _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : isTestStamp();
+    // IS-TEST-QA-PREFIX: الصف اللي بيعمله حساب QA بيتوسم is_test=1 — استثناء ضيق لقرار ٢٨ ديسمبر.
+    if (!_tst && isQaAccountName(user)) _tst = 1;
     if (!_tst) {
       try {
         const _byActor = actorIsTest(user);
@@ -1567,7 +1575,7 @@ const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
 // forSelfRead: استثناء مقصود — للقراءة الذاتية فقط (صف المتصل نفسه)، مش للقوايم أو العدّ.
 const forSelfRead = (fn, ...a) => withTest(fn, ...a);
-module.exports = { syncTruckOwner, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, isTestStamp, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { syncTruckOwner, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, isTestStamp, ensureTestColumns, isTestRow, isTestVal, isQaAccountName, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.
