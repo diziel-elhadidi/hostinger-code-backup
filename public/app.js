@@ -7402,6 +7402,7 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(loadGateCard(s));
   if (isAdmin) main.appendChild(lateRulesCard(s));
   if (isAdmin) main.appendChild(weatherCard(s));   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  if (isAdmin) main.appendChild(modelRatesPanel());
   if (isAdmin) main.appendChild(moneyModesPanel());
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
@@ -7735,7 +7736,8 @@ function moneyModesPanel() {
   const st = (S.meta && S.meta.settings) || {};
   const box = h('div', { class: 'panel' },
     h('h4', {}, 'التأمين وعمولة الوكيل — نسبة أو مبلغ'),
-    h('div', { class: 'muted' }, 'النسبة على الأساس B، والمبلغ بالجنيه لكل نقلة. الافتراضي نسبة. للمالك/الأدمن فقط، وكل تغيير بيتسجل بالقديم والجديد.'));
+    h('div', { class: 'muted' }, 'النسبة على الأساس B، والمبلغ بالجنيه لكل نقلة. الافتراضي نسبة. للمالك/الأدمن فقط، وكل تغيير بيتسجل بالقديم والجديد.'),
+    h('div', { class: 'muted' }, 'تأمين النقلة الواحدة: «تأمين النقلة (مبلغ)» = حقل قسط التأمين على النقلة · «تأمين النقلة (نسبة)» = نسبة التأمين في توزيع النقلة. المبلغ بيدخل كقسط مدفون في سعر العميل، والنسبة بتتحسب على الأساس B.'));
   const err = h('div', { class: 'err' });
   const mkRow = (label, modeKey, amtKey, pctKey) => {
     const sel = h('select', { 'aria-label': label }, h('option', { value: 'percent' }, 'نسبة'), h('option', { value: 'amount' }, 'مبلغ ثابت'));
