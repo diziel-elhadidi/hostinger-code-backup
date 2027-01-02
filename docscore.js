@@ -398,7 +398,9 @@ function approve(o) {
   // (assigngate: FACE_SQL / approvedDoc) بيقرا attachments.review — فمستند معتمد كان بيبان «مستني اعتماد».
   // المصدر واحد دلوقتي: نفس المرفق بيتكتب فيه الحكم، وصف docscore_approvals يفضل أثر التدقيق.
   try { D().db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { }
-  try { D().audit(String(o.by || ''), 'doc_approved', entity, code, { kind, attachment_id: attId, expires_at: o.expires_at || null }); } catch (e) {}
+  // APPROVAL-AUDIT-WHO-WHEN-WHAT-WHY (٢ يناير ٢٠٢٧، قرار محمد عبر main): كل اعتماد يتسجل مين · إمتى ·
+  // على إيه · ليه. الملاحظة (ليه) كانت بتتخزن في جدول الاعتمادات وبتغيب عن سطر التدقيق.
+  try { D().audit(String(o.by || ''), 'doc_approved', entity, code, { kind, attachment_id: attId, expires_at: o.expires_at || null, at, note: String(o.note || '').slice(0, 300) || null }); } catch (e) {}
   return { ok: true, entity, code, kind, attachment_id: attId, state: 'معتمد', at, score: compute(entity, code) };
 }
 function reject(o) {
