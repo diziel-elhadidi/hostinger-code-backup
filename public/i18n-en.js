@@ -21052,5 +21052,7 @@ window.I18N_EN={
   "مصروف الطريق (على العميل)":"Road cost (on the client)",
   "مصروف الطريق (شامل السعر)":"Road cost (included in the price)",
   "لا تحميل بدون صورة: ارفع صورة الشحنة أثناء التحميل (زرار «صورة التحميل» أو صور مرحلة التحميل) ثم سجّل المرحلة.":"No loading without a photo: upload a photo of the shipment during loading (the \"loading photo\" button or the loading-stage photos), then record the stage.",
-  "مستندات العربية والسواق والعميل مرفوعة ومعتمدة":"The truck, driver and client documents are uploaded and approved"
+  "مستندات العربية والسواق والعميل مرفوعة ومعتمدة":"The truck, driver and client documents are uploaded and approved",
+  "أخضر · نسخة الستاف":"Green · staff copy",
+  "قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» أو من صور مرحلة التحميل في الرحلة، وبعدها اضغط تم التحميل.":"Before you record the loading: photograph the shipment while it is being loaded — one photo is enough. Use the \"Loading photo\" button or the loading-stage photos in the trip, then tap Loaded."
 };

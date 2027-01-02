@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 96270,
+   "ui": 96272,
    "enum": 1
   },
   "counts": {
-   "total": 21467,
+   "total": 21469,
    "error": 2123,
    "ui": 18311,
    "enum": 181
@@ -106877,6 +106877,14 @@
   "ui.96269": {
    "ar": "مستندات العربية والسواق والعميل مرفوعة ومعتمدة",
    "en": "The truck, driver and client documents are uploaded and approved"
+  },
+  "ui.96270": {
+   "ar": "أخضر · نسخة الستاف",
+   "en": "Green · staff copy"
+  },
+  "ui.96271": {
+   "ar": "قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» أو من صور مرحلة التحميل في الرحلة، وبعدها اضغط تم التحميل.",
+   "en": "Before you record the loading: photograph the shipment while it is being loaded — one photo is enough. Use the \"Loading photo\" button or the loading-stage photos in the trip, then tap Loaded."
   }
  }
 }
