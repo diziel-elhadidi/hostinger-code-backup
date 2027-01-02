@@ -51,6 +51,11 @@ function clientPriceOk(opCode) {
   if (Number.isFinite(v) && v > 0) return { ok: true, price: v };
   return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
 }
+// INVOICE-NEEDS-CLOSED-AT / BACKFILL-CLOSED-AT: دالة إقفال واحدة — مسار السواق ومسار المكتب.
+function closeIfDelivered(opCode, u) {
+  try { return require('./pflow').ensureClosed(opCode, (u && u.username) || 'system', { delivered: true }); }
+  catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'stages.closeIfDelivered' }); } catch (x) {} return null; }
+}
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
   if (stage === 8) _lockOnLoad(op, o);
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
@@ -58,6 +63,8 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   // النقلة اللي بتتولد وعليها عربية وسواق بتستنى قبول (٢) قبل ما الإسناد يتكتب، والقبول بييجي بعدين —
   // ومحدش كان بينادي ensureAssigned تاني، فالمرحلة ٤ تفضل ناقصة للأبد. هنا بنسجّلها لحظة ما القبول يتكتب.
   if (stage === NUM.ACCEPT) { try { ensureAssigned(op); } catch (e) { } }
+  // أي مسار بيسجل «تم التسليم» بيقفل — مفيش POD ⇒ مفيش إقفال
+  if (stage === NUM.UNLOAD) { try { closeIfDelivered(op, { username: o.user }); } catch (e) { } }
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
