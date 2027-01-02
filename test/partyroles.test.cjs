@@ -49,7 +49,12 @@ ok(PR.permsFor('client', { request: false }).request === false, 'إقفال صر
 ok(PR.permsFor('owner', { approve_truck: true }).approve_truck === false, 'صاحب الحساب ماياخدش صلاحية برّه دوره (مالك بموافقة عربية)');
 ok(PR.permsFor('client', { fleet: true }).fleet === false, 'صلاحية برّه الدور مرفوضة (عميل بأسطول)');
 ok(PR.permsFor('client', { accounts: true }).accounts === true, 'الفلوس (accounts) صريحة: مكتوبة = مسموح');
-ok(PR.permsFor('client', {}).accounts === false, 'الفلوس (accounts) صريحة: غايبة = ممنوع');
+// ٢ يناير ٢٠٢٧ — CLIENT-OWNER-SEES-OWN-DUES: صاحب حساب العميل بيشوف مستحقاته **دايمًا** (accounts = true)،
+//   والصلاحية بتحكم بيانات غيره/موظفيه. الموظف (member) لسه محتاج منح صريح، والسواق ممنوع دايمًا.
+ok(PR.permsFor('client', {}).accounts === true, 'الفلوس: صاحب حساب العميل بيشوف مستحقاته دايمًا (غايبة = مسموح له هو)', PR.permsFor('client', {}).accounts);
+ok(PR.permsFor('client', { member: true }).accounts === false, 'الفلوس: الموظف (member) من غير منح صريح = ممنوع', PR.permsFor('client', { member: true }).accounts);
+ok(PR.permsFor('client', { member: true, accounts: true }).accounts === true, 'الفلوس: الموظف بمنح صريح = مسموح', PR.permsFor('client', { member: true, accounts: true }).accounts);
+ok(PR.permsFor('driver', {}).accounts === false, 'الفلوس: السواق ممنوع دايمًا حتى لو المفتاح غايب', PR.permsFor('driver', {}).accounts);
 ok(PR.permsFor('owner', { trusted: true }).trusted === false, 'الآجل للعميل بس مش للمالك');
 ok(PR.permsFor('client', { trusted: 'نعم' }).trusted === true, 'الآجل للعميل المعتمد');
 
