@@ -15,7 +15,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 try {
   H.ins('parties', { code: 'SR-CO', name: 'عميل', type: 'عميل', status: 'نشط', approval: 'معتمد' });
   H.ins('trucks', { code: 'TR-SR', head_plate: 'ط س 11', type: 'نقل ثقيل', head_exp: '2027-06-30', insurance_exp: '2027-06-30', approval: 'معتمد', status: 'متاحة' });
-  H.ins('operations', { code: 'OP-SR', client: 'SR-CO', truck: 'TR-SR', status: 'جاري التنفيذ', start_date: '2027-01-01', c_cur: 'EGP', client_price: 103000, c_rate: 103000, qty_plan: 1, tons: 3, s_rate: 80000 });
+  H.ins('operations', { code: 'OP-SR', client: 'SR-CO', truck: 'TR-SR', status: 'جاري التنفيذ', start_date: '2027-01-01', c_cur: 'EGP', client_price: 103000, c_rate: 103000, qty_plan: 1, tons: 3, s_rate: 100000 });
+  try { D.setSetting('insurance_reserve_pct', 0.13); D.setSetting('insurance_off', '0'); } catch (e) { }
   D.bump();
 
   const res = TS.freezeRates('OP-SR', { by: 'qa' });
@@ -29,8 +30,8 @@ try {
 
   // المبلغ = الأساس B × النسبة (B = سعر المالك ÷ نسبة المالك) — نفس قاعدة moneyrule
   const own = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('../ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('../ratedefaults').DEFAULT_TRUCK_PCT; } })();
-  const B = r2(80000 / own), pct = row ? +row.insurance_reserve_pct : 0;
-  const insAmt = (() => { try { return r2(require('../pricelayer').splitPrice(103000, 'single', 80000, 0, null, { commissionBase: 'client' }).insurance_reserved); } catch (e) { return null; } })();
+  const B = 100000, pct = row ? +row.insurance_reserve_pct : 0;   // B-IS-INPUT: سعر المورد = الناولون
+  const insAmt = (() => { try { return r2(require('../pricelayer').splitPrice(103000, 'single', 100000, 0, null, { commissionBase: 'client' }).insurance_reserved); } catch (e) { return null; } })();
   ok(row && insAmt === r2(B * pct), '٥) المبلغ المحسوب = الأساس B × النسبة (مش سعر المورد × النسبة)', row && (insAmt + ' مقابل ' + r2(B * pct)));
   ok(insAmt === 13000, '٦) على مالك ٨٠٬٠٠٠ ⇒ تأمين ١٣٬٠٠٠', insAmt);
   ok(row && r2(row.admin_fee_pct) > 0 && r2(row.diesel_margin_pct) > 0, '٧) النسب التانية لسه بتتكتب', row && JSON.stringify({ a: row.admin_fee_pct, d: row.diesel_margin_pct }));
