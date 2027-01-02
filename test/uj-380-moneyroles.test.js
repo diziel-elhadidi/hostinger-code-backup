@@ -32,7 +32,10 @@ const gateForbids = (u, e, method) => {
 for (const e of MR.MONEY_ENTITIES) ok(gateForbids(rev, e, 'GET') === false, 'المراجع بيقرأ ' + e + ' من بوابة الكيان نفسها');
 for (const r of ['driver', 'sales', 'operations']) ok(gateForbids({ username: r, role: r }, 'ledger', 'GET') === true, r + ' ممنوع من ledger');
 ok(MR.MONEY_ENTITIES.every((e) => MR.blocksReviewer(e) === true), 'كل كيان في MONEY_ENTITIES متغطي بـblocksReviewer (الفقدان الصامت)');
-ok(/if \(method !== 'GET' && !\(def\.create \|\| \[\]\)\.includes\(u\.role\)/.test(SRV), 'قوايم create/update لسه هي اللي بتمنع الكتابة (مفيش استثناء للمراجع)');
+// ٢ يناير ٢٠٢٧: الحماية اتنقلت من «قوايم create/update لكل كيان» لباب واحد على كل غير-GET
+//   (server.js:2779) — أوسع من الأول، مش أضيق: المراجع ممنوع من أي تعديل مهما كان الكيان.
+ok(/if \(method !== 'GET' && p\[0\] !== 'logout' && \(u\.role === 'reviewer' \|\| _playReview\)\)/.test(SRV)
+  && /حساب مراجعة للقراءة فقط — ممنوع أي تعديل/.test(SRV), 'المراجع ممنوع من أي تعديل (باب واحد على كل غير-GET، مش قايمة كيانات)');
 
 // --- ٣) الكيانات غير المالية زي ما هي ---
 ok(MR.reviewerSee('trucks', rev) === true, 'المراجع بيقرأ الكيانات العادية');
