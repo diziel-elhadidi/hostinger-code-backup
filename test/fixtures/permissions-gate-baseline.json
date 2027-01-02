@@ -1,10 +1,10 @@
 {
  "note": "سقف بوابات الصلاحيات المكتوبة بالإيد بره permissions.js — العدّاد في test/permissions-single-source.test.js. الرقم مايزيدش؛ كل ما ينزل يتحدّث بأمر من main.",
- "count": 778,
+ "count": 779,
  "files": [
   {
    "file": "server.js",
-   "n": 184
+   "n": 185
   },
   {
    "file": "scope.js",
@@ -690,5 +690,6 @@
    "file": "templates/twofa.js",
    "n": 1
   }
- ]
+ ],
+ "reason": "٧٧٩ (كان ٧٧٨): سطر واحد مقصود في server.js — _hubRead في BACKUP-HUB بيفحص (دور أدمن AND منحة it:backup). تحويله لـPERM.can(u,\"it:backup\") بيشيل شرط الدور ويسمح لغير الأدمن اللي عنده منحة صريحة — تغيير سلوك في فحص أمني، فاتساب مكتوب بالإيد. موثّق ٢ يناير ٢٠٢٧."
 }
