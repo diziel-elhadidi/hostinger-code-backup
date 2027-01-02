@@ -5633,7 +5633,9 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
-    const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
+    // EXPENSE-EDIT-500 (٢ يناير ٢٠٢٧): كان `const patch` وبعدين بلوك المصروفات بيعمل `patch = _el2.patch`
+    //   ⇒ TypeError: Assignment to constant variable ⇒ كل تعديل مصروف بيرجع ٥٠٠ ومفيش كتابة.
+    let patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     // GPS-NUMBER-BY-OPS (٣٠ ديسمبر ٢٠٢٦): رقم جهاز التتبع بيتغيّر من المكتب بسبب مكتوب + سطر تدقيق.
     // القيمة بتغذّي نسبة التوثيق وبوابة الإسناد (docscore: gps_no)، فالتغيير لازم يكون مكتوب ومُسجَّل.
     if (e === 'trucks' && 'gps_no' in patch) {
