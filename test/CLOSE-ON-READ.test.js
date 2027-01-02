@@ -45,5 +45,22 @@ ok(notdel === null && calls.length === c1 + 1, 'مش مسلمة ⇒ مفيش إ�
 const missing = mk(null, true)('OP-5', 'sys');
 ok(missing === null, 'نقلة مش موجودة ⇒ null مش انفجار');
 
+console.log('\n=== ٥) نافذة النزاع: القديمة من وقت التسليم مش من النهاردة');
+const a2 = pf.indexOf('function deliveredAtOf('); const b2 = pf.indexOf('function close(');
+const mkDl = (delivAt) => (a2 < 0 || b2 <= a2) ? (() => null) : new Function('D', 'iso', 'HOURS48', pf.slice(a2, b2) + '\nreturn deadlineFor;')(
+  { db: { prepare: () => ({ get: () => (delivAt ? { e: delivAt } : null) }) } },
+  (t) => new Date(t).toISOString(), 48 * 3600 * 1000);
+const now48 = Date.now() + 48 * 3600 * 1000;
+const live = Date.parse(mkDl(null)('OP-L', false) || 0);
+ok(Math.abs(live - now48) < 5000, 'الإقفال الحيّ = now + ٤٨ (ماتلمسش)', { diff: live - now48 });
+const old = '2026-10-04T10:00:00.000Z';   // تسليم من ٩٠ يوم
+const retro = mkDl(old)('OP-OLD', true);
+ok(retro === new Date(Date.parse(old) + 48 * 3600 * 1000).toISOString(), 'القديمة = التسليم + ٤٨', retro);
+ok(Date.parse(retro) < Date.now(), 'النافذة القديمة فاتت (مش مفتوحة من النهاردة)');
+ok(mkDl(null)('OP-X', true) === null, 'وقت التسليم مش معروف ⇒ dispute_deadline فاضي (مش ٤٨ من النهاردة)');
+ok(/dispute_deadline=COALESCE\(dispute_deadline,\?\)/.test(pf), 'مابيدوسش على نافذة موجودة');
+ok(/\{ retro: true \}/.test(pf), 'ensureClosed بتمرر retro');
+ok(!/deliveredAtOf[\s\S]{0,400}updated_at/.test(pf), 'الوقت مش من updated_at');
+
 console.log('\n' + (FAILS.length ? '✗ فشل ' + FAILS.length + ' / نجح ' + PASS : '✓ كله نجح — ' + PASS + ' فحص'));
 process.exit(FAILS.length ? 1 : 0);
