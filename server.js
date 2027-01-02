@@ -4850,7 +4850,7 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./workorder').route({ res, p, method, u, send, forbid, nf })) return;            // حساب أمر الشغل + تقرير الربحية للإدارة
   if (await PL.route({ req, res, url, p, method, u, send, forbid, nf })) return;
   if (await SQ.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf,
-    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
+    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); try { require('./orgteam').stampRole(c, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:createOffer-stampRole' }); } catch (e2) {} } if (after) after(c);
       // TG-05 (2026-12-25): تنبيه غرفة التحكم على طلب جديد. الموديول كان موجود (ops/offeralert.js) ومحدش بيناديه،
       // فالطلب ممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. تقريري: فشل التنبيه مايوقفش حفظ الطلب.
       try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code: c, row: Object.assign({}, out, { code: c }) })).catch(() => { }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4523' }); }

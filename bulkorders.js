@@ -203,6 +203,7 @@ function commit(b, u) {
         require('./trucktype').assert(out.truck_type);   // حارس أخير على نفس مسار الحفظ (لو أي فلتر اتحاوز)
         require('./createguard').guard(out.client, u || {}, out || {}, { value: Number(out.price) || Number(out.unit_price) || 0, where: 'bulkorders' });   // شرط الدفع من صف الاستيراد نفسه
         const code = x.insert('offers', out, (u && (u.username || u.name)) || 'bulk');
+        try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'bulkorders.js:stampRole' }); } catch (e2) {} }
         x.db.exec('RELEASE bulkorders_row');
         created.push({ row: r.row, code });
       } catch (err) {

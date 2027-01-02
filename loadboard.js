@@ -291,6 +291,7 @@ function decide(cc, action, b, u) {
       status: 'جديد',
       notes: 'لوحة الأحمال ' + load.code + ' — المالك ' + (p && p.name || c.party) + ' — عربية ' + (truck.head_plate || truck.code),
     }, (u && u.username) || 'system');
+    try { require('./orgteam').stampRole(offerCode, 'owner', c.party); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:stampRole' }); } catch (e2) {} }
   } catch (e) { throw err('مقدرتش أفتح الطلب من الحمل: ' + (e && e.message)); }
   D.db.prepare("UPDATE load_claims SET status='مقبول', offer=?, decided_by=?, decided_at=?, updated_at=? WHERE code=?").run(offerCode, (u && u.username) || null, D.now(), D.now(), c.code);
   const accepted = D.db.prepare("SELECT COUNT(*) c FROM load_claims WHERE load=? AND status='مقبول'").get(load.code).c;

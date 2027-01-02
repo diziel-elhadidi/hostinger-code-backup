@@ -276,6 +276,7 @@ function convert(t, b, u, bad) {
         price, status: 'جديد', open_contract: ocCode, price_basis: 'شامل',
         notes: 'من مناقصة ' + t.code + ' — ' + (t.title || '') + (t.ref_no ? ' (رقم ' + t.ref_no + ')' : '') + ' — بند ' + (x.seq || '')
       }, u.username);
+      try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:stampRole' }); } catch (e2) {} }
       made.push(code);
       // EX-115: ربط الطلب بالبند الفايز والمورد اللي رسى عليه (جدول مستقل، من غير أي عمود جديد على offers)
       try {

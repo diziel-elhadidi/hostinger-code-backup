@@ -58,5 +58,37 @@ ok(/\['agent', 'وكيل'\]/.test(ui) && /\['owner', 'مالك'\]/.test(ui) && /
 ok(/shown\.length \+ ' \/ ' \+ q\.count/.test(ui), 'العدّاد بيعرض المعروض/الإجمالي');
 ok(/pick \? 'مفيش طلبات بالمصدر ده\.'/.test(ui), 'فلتر فاضي ⇒ رسالة واضحة');
 
+console.log('\n=== ٧) المسارات: كل طلب جديد بيتسجل مصدره (٩ مسارات مكتب + ٣ عميل)');
+const fileSrc = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (e) { return ''; } };
+const paths = [
+  ['server.js', 'createOffer', 'ops'], ['bulkorder.js', 'طلب مجمع', 'ops'], ['bulkorders.js', 'الطلبات المجمعة', 'ops'],
+  ['contractplans.js', 'خطط العقود', 'ops'], ['loadboard.js', 'لوحة الأحمال (قبول المالك)', 'owner'], ['onboard.js', 'التسجيل', 'ops'],
+  ['tenders.js', 'المناقصات', 'ops'], ['transportplans.js', 'خطط النقل', 'ops'], ['portal.js', 'طلب من عقد (عميل)', 'client'],
+  ['public-api.js', 'API عام (عميل)', 'client'], ['reqquote.js', 'طلب عرض سعر (عميل)', 'client'],
+];
+for (const [f, label, role] of paths) {
+  const txt = fileSrc(f);
+  const n = (txt.match(/stampRole\(/g) || []).length;
+  ok(n === 1 && new RegExp("stampRole\\([^,]+,\\s*'" + role + "'").test(txt), label + ' ⇒ stampRole(…, \'' + role + '\')', { n });
+}
+ok(!/stampRole\([^,]+,\s*'agent'/.test(paths.map((p) => fileSrc(p[0])).join('\n')), 'الضابط السالب: مفيش مسار مكتب بيكتب agent');
+
+console.log('\n=== ٨) stampRole نفسها');
+const og = fs.readFileSync(path.join(R, 'orgteam.js'), 'utf8');
+const a2 = og.indexOf('function stampRole('); const b2 = og.indexOf('// عرض الأدوار للمفوَّض');
+let stampRole = () => (() => ({ ok: false, role: null, MISSING: true }));
+if (a2 >= 0 && b2 > a2) stampRole = new Function('D', 'require', og.slice(a2, b2) + '\nreturn stampRole;');
+let runs = [];
+const mkD = (boom) => ({ db: { prepare: (sql) => { if (boom) throw new Error('db down'); return { all: () => [{ name: 'requester_role' }, { name: 'requester_party' }], run: (...args) => { if (/UPDATE offers/.test(sql)) runs.push({ sql, args }); } }; }, exec: () => {} } });
+const st1 = stampRole(mkD(false), () => ({ note: () => {} }));
+const r1 = st1('OP-9', 'ops');
+ok(r1.ok === true && r1.role === 'ops', 'stampRole بترجع الدور', r1);
+ok(runs.length === 1 && !!runs[0] && runs[0].args[0] === 'ops' && runs[0].args[2] === 'OP-9', 'بتكتب الدور على الصف الصح', runs[0] && runs[0].args);
+ok(!!runs[0] && /requester_role IS NULL OR requester_role=''/.test(runs[0].sql), 'مابتكتبش فوق دور مسجّل');
+let threw2 = false; try { stampRole(mkD(true), () => ({ note: () => {} }))('OP-8', 'ops'); } catch (e) { threw2 = true; }
+ok(!threw2, 'فشل الكتابة مايكسرش إنشاء الطلب');
+ok(originOf({ requester_role: 'ops' }).label === 'تشغيل', "requester_role='ops' ⇒ تشغيل مش غير محدد");
+ok((of.match(/const ORIGIN_ROLES = \{ agent: 'وكيل', owner: 'مالك', client: 'عميل', ops: 'تشغيل' \};/) || []).length === 1, 'ops في ORIGIN_ROLES');
+
 console.log('\n' + (FAILS.length ? '✗ فشل ' + FAILS.length + ' / نجح ' + PASS : '✓ كله نجح — ' + PASS + ' فحص'));
 process.exit(FAILS.length ? 1 : 0);

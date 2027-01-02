@@ -2716,6 +2716,7 @@ async function route(ctx) {
           if (c.truck_type) { try { require('./trucktype').assert(c.truck_type); } catch (e) { throw bad('نوع الشاحنة في العقد «' + c.truck_type + '» غير صالح — عدّل العقد الأول (' + String(e && e.message || '') + ')'); } }
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });
+          try { require('./orgteam').stampRole(code, 'client', party.code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:contract_order-stampRole' }); } catch (e2) {} }
           return send(res, 200, { ok: true, code }), true;
         }
         if (!p[2]) {

@@ -479,6 +479,7 @@ function convert(s, b, admin, bad) {
       require('./createguard').guard(ref, { username: (admin && (admin.username || admin.name)) || 'onboard' }, s || {}, { value: 0, where: 'onboard.signup_offers' });   // CREATE-GUARD-PATHS: طلبات الانضمام بتبقى طلبات فعلية
       const code = D.insert('offers', { date: K.todayISO(), client: ref, from_place: r.from_place, to_place: r.to_place, cargo: r.cargo, tons: r.tons, trucks_needed: r.trucks_needed || 1, status: 'جديد', notes: r.notes, deliver_by: r.deliver_by || null, approval: 'بانتظار الموافقة', source: 'تطبيق' }, user.username);   // UJ-CLIENT-05: آخر ميعاد تسليم من طلب المتقدم
       D.db.prepare('UPDATE signup_requests SET offer=? WHERE id=?').run(code, r.id);
+      try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:stampRole' }); } catch (e2) {} }
     }
   } else if (s.kind === 'driver') {
     if (b.driver) { const d = c.maps.drv.get(String(b.driver)); if (!d) throw bad('السائق المختار غير موجود'); if (D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=?").get(d.code)) throw bad(`السائق ${d.code} له حساب تطبيق بالفعل`); ref = d.code; if (d.approval !== 'معتمد') D.update('drivers', d.code, stamp, admin.username); }
