@@ -18,6 +18,9 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   const CH = ['تحويل بنكي', 'إنستاباي', 'فودافون كاش'];
   const tail = (s) => (s ? '…' + String(s).slice(-4) : '—');   // الرقم الكامل مبيتعرضش في شاشات الموظفين
 
+  // TRANSFERS-SCREEN-ORPHAN: البند بيتضاف من هنا مش من app.js — نفس نمط orderflow.js
+  const _addNav = () => { try { if (typeof NAV !== 'undefined' && !NAV.some((x) => x[0] === 'transfers')) NAV.push(['transfers', 'تحويلات العملاء']); } catch (e) { } };
+  if (typeof NAV !== 'undefined') _addNav(); else document.addEventListener('DOMContentLoaded', _addNav);
   window.DZ_TRANSFERS = async function (main) {
     main.textContent = '';
     const ui = { tab: 'مستني تأكيد التحويل', showNums: false };
