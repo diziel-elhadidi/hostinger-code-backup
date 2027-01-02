@@ -23,6 +23,9 @@ const norm = (v) => {
   if (!s) return null;
   if (/camera|كاميرا|كاميره|تصوير/.test(s)) return 'camera';
   if (/gallery|معرض|استديو|الاستوديو|شاشة|screenshot/.test(s)) return 'gallery';
+  // OPS-MGR-DRIVER-FILE (٢ يناير ٢٠٢٧، قرار محمد): الورق بيوصل المكتب ورقي — المسح الضوئي مقبول
+  // من المكتب بعلامة مصدر واضحة. البوابة (مالك/وكيل) تفضل كاميرا بس.
+  if (/office|مكتب|scan|مسح|ماسح|scanner/.test(s)) return 'office';
   return null;
 };
 function meta(b) {
@@ -30,9 +33,11 @@ function meta(b) {
   return { source: norm(b && b.source), shot_at: g(b && (b.shot_at || b.shotAt)) ? String(b.shot_at || b.shotAt).slice(0, 40) : null, lat: Number.isFinite(+((b || {}).lat)) ? +b.lat : null, lng: Number.isFinite(+((b || {}).lng)) ? +b.lng : null };
 }
 // يرمي 400 برسالة توجيهية إن كان النوع يلزمه كاميرا والـsource ليس كاميرا
-function check(kind, source) {
+function check(kind, source, opts) {
   if (!CAMERA_ONLY.test(String(kind || ''))) return true;
   if (source === 'camera') return true;
+  // رفع المكتب (مسح ضوئي) مسموح للأنواع اللي بتتطلب كاميرا من البوابة — بعلامة المصدر، والاعتماد زي ما هو.
+  if (opts && opts.staff && source === 'office') return true;
   const e = new Error(source === 'gallery'
     ? 'صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.'
     : 'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.');
