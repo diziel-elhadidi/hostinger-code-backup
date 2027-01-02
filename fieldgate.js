@@ -29,7 +29,17 @@ function canWriteField(f, u, def, existing, opts) {
   const allow = opts && Array.isArray(opts.allowFields) && opts.allowFields.includes(f.k);
   if (allow) return true;
   const roles = f.edit || (def && def.editDefault) || (existing ? (def && def.update) : (def && def.create)) || [];
-  if (!roles.includes(u && u.role)) return false;
+  // OPS-MGR-DRIVER-FILE (٢ يناير ٢٠٢٧، قرار محمد): «مدير التشغيل» بيتطبّع لـoperations + lead
+  // (roles.js LEAD)، فمقارنة الدور الخام عمرها ما هتطابق 'ops_mgr'. القايمة لو فيها '<base>_mgr'
+  // والقائد هو قائد نفس القسم ⇒ مسموح. مفيش توسيع لأي دور تاني، ومفيش لمس لحقول الاعتماد أو الفلوس
+  // إلا لو حقل بعينه سمح بده صريح.
+  const _R = require('./roles');
+  const _nv = _R.normalizeRole(u && u.role);
+  const _lead = !!((u && u.lead) || _nv.lead);
+  // اسم دور القائد مش دايمًا '<base>_mgr' (operations ⇒ ops_mgr) — بنقراه من خريطة roles.LEAD نفسها.
+  const _leadKey = Object.keys(_R.LEAD || {}).find((k) => _R.LEAD[k] === _nv.role) || null;
+  const _leadMgr = !!(_lead && _leadKey && roles.includes(_leadKey));
+  if (!roles.includes(u && u.role) && !roles.includes(_nv.role) && !_leadMgr) return false;
   if (f.not && f.not.includes(u && u.role)) return false;
   return true;
 }

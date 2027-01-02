@@ -8,8 +8,8 @@ try {
   if (!cols.has('face_ref_note')) D.db.exec('ALTER TABLE drivers ADD COLUMN face_ref_note TEXT');
 } catch (e) { /* أول تشغيل */ }
 
-const SEE = ['admin', 'executive', 'data', 'operations'];
-const ADD = ['admin', 'executive', 'data'];   // تسجيل/استبدال الصورة
+const SEE = ['admin', 'executive', 'data', 'operations', 'ops_mgr'];   // OPS-MGR-DRIVER-FILE (٢ يناير ٢٠٢٧): مدير التشغيل يفتح الشاشة ويسجّل الصورة — الاعتماد أدمن بس
+const ADD = ['admin', 'executive', 'data', 'ops_mgr'];   // تسجيل/استبدال الصورة   // OPS-MGR-DRIVER-FILE: مدير التشغيل يسجّل الصورة (إدخال) — الاعتماد تحت، أدمن بس
 const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const stateOf = (r) => (!String(r.face_ref_doc || '').trim() ? 'none' : !String(r.face_ref_approved || '').trim() ? 'pending' : 'approved');
 
@@ -36,10 +36,13 @@ function linkApprovedFaces() {
   return n;
 }
 
+// OPS-MGR-DRIVER-FILE: «مدير التشغيل» = operations + lead بعد التطبيع — القايمة بتسمّيه ops_mgr
+const _hasRole = (list, u) => { if (!u) return false; const R = require('./roles'); const n = R.normalizeRole(u.role); const lead = !!(u.lead || n.lead); const leadKey = Object.keys(R.LEAD || {}).find((k) => R.LEAD[k] === n.role) || null; return list.includes(u.role) || list.includes(n.role) || !!(lead && leadKey && list.includes(leadKey)); };
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'face-approvals') return false;
-  if (!SEE.includes(u.role)) throw forbid('شاشة اعتماد صور الوجه للإدارة والأسطول');
+  if (!_hasRole(SEE, u)) throw forbid('شاشة اعتماد صور الوجه للإدارة والأسطول');
   if (method === 'GET' && !p[1]) {
     try { linkApprovedFaces(); } catch (e) {}   // FACE-REF-NOT-LINKED: مصالحة الربط قبل العرض
     const st = String(url.searchParams.get('st') || '');
@@ -56,7 +59,7 @@ async function route(ctx) {
     const d = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
     if (!d) throw nf('السائق غير موجود');
     if (act === 'doc') {
-      if (!ADD.includes(u.role)) throw forbid('تسجيل صورة الوجه للإدارة والأسطول');
+      if (!_hasRole(ADD, u)) throw forbid('تسجيل صورة الوجه للإدارة والأسطول');
       const b = await readBody(req); const doc = String((b && b.doc) || '').trim().slice(0, 120);
       if (!doc) throw bad('رقم مستند الصورة مطلوب — ارفع الصورة الأول');
       // 2026-12-22 (أمر main): الحارس بيفشل مقفول — أي خطأ في الاستعلام = «مش موجود»، مش «مقبول».

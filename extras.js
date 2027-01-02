@@ -344,7 +344,7 @@ async function route(ctx) {
       }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP فقط');
       // 2026-12-15 (قرار محمد): كل صورة تقول من أين جاءت. الرخص والتأمين كاميرا فقط — والرفض على السيرفر لا الشاشة.
-      const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
+      const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source, { staff: !portalAttach });   // OPS-MGR-DRIVER-FILE: الرفع من المكتب بيقبل مصدر «office» (مسح ضوئي) — البوابة لأ
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = require('./flags').flagOn(D.getSettings().gps_required_on_pod); } catch (e) { }
