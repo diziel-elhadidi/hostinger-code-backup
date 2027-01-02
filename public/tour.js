@@ -186,7 +186,7 @@
       var n = find(step);
       if (!n) {
         if (++tries > 8) {
-          if (S.i === 0) { close(false); toastIt('هذه الشاشة غير جاهزة للجولة الآن.'); return; }
+          if (S.i === 0) { close(false); toastIt('الجولة مش هتشتغل على الشاشة دي — افتح «دليل الخطوات» وابدأ من الخطوة اللي إنت فيها.'); return; }
           // العنصر ليس على الشاشة (مثل الخريطة لما الشاحنة لا تبعت موقع): نعرض الكارت في النص بدل أن نتخطى الخطوة ونسكت
           renderCard(); paintCenter(); track('tour_step_viewed', step.id); return;
         }
