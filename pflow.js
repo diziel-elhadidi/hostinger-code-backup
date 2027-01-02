@@ -96,7 +96,24 @@ function linkProof(opCode, byRole, byUser, docId, note, source) {
 }
 
 //   ٣) إقفال الشريك — يقبل فقط إن كان هو من رفع الإثبات أو لا إثبات من أحد آخر
-function close(op, byRole, byUser, docId, note) {
+// CLOSE-ON-READ-RETRO (٢ يناير ٢٠٢٧): نافذة النزاع للنقلة القديمة تتحسب من **وقت التسليم الفعلي**
+// مش من لحظة الإقفال — وإلا نقلة اتسلمت من ٣ شهور تفتح نزاع من النهاردة.
+// الوقت من op_stage_events (مرحلة ١٥ = التسليم) وإلا proof_at. مش من now ومش من updated_at.
+function deliveredAtOf(code) {
+  try { const r = D.db.prepare('SELECT MAX(event_at) e FROM op_stage_events WHERE op=? AND stage=15').get(String(code)); if (r && r.e) return String(r.e); } catch (e) { }
+  try { const r = D.db.prepare('SELECT proof_at FROM operations WHERE code=?').get(String(code)); if (r && r.proof_at) return String(r.proof_at); } catch (e) { }
+  return null;
+}
+// retro=false ⇒ الإقفال الحيّ زي ما هو بالحرف (now + ٤٨).
+// retro=true ⇒ التسليم + ٤٨ · ولو الوقت مش معروف ⇒ null (نافذة مقفولة — الأمان في اتجاه محمد).
+function deadlineFor(code, retro) {
+  if (!retro) return iso(Date.now() + HOURS48);
+  const d = deliveredAtOf(code);
+  const t = d ? Date.parse(d) : NaN;
+  if (!isFinite(t)) return null;
+  return iso(t + HOURS48);
+}
+function close(op, byRole, byUser, docId, note, opts) { const _o = opts || {};
   ensure();
   const st = state(op.code);
   if (st.closed_at && st.closed_by && !String(st.closed_by).startsWith(byRole)) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at };
@@ -115,12 +132,13 @@ function close(op, byRole, byUser, docId, note) {
   }
   if (!st.proof_doc_id && !adopt) return { ok: false, need_pod: true };
   const now = iso();
+  const _dl = deadlineFor(op.code, !!_o.retro);   // CLOSE-ON-READ-RETRO: القديمة من وقت التسليم
   const _doc = st.proof_doc_id || adopt.id;
   if (adopt) {
     D.db.prepare('UPDATE operations SET proof_doc_id=?, proof_by_role=?, proof_at=?, proof_source=? WHERE code=?').run(adopt.id, byRole, now, 'close-adopted-pod', op.code);
     try { D.audit(byUser, 'pod_adopted_on_close', 'operations', op.code, { doc: adopt.id, role: byRole }); } catch (e) {}
   }
-  D.db.prepare('UPDATE operations SET closed_by=?, closed_at=COALESCE(closed_at,?), dispute_deadline=COALESCE(dispute_deadline,?) WHERE code=?').run(byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
+  D.db.prepare('UPDATE operations SET closed_by=?, closed_at=COALESCE(closed_at,?), dispute_deadline=COALESCE(dispute_deadline,?) WHERE code=?').run(byRole + ':' + (byUser || ''), now, _dl, op.code);
   event(op.code, 'close', byRole, byUser, _doc, note, 'partner-web');
   return { ok: true, status: op.status, proof_doc_id: _doc, adopted: !!adopt };
 }
@@ -139,7 +157,7 @@ function ensureClosed(opCode, byUser, opts) {
   if (!o.delivered && String(row.status || '') !== 'تم التسليم') return null;
   const doc = podDocOf(code);
   if (!doc) return null;
-  try { return close({ code: code }, 'operations', byUser || 'system', doc, 'إقفال تلقائي — إثبات تسليم موجود'); }
+  try { return close({ code: code }, 'operations', byUser || 'system', doc, 'إقفال تلقائي — إثبات تسليم موجود', { retro: true }); }
   catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'pflow.ensureClosed' }); } catch (x) {} return null; }
 }
 function backfillCount() {
@@ -149,4 +167,4 @@ function backfillCount() {
     return { delivered_open: rows.length, with_pod: withPod, without_pod: rows.length - withPod };
   } catch (e) { return { delivered_open: 0, with_pod: 0, without_pod: 0, error: String((e && e.message) || e) }; }
 }
-module.exports = { ensure, state, accept, pod, linkProof, close, event, listFor, ensureClosed, backfillCount, podDocOf };
+module.exports = { ensure, state, accept, pod, linkProof, close, event, listFor, ensureClosed, backfillCount, podDocOf, deliveredAtOf, deadlineFor };
