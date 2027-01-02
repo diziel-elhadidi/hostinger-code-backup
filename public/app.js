@@ -22623,7 +22623,7 @@ async function portalFuel() {
   const H = (t, a, ...c) => { const e = document.createElement(t); if (a) for (const k in a) { if (k === 'style') e.style.cssText = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } c.flat().forEach(x => { if (x == null) return; e.append(x.nodeType ? x : document.createTextNode(x)); }); return e; };
   const jget = async (p) => { const r = await fetchCapped('/api/' + p, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; };
   const jpost = async (p, body) => { const r = await fetchCapped('/api/' + p, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; };
-  const fmtB = (n) => n == null ? '—' : (n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' جيجا' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : Math.max(1, Math.round(n / 1024)) + ' كيلو');
+  const fmtB = (n) => n == null ? '—' : (n >= 1073741824 ? trf('{v1} جيجا', { v1: (n / 1073741824).toFixed(2) }) : n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : trf('{v1} كيلو', { v1: Math.max(1, Math.round(n / 1024)) }));
   const fmtT = (t) => { if (!t) return '—'; try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).reduce((o, x) => (o[x.type] = x.value, o), {}); return f.year + '-' + f.month + '-' + f.day + ' ' + f.hour + ':' + f.minute; } catch (e) { return String(t).slice(0, 16); } };
   const KIND = { auto: 'ليلي', manual: 'يدوي', safety: 'أمان قبل استرجاع', archive: 'أرشيف كامل', deploy: 'نسخة نشر', drive: 'درايف' };
   const VER = { verified: 'متحققة', failed: 'فشلت', unverified: 'لا يوجد فحص مسجل' };
@@ -22703,13 +22703,13 @@ async function portalFuel() {
     const body = H('div', {},
       H('div', { style: 'padding:8px;border-radius:8px;background:#a15c001a;margin-bottom:8px' },
         'الاسترجاع يكتب على قاعدة بيانات التيست. قبل أي كتابة يأخذ النظام نسخة أمان متحققة — وبدونها يُلغى الاسترجاع.'),
-      H('p', { class: 'muted' }, 'النسخة: ' + it.name + ' · ' + (pv.tables || []).filter(t => t.backup !== t.current).length + ' جدول مختلف العدد عن الحالي'),
+      H('p', { class: 'muted' }, trf('النسخة: {v1} · {v2} جدول مختلف العدد عن الحالي', { v1: it.name, v2: (pv.tables || []).filter(t => t.backup !== t.current).length })),
       H('div', { class: 'tbl', style: 'max-height:280px' }, H('table', { style: 'width:100%' }, H('thead', {}, H('tr', {}, ['', 'الجدول', 'في النسخة', 'الحالي'].map(x => H('th', {}, x)))), tb)),
       H('div', { style: 'margin-top:10px' }, H('b', {}, 'سبب الاسترجاع (إجباري)'), reason),
       H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد الأول: اكتب اسم النسخة حرفياً'), nameIn),
       H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد الثاني: اكتب كلمة «استرجاع»'), wordIn),
       err);
-    modal('استرجاع محمي — ' + it.name, body, [h('button', {
+    modal(trf('استرجاع محمي — {v1}', { v1: it.name }), body, [h('button', {
       class: 'btn danger', onclick: async () => {
         err.textContent = '';
         const sel = [...document.querySelectorAll('.bkh-t:checked')].map(x => x.value);
@@ -22723,7 +22723,7 @@ async function portalFuel() {
           if (!code) return;
           const r = await jpost('backup-hub/restore', { account_password: ap.value, name: it.name, backup_password: bp, tables: sel, reason: String(reason.value).trim(), confirm_name: nameIn.value, confirm_text: wordIn.value, confirm_code: code.trim() });
           closeModal();
-          modal('تم الاسترجاع', H('div', {}, H('p', {}, 'تم استرجاع ' + (r.restored || []).length + ' جدول.'), H('p', {}, 'نسخة الأمان قبل الاسترجاع (متحققة): ' + r.safety), H('ul', {}, (r.restored || []).map(x => H('li', {}, x.table + ': ' + x.before + ' ← ' + x.after)))), [], 620);
+          modal('تم الاسترجاع', H('div', {}, H('p', {}, trf('تم استرجاع {v1} جدول.', { v1: (r.restored || []).length })), H('p', {}, trf('نسخة الأمان قبل الاسترجاع (متحققة): {v1}', { v1: r.safety })), H('ul', {}, (r.restored || []).map(x => H('li', {}, x.table + ': ' + x.before + ' ← ' + x.after)))), [], 620);
           load();
         } catch (e) { (dzSilent(e) || (err.textContent = e.message)); }
       }
@@ -22745,9 +22745,9 @@ async function portalFuel() {
         if (!code) { out.append(H('div', { class: 'muted' }, 'اتلغى')); return; }
         const r = await jpost('backup-hub/now', { account_password: ap.value, backup_password: needPw ? bp.value : '', code: code.trim() });
         const c = r.created || {}, v = r.verify || {};
-        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, '✔ تم إنشاء النسخة: ' + (c.name || '')));
+        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, trf('✔ تم إنشاء النسخة: {v1}', { v1: (c.name || '') })));
         out.append(H('div', { style: 'font-size:13px;direction:ltr;text-align:start' }, (c.bytes ? c.bytes + ' bytes' : '') + ' · sha256: ' + (c.sha || '')));
-        out.append(H('div', { style: 'font-size:13px' }, 'حالة التحقق: ' + (v.ok === true ? 'متحققة' : v.ok === false ? 'فشلت' : 'لا يوجد فحص من السيرفر') + (v.note ? ' — ' + v.note : '')));
+        out.append(H('div', { style: 'font-size:13px' }, trf('حالة التحقق: {v1}', { v1: (v.ok === true ? 'متحققة' : v.ok === false ? 'فشلت' : 'لا يوجد فحص من السيرفر') + (v.note ? ' — ' + v.note : '') })));
         load();
       } catch (e) { out.append(H('div', { class: 'err' }, '✖ ' + e.message)); }
       finally { btn.disabled = false; btn.textContent = t0; }
@@ -22759,7 +22759,7 @@ async function portalFuel() {
       d.restore_allowed ? null : H('div', { style: 'margin:6px 0 10px;padding:8px;border-radius:8px;background:#a15c001a;border:1px solid #a15c00' }, 'الاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة. باقي الشاشة عرض وتنزيل.'),
       H('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, ap, needPw ? bp : null, btn),
       out,
-      H('div', { class: 'muted', style: 'font-size:12px;margin:8px 0' }, 'آخر نسخة: ', d.newest ? H('span', { dir: 'ltr', style: 'unicode-bidi:isolate' }, d.newest.name) : 'مفيش', d.newest ? ' · ' + fmtT(d.newest.at) : '', ' · النسخ: ' + ((d.counts || {}).total || 0) + ' · متحققة: ' + ((d.counts || {}).verified || 0) + ' · فشلت: ' + ((d.counts || {}).failed || 0)),
+      H('div', { class: 'muted', style: 'font-size:12px;margin:8px 0' }, 'آخر نسخة: ', d.newest ? H('span', { dir: 'ltr', style: 'unicode-bidi:isolate' }, d.newest.name) : 'مفيش', d.newest ? ' · ' + fmtT(d.newest.at) : '', trf(' · النسخ: {v1} · متحققة: {v2} · فشلت: {v3}', { v1: ((d.counts || {}).total || 0), v2: ((d.counts || {}).verified || 0), v3: ((d.counts || {}).failed || 0) })),
       (d.items || []).length ? H('div', { class: 'tbl' }, H('table', { style: 'width:100%' }, H('thead', {}, H('tr', {}, ['التاريخ', 'الحجم', 'النوع', 'حالة التحقق', 'المكان', 'الملف', 'إجراءات'].map(x => H('th', {}, x)))), H('tbody', {}, d.items.map(it => row(d, it, ap)))))
         : H('p', { class: 'muted' }, 'مفيش نسخ محفوظة لسه. اضغط «أنشئ نسخة الآن».'),
       H('p', { class: 'muted', style: 'font-size:12px;margin-top:8px' }, 'الحذف مش من الشاشة: قرار محمد من ops/cleanup.sh. والاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة.')].filter(Boolean));
@@ -22770,7 +22770,7 @@ async function portalFuel() {
     card.textContent = '';
     card.append(H('div', { class: 'muted' }, 'جارٍ تحميل حالة النسخ…'));
     try { const d = await jget('backup-hub'); card.textContent = ''; draw(card, d); }
-    catch (e) { card.textContent = ''; card.append(H('h2', {}, 'النسخ الاحتياطي — مكان واحد'), H('div', { class: 'err' }, 'تعذر قراءة الحالة: ' + e.message)); }
+    catch (e) { card.textContent = ''; card.append(H('h2', {}, 'النسخ الاحتياطي — مكان واحد'), H('div', { class: 'err' }, trf('تعذر قراءة الحالة: {v1}', { v1: e.message }))); }
   }
 
   function render() {

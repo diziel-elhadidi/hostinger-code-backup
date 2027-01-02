@@ -38,7 +38,7 @@
       //   بلا سعر والعميل يشوف «السعر التقديري: —». القايمة بقت من التسعير نفسه: مصدر واحد.
       const tlist = (state.pricingTrucks && state.pricingTrucks.length) ? state.pricingTrucks : (L.truck_types || []);
       const ttype = sel(tlist, p.truck_type, true);
-      if (p.truck_type && tlist.indexOf(p.truck_type) < 0) ttype.append(h('option', { value: p.truck_type, selected: 'selected' }, p.truck_type + ' — مش في قايمة التسعير'));
+      if (p.truck_type && tlist.indexOf(p.truck_type) < 0) ttype.append(h('option', { value: p.truck_type, selected: 'selected' }, trf('{v1} — مش في قايمة التسعير', { v1: p.truck_type })));
       const tons = h('input', { value: p.tons != null ? p.tons : '', inputmode: 'decimal', placeholder: 'الحمولة بالطن' });
       const trucks = h('input', { value: p.trucks_count || 1, inputmode: 'numeric' });
       const freq = sel(L.frequency, p.frequency || 'مرة واحدة');
