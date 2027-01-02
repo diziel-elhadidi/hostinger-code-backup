@@ -4224,7 +4224,9 @@ async function pageTasksTabs(main, openCode, appKey) {
     const card = (a2) => h('div', { style: 'border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--surf)' },
       h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px' }, h('b', { style: 'font-size:15px' }, a2.name), h('span', { class: 'badge' }, a2.pct + '%'), h('span', { style: 'font-size:11.5px;color:var(--mut)' }, trf('الوكيل: {agent} • المسؤول: {human}', { agent: (a2.owner_agent || '—'), human: (a2.owner_human || '—') })),
         h('span', { class: 'sp' }), h('b', { style: 'font-size:12.5px;color:#2D8CFF' }, 'واقف في: ' + a2.now), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => appGroup(a2.key, a2.name) }, 'افتح المجموعة')),
-      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, a2.stages.map(step)),
+      // SHOW-SERVER-ARRAY-DEFAULTS (٢ يناير ٢٠٢٧، قاعدة main): أي مصفوفة جاية من السيرفر بيتاخد لها
+      //   افتراضي قبل .map — تطبيق مابقاش له مراحل كان بيوقّع الشاشة كلها بنفس TypeError.
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, (Array.isArray(a2.stages) ? a2.stages : []).map(step)),
       h('div', { style: 'font-size:12px;color:var(--mut);margin-top:9px' }, h('b', {}, 'أول مرحلة مفتوحة: '), a2.first_open || '—', a2.blocker ? h('span', {}, ' • ', h('b', {}, 'بيوقفها: '), a2.blocker) : null));
     appsBox.replaceChildren(h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
       h('b', {}, 'التطبيقات: ' + apps.length), h('span', { style: 'font-size:12px;color:var(--mut)' }, 'كل طلب بمراحله الست والدليل المطلوب عليه')), apps.map(card));
