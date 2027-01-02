@@ -3976,6 +3976,33 @@ function pillsBody(u) {
     D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(_u.username || '').toLowerCase(), on, D.now());
     D.audit(_u.username, 'demo_pref_set', 'users', _u.username, { on });
     return send(res, 200, { ok: true, on: !!on }), true; }
+  // STAFF-ACCOUNT-NO-SCREEN (٢ يناير ٢٠٢٧): فورم الموظفين كان بيعمل موظف من غير حساب دخول،
+  //   واليوزر كان بيتعمل من شاشة تانية لوحده. هنا الاتنين بيتعملوا في **معاملة واحدة**:
+  //   لو حساب الدخول فشل (اسم مستخدم مكرر · دور غلط · باسورد ضعيف) الموظف مايتعملش — مفيش نص حساب.
+  //   الباسورد بيتخزّن هاش بس، ومش بيرجع في الرد ولا في أي لوج.
+  if (p[0] === 'employees' && p[1] === 'account' && method === 'POST') {
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('إنشاء حساب موظف للإدارة فقط');
+    const b = (await readBody(req)) || {};
+    const emp = (b.employee && typeof b.employee === 'object') ? b.employee : {};
+    const acc = (b.account && typeof b.account === 'object') ? b.account : {};
+    const un = String(acc.username || '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(un)) throw bad('اسم المستخدم: حروف إنجليزية وأرقام فقط (3-30)');
+    if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(un)) throw bad('اسم المستخدم موجود — اختار اسم تاني');
+    const _RR2 = require('./roles');
+    if (!(M.ROLES[acc.role] || (_RR2.LEAD || {})[acc.role])) throw bad('الدور غير صحيح: «' + String(acc.role || '') + '» — اختاره من القايمة');
+    if (typeof _RR2.isDisabledRole === 'function' && _RR2.isDisabledRole(acc.role)) throw bad('هذا الدور متعطّل — مش ينفع يتسند لحساب جديد');
+    require('./pwpolicy').assert(acc.password, 'staff', bad);
+    let _code = null, _uid = null;
+    D.tx(() => {
+      const { out } = prepare('employees', emp, u, null);
+      _code = D.insert('employees', out, u.username);
+      const _h = D.hashPw(acc.password);
+      _uid = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,employee,must_change,active,created_at) VALUES(?,?,?,?,?,?,1,1,?)')
+        .run(un, String(emp.name || un), acc.role, _h.salt, _h.hash, _code, D.now()).lastInsertRowid;
+    });
+    D.audit(u.username, 'staff_account_create', 'employees', _code, { username: un, role: acc.role });
+    return send(res, 200, { ok: true, code: _code, username: un }), true;
+  }
   if (p[0] === 'users') {
     if (u.role !== 'admin') throw forbid();
     // D8: طلبات «ضيف إيميل» — حساب قديم مالوش إيميل بيسجّل طلب، والأدمن بيعتمده أو يرفضه من هنا
