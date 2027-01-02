@@ -338,6 +338,19 @@ function visible(u, key) {
   return q.roles.indexOf(roleOf(u)) >= 0;
 }
 function offerRows() { try { return D.db.prepare('SELECT * FROM offers ORDER BY id DESC LIMIT 2000').all(); } catch (e) { return []; } }
+// UJ-ORDER-20 (٢ يناير ٢٠٢٧): مصدر الطلب — قاعدة واحدة في مكان واحد.
+// المصدر الحقيقي: offers.requester_role + requester_party (orgteam.js:stampRequester، من ٢٠ ديسمبر).
+// الصفوف القديمة اللي requester_role فيها NULL بتُشتق من offers.source — والـNULL الباقي بيتعلّم
+// صريح (from:'default') عشان ماينزلش على «تشغيل» بالسكوت.
+const ORIGIN_ROLES = { agent: 'وكيل', owner: 'مالك', client: 'عميل' };
+function originOf(r) {
+  const role = String((r && r.requester_role) || '').trim();
+  if (ORIGIN_ROLES[role]) return { key: role, label: ORIGIN_ROLES[role], from: 'requester_role', party: String((r && r.requester_party) || '') || null };
+  const src = String((r && r.source) || '').trim();
+  if (src === 'تطبيق (وكيل)') return { key: 'agent', label: 'وكيل', from: 'source', party: null };
+  if (src === 'تطبيق (مالك)') return { key: 'owner', label: 'مالك', from: 'source', party: null };
+  return { key: 'ops', label: 'تشغيل', from: 'default', party: null };
+}
 function brief(r, extra) {
   const s = stageOf(r.code);
   return Object.assign({
@@ -345,7 +358,7 @@ function brief(r, extra) {
     status: r.status || '', approval: r.approval || '', date: r.date || '', created_at: r.created_at || '',
     sales_emp: r.sales_emp || '', sales_name: salesName(r.sales_emp), docs_state: s.docs.state,
     docs_reviewed_by: s.docs.reviewed_by, docs_reviewed_at: s.docs.reviewed_at, docs_note: s.docs.rejected_note,
-    price: r.price == null ? null : Number(r.price), stage: s.stage,
+    price: r.price == null ? null : Number(r.price), stage: s.stage, origin: originOf(r),
   }, extra || {});
 }
 function clientName(code) { try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(code || '')); return p ? String(p.name || code) : ''; } catch (e) { return ''; } }
@@ -458,4 +471,4 @@ async function route(ctx) {
   throw nf('مسار غير موجود');
 }
 
-module.exports = { checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
+module.exports = { checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route, originOf };
