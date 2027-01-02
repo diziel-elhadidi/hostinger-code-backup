@@ -216,7 +216,8 @@ function moveReadyOf(code, o) {
   const _need = (x) => !x || x.owner_ok === undefined || x.driver_ok === undefined || x.price_mode === undefined;
   const op = (_need(o) ? null : o) || // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الـSELECT كان بيجيب client_ok بس من غير owner_ok/driver_ok/price_mode،
   //   فـ opsaccept.stateOf كان بيشوفهم undefined ويرجّع «مستنية قبول السواق» حتى بعد ما الاتنين «نعم» في القاعدة.
-  D.db.prepare('SELECT code, truck, driver, client_ok, owner_ok, driver_ok, price_mode, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
+  // DOCS-GATE-3962: العميل مش عمود على operations — بييجي من العرض (offers.client) عشان بوابة مستندات العميل تشتغل على مسار التحرك.
+  D.db.prepare('SELECT o.code, o.truck, o.driver, f.client AS client, o.client_ok, o.owner_ok, o.driver_ok, o.price_mode, o.status, o.created_at FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?' + D.noTest('operations', 'o')).get(String(code || ''));
   if (!op) return null;
   let acc = null; try { acc = require('./opsaccept').stateOf(op); } catch (e) { acc = null; }
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الفحص اللي وقع = مش جاهز، مش جاهز.
@@ -229,6 +230,27 @@ function moveReadyOf(code, o) {
   const _ready = require('./movegate').readiness({ stage_no: stageNoOf(op), has_truck: !!op.truck, has_driver: !!op.driver, client_ok: op.client_ok, accept_state: acc, deposit: dep, today: today });
   // فحص الديبوزيت اللي وقع بيتحول لشرط مقفول صريح — «مفيش شرط» مش معناها «جاهز»
   if (depFailed) { _ready.can_move = false; _ready.blockers = (_ready.blockers || []).concat([{ key: 'deposit_check', label: 'فحص الديبوزيت وقع — التحرك مقفول', ok: false, why: 'تعذّر فحص العربون: ' + String(depFailed).slice(0, 160) }]); }
+  // DOCS-GATE-WARNING-ONLY (٣٩٦٢): بوابة المستندات كانت على **مسار الإسناد بس** (server.js:1125 ⇒ licgate.assert)،
+  //   ومسار «تحرك للتحميل» — اللي هو «أول نقلة» بالنسبة للسواق — مفيهوش أي شرط مستندات.
+  //   يعني لافتة شاشة السواق («مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم») كانت كلام مش متنفّذ: السواق يرفع ولا لأ، بيتحرك.
+  //   الشرط بقى هنا مع باقي شروط التحرك، وبيحترم مفتاح docsgate.enforce (مقفول = مفيش شرط ومفيش منع، زي باقي بوابات warn).
+  //   فشل الفحص = مقفول (نفس قاعدة PAY-GATE-FAIL-CLOSED فوق) — البوابة اللي بتفتح على العطل مش بوابة.
+  let _docsEnforce = false;
+  try { _docsEnforce = !!require('./docsgate').enforce(); } catch (e) { _docsEnforce = true; }
+  if (_docsEnforce) {
+    let _docsIssues = null, _docsErr = null;
+    try { _docsIssues = require('./licgate').docsIssues(op.truck, op.driver, op.client) || []; } catch (e) { _docsErr = e; }
+    const _miss = (_docsIssues || []).map((x) => x.msg);
+    const _docsOk = !_docsErr && _miss.length === 0;
+    const _docsCond = {
+      key: 'docs', label: 'مستندات العربية والسواق والعميل مرفوعة ومعتمدة', ok: _docsOk,
+      why: _docsOk ? null : (_docsErr ? 'تعذّر فحص المستندات — التحرك مقفول' : _miss.join(' · ')),
+      missing: _docsOk ? [] : _miss
+    };
+    _ready.conditions = (_ready.conditions || []).concat([_docsCond]);
+    if (!_docsOk) { _ready.can_move = false; _ready.blockers = (_ready.blockers || []).concat([_docsCond]); }
+  }
+  _ready.docs_gate = { enforce: _docsEnforce };
   return _ready;
 }
 // آخر استثناء مسجل على النقلة — بيرجع مع كارت النقلة
@@ -318,7 +340,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
     const code = decodeURIComponent(p[1]);
     // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الراوت كان بيبعت صف ناقص لـmoveReadyOf فالبوابة تقرا undefined ⇒ «مستنية قبول السواق» دايمًا.
-    const o = D.db.prepare('SELECT code, truck, driver, client_ok, owner_ok, driver_ok, price_mode, status FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+    const o = D.db.prepare('SELECT o.code, o.truck, o.driver, f.client AS client, o.client_ok, o.owner_ok, o.driver_ok, o.price_mode, o.status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?' + D.noTest('operations', 'o')).get(code);
     if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     const ready = moveReadyOf(code, o);
