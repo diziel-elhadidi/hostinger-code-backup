@@ -109,6 +109,16 @@ function payments(from, to) {
     return x.db.prepare("SELECT p.invoice_no, p.at, p.amount, p.currency FROM invoice_payments p WHERE p.at >= ? AND p.at <= ? AND p.voided_at IS NULL").all(from, to + 'T23:59:59');
   } catch (e) { const _u2 = unavailable('invoice_payments', e); if (_u2) throw _u2; return []; }
 }
+// UJ-OPS-12 (٢ يناير ٢٠٢٧، قرار main): النقلة المفوترة مستحقها **فاتورتها** مش صافيها.
+//   client_price عند compute.js:574 قبل الضريبة، والفاتورة total بتشملها (compute.js:569 c_inv).
+//   قبل كده المستحق كان c_amt/client_price الأول، فالضريبة كانت بتختفي من «المتبقي».
+//   النقلة اللي مش مفوترة: نفس الترتيب القديم بالحرف. المبالغ المحسوبة والدفتر ما اتلمسوش.
+function dueOf(o, invTotal) {
+  const inv = N(invTotal);
+  if (inv > 0) return inv;
+  return N(o && o.c_amt) || N(o && o.client_price) || N(o && o.qty_plan) * N(o && o.c_rate);
+}
+
 function opCollected() {
   const x = DB();
   const m = new Map();
@@ -190,7 +200,7 @@ function ops(period, onlyNoDue) {
     const _uo = unavailable('ops.invoices', e); if (_uo) throw _uo;
   }  const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
-    const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
+    const due = dueOf(o, invTotal);   // الفاتورة الأول لو النقلة مفوترة — وإلا نفس الترتيب القديم (UJ-OPS-12)
     const got = coll.get(String(o.code)) || 0;
     const d = day(o.delivery_date) || day(o.start_date);
     return {
@@ -476,4 +486,4 @@ function guardOrThrow(partyCode, u, input, statusFn) {
   if (r && r.ok === false) { const e = new Error(r.why); e.status = r.status || 400; e.code = r.code || 'COLLECT_GUARD'; e.read_failed = !!r.read_failed; e.cause_code = r.cause_code || null; throw e; }
   return r;
 }
-module.exports = { setDb, guardOrThrow, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
+module.exports = { setDb, dueOf, guardOrThrow, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
