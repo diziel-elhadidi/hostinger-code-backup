@@ -12462,6 +12462,11 @@ function stageEventsPanel(row) {
 }
 function stepper(s, stages, times) {
   if (s.cancelled) return h('div', { class: 'steps cancelled' }, 'الرحلة ملغاة');
+  // CLIENT-ORDER-DETAILS-BROKEN (٢ يناير ٢٠٢٧): لو السيرفر مابعتش stages، الصفحة كانت **بتقع بالكامل**
+  //   (Cannot read properties of undefined (reading 'map')) وتفضل على خلفية بيضا ورسالة خطأ حمرا.
+  //   دلوقتي بترجع للقايمة الافتراضية — عرض بس، مفيش تغيير في أي بيانات.
+  if (!Array.isArray(stages) || !stages.length) stages = P_STAGES;
+  if (!times || typeof times !== 'object') times = {};
   return h('div', { class: 'steps' }, stages.map((st, i) => h('div', { class: 'step' + (i < s.stage ? ' done' : i === s.stage ? ' now' : '') }, h('i', {}, i < s.stage || (i === s.stage && i === stages.length - 1) ? '✓' : String(i + 1)), h('span', {}, st), times && times[st] ? h('small', {}, times[st]) : null)));
 }
 const P_STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
