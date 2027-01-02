@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ديزل — غرفة القيادة · DZ-199</title>
+<style>
+  :root{--bg:#0B1B24;--card:#0F2C3C;--card2:#12313F;--line:#1F4556;--line2:#24576B;--ink:#E9F3F6;--muted:#93AEBA;--muted2:#B9CED7;--acc:#00C2CB;--ok:#7BE0A2;--warn:#FFD479;--bad:#FF8A80;--badbg:#2A1614}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px}
+  .cw{max-width:1280px;margin:0 auto;padding:16px 18px 80px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+  .top .t{font-weight:900;font-size:21px}
+  .top .s{font-size:12px;color:var(--muted);margin-top:3px}
+  .sp{flex:1}
+  .btn{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:10px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .btn:hover{background:#173F51}
+  .btn.on{background:var(--acc);border-color:var(--acc);color:#06202B}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sm{padding:4px 9px;font-size:11.5px;border-radius:8px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{padding:13px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--card2)}
+  .kpi .n{font-size:27px;font-weight:900;line-height:1.1}
+  .kpi .n.ok{color:var(--ok)} .kpi .n.bad{color:var(--bad)} .kpi .n.warn{color:var(--warn)}
+  .kpi .l{font-size:12px;color:var(--muted2);margin-top:4px;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px;border-bottom:1px solid #1B3D4E;text-align:start;vertical-align:top}
+  th{font-size:11.5px;color:var(--muted);font-weight:800;background:#0C2634}
+  tbody tr:hover td{background:#123444}
+  .muted{color:var(--muted);font-size:12.5px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid var(--line2);white-space:nowrap}
+  .pill.ok{color:var(--ok);border-color:#2F7D52}
+  .pill.warn{color:var(--warn);border-color:#8A6A1F}
+  .pill.bad{color:var(--bad);border-color:#8A3B34;background:var(--badbg)}
+  .pill.info{color:#8FD8FF;border-color:#2A6B8A}
+  input,select,textarea{background:#0A2230;border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;width:100%}
+  label{display:block;font-size:11.5px;color:var(--muted2);font-weight:700;margin-bottom:4px}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px}
+  .chk{display:grid;grid-template-columns:150px 1fr 120px 40px;gap:8px;margin-bottom:8px;align-items:end}
+  .banner{border:1px solid #8A3B34;background:var(--badbg);color:var(--bad);border-radius:12px;padding:10px 13px;margin-bottom:12px;font-weight:700}
+  .banner.preview{border-color:#8A6A1F;background:#241D08;color:var(--warn)}
+  .hide{display:none!important}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:820px){.two{grid-template-columns:1fr}.chk{grid-template-columns:1fr 1fr}}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<div class="cw">
+  <div class="top">
+    <div>
+      <div class="t" id="ttl">غرفة القيادة</div>
+      <div class="s" id="sub">لوحة الجودة والرقابة — DZ-199</div>
+      <div class="s" id="syncLine"></div>
+    </div>
+    <div class="sp"></div>
+    <span class="pill" id="scopePill">—</span>
+    <button class="btn" id="langBtn">English</button>
+    <button class="btn" id="reloadBtn">↻</button>
+  </div>
+
+  <div class="banner hide" id="banner"></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <section id="tab-overview">
+    <div class="grid" id="kpis"></div>
+    <div class="two">
+      <div class="card"><h3 id="h-dept">حسب القسم</h3><table><tbody id="byDept"></tbody></table></div>
+      <div class="card"><h3 id="h-sev">حسب الخطورة</h3><table><tbody id="bySev"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-inspections" class="hide">
+    <div class="card" id="runCard">
+      <h3 id="h-run">ابدأ فحص</h3>
+      <div class="row">
+        <div><label id="l-title">عنوان الفحص</label><input id="f-title"></div>
+        <div><label id="l-item">بند الشيت</label><input id="f-item" placeholder="T-0841"></div>
+        <div><label id="l-pkg">الحزمة</label><select id="f-pkg"></select></div>
+        <div><label id="l-dept">القسم</label><select id="f-dept"></select></div>
+        <div><label id="l-agent">الوكيل</label><input id="f-agent" placeholder="AG-22"></div>
+      </div>
+      <label id="l-checks">الاختبارات</label>
+      <div id="checks"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn sm" id="addChk">+</button>
+        <div class="sp"></div>
+        <button class="btn on" id="runBtn">ابدأ فحص</button>
+      </div>
+    </div>
+    <div class="card"><h3 id="h-insp">الفحوص</h3><table><thead><tr>
+      <th id="th-code">المعرّف</th><th id="th-title">العنوان</th><th id="th-pkg">الحزمة</th><th id="th-dept">القسم</th><th id="th-res">النتيجة</th><th id="th-state">الحالة</th><th id="th-at">الوقت</th>
+    </tr></thead><tbody id="inspRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-findings" class="hide">
+    <div class="card">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0" id="h-find">المخالفات</h3><div class="sp"></div>
+        <select id="handoffPkg" style="width:auto"></select>
+        <button class="btn sm" id="handoffBtn">تحويل للحزمة</button>
+      </div>
+      <table><thead><tr><th id="th-fcode">المعرّف</th><th id="th-ftitle">العنوان</th><th id="th-fsev">الخطورة</th><th id="th-fdept">القسم</th><th id="th-fstate">الحالة</th><th id="th-fev">الدليل</th><th></th></tr></thead><tbody id="findRows"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-tasks" class="hide">
+    <div class="card"><h3 id="h-tasks">المهام</h3><table><thead><tr>
+      <th id="th-tcode">المعرّف</th><th id="th-ttitle">العنوان</th><th id="th-tdept">القسم</th><th id="th-tstate">الحالة</th><th id="th-tpkg">الحزمة</th><th id="th-tat">الوقت</th><th></th>
+    </tr></thead><tbody id="taskRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-sheet" class="hide">
+    <div class="card">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0" id="h-sheet">الربط بالشيت</h3><div class="sp"></div>
+        <button class="btn sm" id="probeBtn">فحص الموصّل</button>
+        <button class="btn sm" id="syncFind">مزامنة المخالفات</button>
+        <button class="btn sm" id="syncTask">مزامنة المهام</button>
+      </div>
+      <table><thead><tr><th id="th-cname">الموصّل</th><th id="th-cprov">المزوّد</th><th id="th-ctab">التاب</th><th id="th-ckeys">عمود المفتاح</th></tr></thead><tbody id="connRows"></tbody></table>
+      <div id="probeOut" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><h3 id="h-synclog">سجل المزامنة</h3><table><thead><tr>
+      <th id="th-lat">الوقت</th><th id="th-lconn">الموصّل</th><th id="th-ldir">الاتجاه</th><th id="th-lrows">الصفوف</th><th id="th-lok">النتيجة</th>
+    </tr></thead><tbody id="logRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-depts" class="hide">
+    <div class="grid" id="deptKpis"></div>
+    <div class="card">
+      <h3 id="h-gaps">موظفين من غير قسم</h3>
+      <table><thead><tr><th id="th-guser">المعرّف</th><th id="th-gname">الاسم</th><th id="th-grole">الحالة</th><th id="th-gdept">القسم</th><th></th></tr></thead><tbody id="gapRows"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-audit" class="hide">
+    <div class="card"><h3 id="h-audit">سجل التدقيق</h3><table><thead><tr>
+      <th id="th-aat">الوقت</th><th id="th-aby">المنفّذ</th><th id="th-aact">الإجراء</th><th id="th-acode">المعرّف</th><th id="th-adet">التفاصيل</th>
+    </tr></thead><tbody id="auditRows"></tbody></table></div>
+  </section>
+</div>
+<script>
+(function(){
+  'use strict';
+  var L = null, SCOPE = null, DATA = { inspections: [], findings: [], tasks: [], audit: [], connectors: [], log: [] };
+  var PREVIEW = false;
+  var LANG = (function(){ try { return localStorage.getItem('dz-cr-lang') || 'ar'; } catch(e){ return 'ar'; } })();
+
+  // كتالوج احتياطي للمعاينة (نفس مفاتيح السيرفر) — بيتبدّل بالكتالوج الحقيقي من /labels
+  var FALLBACK = { title:{ar:'غرفة القيادة',en:'Command Room'}, subtitle:{ar:'لوحة الجودة والرقابة — DZ-199',en:'Quality & Control panel — DZ-199'},
+    tab_overview:{ar:'نظرة عامة',en:'Overview'}, tab_inspections:{ar:'الفحص',en:'Inspections'}, tab_findings:{ar:'المخالفات',en:'Findings'},
+    tab_tasks:{ar:'المهام',en:'Tasks'}, tab_sheet:{ar:'الربط بالشيت',en:'Sheet link'}, tab_audit:{ar:'سجل التدقيق',en:'Audit log'},
+    kpi_open_findings:{ar:'مخالفات مفتوحة',en:'Open findings'}, kpi_inspections:{ar:'فحوص مكتملة',en:'Completed inspections'},
+    kpi_tasks:{ar:'مهام مفتوحة',en:'Open tasks'}, kpi_handed:{ar:'بنود اتحوّلت للحزم',en:'Items handed to packages'},
+    run_inspection:{ar:'ابدأ فحص',en:'Run inspection'}, inspection_title:{ar:'عنوان الفحص',en:'Inspection title'},
+    item_code:{ar:'بند الشيت',en:'Sheet item'}, package:{ar:'الحزمة',en:'Package'}, dept:{ar:'القسم',en:'Department'},
+    company:{ar:'الشركة',en:'Company'}, agent:{ar:'الوكيل',en:'Agent'}, checks:{ar:'الاختبارات',en:'Checks'},
+    result:{ar:'النتيجة',en:'Result'}, passed:{ar:'ناجح',en:'Passed'}, failed:{ar:'فاشل',en:'Failed'},
+    state:{ar:'الحالة',en:'State'}, severity:{ar:'الخطورة',en:'Severity'}, evidence:{ar:'الدليل',en:'Evidence'},
+    created_at:{ar:'وقت الإنشاء',en:'Created'}, code:{ar:'المعرّف',en:'Code'}, handoff:{ar:'تحويل للحزمة',en:'Hand off'},
+    sync_sheet:{ar:'مزامنة الشيت',en:'Sync sheet'}, sync_findings:{ar:'مزامنة المخالفات',en:'Sync findings'},
+    sync_tasks:{ar:'مزامنة المهام',en:'Sync tasks'}, probe:{ar:'فحص الموصّل',en:'Probe connector'},
+    provider:{ar:'المزوّد',en:'Provider'}, sync_log:{ar:'سجل المزامنة',en:'Sync log'}, handoff_target:{ar:'الحزمة المستقبِلة',en:'Target package'}, connector:{ar:'الموصّل',en:'Connector'}, direction:{ar:'الاتجاه',en:'Direction'},
+    rows:{ar:'الصفوف',en:'Rows'}, empty:{ar:'مفيش بيانات',en:'No data'}, by_dept:{ar:'حسب القسم',en:'By department'},
+    by_severity:{ar:'حسب الخطورة',en:'By severity'}, audit_action:{ar:'الإجراء',en:'Action'}, audit_by:{ar:'المنفّذ',en:'By'},
+    at:{ar:'الوقت',en:'Time'}, detail:{ar:'التفاصيل',en:'Details'},
+    tab_depts:{ar:'توزيع الأقسام',en:'Department assignment'}, dept_gaps:{ar:'موظفين من غير قسم',en:'Staff with no department'},
+    assign:{ar:'تعيين',en:'Assign'}, staff_total:{ar:'إجمالي الموظفين',en:'Staff total'}, assigned:{ar:'معيّنين على قسم',en:'Assigned'},
+    unassigned:{ar:'من غير قسم',en:'Unassigned'}, sync_status:{ar:'آخر مزامنة للشيت',en:'Last sheet sync'},
+    sync_source_note:{ar:'من مسار التصدير، مش من السيرفر',en:'via the export path, not the server'}, never:{ar:'لسه ماتزامنتش',en:'Never synced'},
+    state_مفتوح:{ar:'مفتوح',en:'Open'}, state_مصلح:{ar:'مصلح',en:'Fixed'}, 'state_معاد اختباره':{ar:'معاد اختباره',en:'Retested'},
+    state_معتمد:{ar:'معتمد',en:'Approved'}, state_مغلق:{ar:'مغلق',en:'Closed'}, state_مكتمل:{ar:'مكتمل',en:'Completed'},
+    state_فاشل:{ar:'فاشل',en:'Failed'}, state_جديدة:{ar:'جديدة',en:'New'}, 'state_قيد التنفيذ':{ar:'قيد التنفيذ',en:'In progress'},
+    state_منتهية:{ar:'منتهية',en:'Done'}, state_عالي:{ar:'عالي',en:'High'}, state_متوسط:{ar:'متوسط',en:'Medium'}, state_منخفض:{ar:'منخفض',en:'Low'} };
+
+  function t(k){ var d = (L && L[k]) || FALLBACK[k]; return d ? (d[LANG] || d.ar || d.en || k) : k; }
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function pill(state){ var cls = /مغلق|معتمد|مكتمل|منتهية/.test(state) ? 'ok' : /فاشل|مفتوح|عالي/.test(state) ? 'bad' : /قيد|مصلح|متوسط/.test(state) ? 'warn' : 'info'; return '<span class="pill ' + cls + '">' + esc(t('state_' + state) || state) + '</span>'; }
+
+  function api(path, opt){
+    return fetch('/api/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opt || {}))
+      .then(function(r){ return r.json().then(function(b){ if (!r.ok) { var e = new Error(b && (b.error || b.message) || ('HTTP ' + r.status)); e.status = r.status; e.body = b; throw e; } return b; }); });
+  }
+  function banner(msg, kind){ var b = el('banner'); if (!msg) { b.classList.add('hide'); return; } b.className = 'banner' + (kind === 'preview' ? ' preview' : ''); b.textContent = msg; }
+
+  // بيانات معاينة (للعرض على محمد قبل أي بناء أو دمج) — بتظهر بس لما مفيش سيرفر
+  var DEMO = {
+    labels: FALLBACK, packages: ['P01','P08','P11','P14','P17'], depts: ['الجودة والامتثال','التشغيل'],
+    scope: { all: true, depts: ['الجودة والامتثال','التشغيل'], caps: { view: true, run: true, write: true, review: true, sync: true, config: true } },
+    overview: { kpi: { open_findings: 3, inspections: 6, open_tasks: 2, handed: 4 }, by_dept: [{ dept: 'الجودة والامتثال', c: 2 }, { dept: 'التشغيل', c: 1 }], by_severity: [{ severity: 'عالي', c: 1 }, { severity: 'متوسط', c: 2 }] },
+    inspections: [
+      { code: 'CR-I-2027-0006', title: 'فحص شاشة المخالفات', package: 'DZ-199', dept: 'الجودة والامتثال', status: 'فاشل', checks_total: 4, checks_failed: 1, created_at: '2027-01-02T21:12:00Z' },
+      { code: 'CR-I-2027-0005', title: 'فحص نصوص الواجهة AR/EN', package: 'DZ-199', dept: 'الجودة والامتثال', status: 'مكتمل', checks_total: 6, checks_failed: 0, created_at: '2027-01-02T21:04:00Z' },
+      { code: 'CR-I-2027-0004', title: 'فحص صلاحيات قسم التشغيل', package: 'P08', dept: 'التشغيل', status: 'فاشل', checks_total: 5, checks_failed: 2, created_at: '2027-01-02T20:51:00Z' }
+    ],
+    findings: [
+      { code: 'CR-F-2027-0003', title: 'label — LABEL_MISSING', severity: 'عالي', dept: 'الجودة والامتثال', status: 'مفتوح', evidence: 'المتوقع: نص عربي وإنجليزي · الفعلي: مفيش مفتاح' },
+      { code: 'CR-F-2027-0002', title: 'record — FIELD_MISMATCH', severity: 'متوسط', dept: 'الجودة والامتثال', status: 'مصلح', evidence: 'المتوقع: status = معتمد · الفعلي: status = مفتوح' },
+      { code: 'CR-F-2027-0001', title: 'perm — DENY', severity: 'متوسط', dept: 'التشغيل', status: 'معتمد', evidence: 'المتوقع: ممنوع · الفعلي: مسموح' }
+    ],
+    tasks: [
+      { code: 'CR-T-2027-0002', title: 'إصلاح: label', dept: 'الجودة والامتثال', status: 'جديدة', package: 'DZ-199', created_at: '2027-01-02T21:12:00Z' },
+      { code: 'CR-T-2027-0001', title: 'إصلاح: perm', dept: 'التشغيل', status: 'قيد التنفيذ', package: 'P08', created_at: '2027-01-02T20:51:00Z' }
+    ],
+    connectors: [{ name: 'command_room', provider: 'google_sheets', tab: 'غرفة القيادة', key_column: 'code' }],
+    log: [{ at: '2027-01-02T21:13:00Z', connector: 'command_room', direction: 'push', ok: 1, rows_in: 3, rows_written: 3 },
+          { at: '2027-01-02T20:58:00Z', connector: 'command_room', direction: 'push', ok: 0, rows_in: 0, rows_written: 0, code: 'NO_CREDENTIALS' }],
+    sync: { export: { at: '2027-01-02T21:05:00Z', ok: true, rows: 12 }, server_attempt: null },
+    gaps: { staff_total: 14, assigned: 9, unassigned: [{ username: 'qa.ops', name: 'موظف تشغيل', role: 'operations' }, { username: 'qa.sales', name: 'موظف مبيعات', role: 'sales' }] },
+    audit: [{ at: '2027-01-02T21:12:00Z', by_user: 'qa.quality', action: 'inspection_run', code: 'CR-I-2027-0006' },
+            { at: '2027-01-02T21:09:00Z', by_user: 'qa.exec', action: 'handoff', code: 'P01' }]
+  };
+
+  function render(){
+    document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    el('langBtn').textContent = LANG === 'ar' ? 'English' : 'العربية';
+    el('ttl').textContent = t('title'); el('sub').textContent = t('subtitle');
+    var tabs = [['overview','tab_overview'],['inspections','tab_inspections'],['findings','tab_findings'],['tasks','tab_tasks'],['sheet','tab_sheet'],['depts','tab_depts'],['audit','tab_audit']];
+    el('tabs').innerHTML = tabs.map(function(x){ return '<button class="btn' + (CUR === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + esc(t(x[1])) + '</button>'; }).join('');
+    Array.prototype.forEach.call(el('tabs').children, function(b){ b.onclick = function(){ CUR = b.getAttribute('data-tab'); render(); load(); }; });
+    tabs.forEach(function(x){ el('tab-' + x[0]).classList.toggle('hide', CUR !== x[0]); });
+    var caps = (SCOPE && SCOPE.caps) || {};
+    el('scopePill').textContent = SCOPE ? (SCOPE.all ? (LANG==='ar'?'كل الأقسام — معاينة كأدمن':'All departments — admin preview') : ((SCOPE.depts||[]).join(' · ') || '—')) : '—';
+    el('runBtn').textContent = t('run_inspection'); el('handoffBtn').textContent = t('handoff');
+    el('probeBtn').textContent = t('probe'); el('syncFind').textContent = t('sync_findings'); el('syncTask').textContent = t('sync_tasks');
+    el('runCard').classList.toggle('hide', !caps.run);
+    el('handoffBtn').disabled = !caps.run; el('syncFind').disabled = !caps.sync; el('syncTask').disabled = !caps.sync;
+    // KPIs
+    var k = (DATA.overview && DATA.overview.kpi) || {};
+    el('kpis').innerHTML = [['kpi_open_findings', k.open_findings, 'bad'], ['kpi_inspections', k.inspections, 'ok'], ['kpi_tasks', k.open_tasks, 'warn'], ['kpi_handed', k.handed, '']]
+      .map(function(x){ return '<div class="kpi"><div class="n ' + x[2] + '">' + (x[1] == null ? 0 : x[1]) + '</div><div class="l">' + esc(t(x[0])) + '</div></div>'; }).join('');
+    el('byDept').innerHTML = ((DATA.overview && DATA.overview.by_dept) || []).map(function(r){ return '<tr><td>' + esc(r.dept) + '</td><td style="text-align:end">' + r.c + '</td></tr>'; }).join('') || '<tr><td class="muted">' + esc(t('empty')) + '</td></tr>';
+    el('bySev').innerHTML = ((DATA.overview && DATA.overview.by_severity) || []).map(function(r){ return '<tr><td>' + pill(r.severity) + '</td><td style="text-align:end">' + r.c + '</td></tr>'; }).join('') || '<tr><td class="muted">' + esc(t('empty')) + '</td></tr>';
+    // headers
+    var map = { 'h-dept':'by_dept','h-sev':'by_severity','h-run':'run_inspection','h-insp':'tab_inspections','h-find':'tab_findings','h-tasks':'tab_tasks','h-sheet':'sync_sheet','h-audit':'tab_audit','h-synclog':'sync_log',
+      'l-title':'inspection_title','l-item':'item_code','l-pkg':'package','l-dept':'dept','l-agent':'agent','l-checks':'checks',
+      'th-code':'code','th-title':'inspection_title','th-pkg':'package','th-dept':'dept','th-res':'result','th-state':'state','th-at':'created_at',
+      'th-fcode':'code','th-ftitle':'inspection_title','th-fsev':'severity','th-fdept':'dept','th-fstate':'state','th-fev':'evidence',
+      'th-tcode':'code','th-ttitle':'inspection_title','th-tdept':'dept','th-tstate':'state','th-tpkg':'package','th-tat':'created_at',
+      'th-cname':'connector','th-cprov':'provider','th-ctab':'tab_sheet','th-ckeys':'code',
+      'th-lat':'at','th-lconn':'connector','th-ldir':'direction','th-lrows':'rows','th-lok':'result',
+      'th-aat':'at','th-aby':'audit_by','th-aact':'audit_action','th-acode':'code','th-adet':'detail',
+      'h-gaps':'dept_gaps','th-guser':'code','th-gname':'inspection_title','th-grole':'state','th-gdept':'dept' };
+    Object.keys(map).forEach(function(id){ if (el(id)) el(id).textContent = t(map[id]); });
+    // rows
+    el('inspRows').innerHTML = (DATA.inspections||[]).map(function(r){
+      return '<tr><td><span class="mono">' + esc(r.code) + '</span></td><td>' + esc(r.title) + '</td><td>' + esc(r.package) + '</td><td>' + esc(r.dept) + '</td><td>' + (r.checks_failed||0) + ' / ' + (r.checks_total||0) + '</td><td>' + pill(r.status) + '</td><td class="muted">' + esc((r.created_at||'').slice(0,16).replace('T',' ')) + '</td></tr>';
+    }).join('') || '<tr><td class="muted" colspan="7">' + esc(t('empty')) + '</td></tr>';
+    el('findRows').innerHTML = (DATA.findings||[]).map(function(r){
+      var acts = '';
+      if (SCOPE && SCOPE.caps && SCOPE.caps.write) acts += ' <button class="btn sm" data-fstate="مصلح" data-fcode="' + esc(r.code) + '">' + esc(t('state_مصلح')) + '</button>';
+      if (SCOPE && SCOPE.caps && SCOPE.caps.review) acts += ' <button class="btn sm" data-fstate="معتمد" data-fcode="' + esc(r.code) + '">' + esc(t('state_معتمد')) + '</button>';
+      return '<tr><td><span class="mono">' + esc(r.code) + '</span></td><td>' + esc(r.title) + '</td><td>' + pill(r.severity) + '</td><td>' + esc(r.dept) + '</td><td>' + pill(r.status) + '</td><td class="muted">' + esc(r.evidence||'') + '</td><td>' + acts + '</td></tr>';
+    }).join('') || '<tr><td class="muted" colspan="7">' + esc(t('empty')) + '</td></tr>';
+    Array.prototype.forEach.call(el('findRows').querySelectorAll('[data-fstate]'), function(b){ b.onclick = function(){ act('commandroom/findings/' + b.getAttribute('data-fcode') + '/state', { status: b.getAttribute('data-fstate') }); }; });
+    el('taskRows').innerHTML = (DATA.tasks||[]).map(function(r){
+      var acts = (SCOPE && SCOPE.caps && SCOPE.caps.write) ? '<button class="btn sm" data-tstate="منتهية" data-tcode="' + esc(r.code) + '">' + esc(t('state_منتهية')) + '</button>' : '';
+      return '<tr><td><span class="mono">' + esc(r.code) + '</span></td><td>' + esc(r.title) + '</td><td>' + esc(r.dept) + '</td><td>' + pill(r.status) + '</td><td>' + esc(r.package||'') + '</td><td class="muted">' + esc((r.created_at||'').slice(0,16).replace('T',' ')) + '</td><td>' + acts + '</td></tr>';
+    }).join('') || '<tr><td class="muted" colspan="7">' + esc(t('empty')) + '</td></tr>';
+    Array.prototype.forEach.call(el('taskRows').querySelectorAll('[data-tstate]'), function(b){ b.onclick = function(){ act('commandroom/tasks/' + b.getAttribute('data-tcode') + '/state', { status: b.getAttribute('data-tstate') }); }; });
+    el('connRows').innerHTML = (DATA.connectors||[]).map(function(c){ return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.provider) + '</td><td>' + esc(c.tab||'—') + '</td><td><span class="mono">' + esc(c.key_column||'—') + '</span></td></tr>'; }).join('') || '<tr><td class="muted" colspan="4">' + esc(t('empty')) + '</td></tr>';
+    el('logRows').innerHTML = (DATA.log||[]).map(function(r){ return '<tr><td class="muted">' + esc((r.at||'').slice(0,16).replace('T',' ')) + '</td><td>' + esc(r.connector) + '</td><td>' + esc(r.direction||'') + '</td><td>' + (r.rows_written||0) + '</td><td>' + (r.ok ? '<span class="pill ok">OK</span>' : '<span class="pill bad">' + esc(r.code||'FAIL') + '</span>') + '</td></tr>'; }).join('') || '<tr><td class="muted" colspan="5">' + esc(t('empty')) + '</td></tr>';
+    el('auditRows').innerHTML = (DATA.audit||[]).map(function(r){ return '<tr><td class="muted">' + esc((r.at||'').slice(0,16).replace('T',' ')) + '</td><td>' + esc(r.by_user||'') + '</td><td><span class="mono">' + esc(r.action) + '</span></td><td><span class="mono">' + esc(r.code||'') + '</span></td><td class="muted">' + esc((r.detail||'').slice(0,160)) + '</td></tr>'; }).join('') || '<tr><td class="muted" colspan="5">' + esc(t('empty')) + '</td></tr>';
+    // سطر المزامنة: الدفع الفعلي من مسار التصدير مش من السيرفر
+    var sy = DATA.sync || null;
+    el('syncLine').textContent = t('sync_status') + ': ' + (sy && sy.export ? ((sy.export.ok ? '✓ ' : '✗ ') + String(sy.export.at || '').slice(0,16).replace('T',' ') + ' · ' + t('sync_source_note')) : (t('never') + ' · ' + t('sync_source_note')));
+    // توزيع الأقسام
+    var g = DATA.gaps || { staff_total: 0, assigned: 0, unassigned: [] };
+    el('deptKpis').innerHTML = [['staff_total', g.staff_total, ''], ['assigned', g.assigned, 'ok'], ['unassigned', (g.unassigned||[]).length, 'bad']]
+      .map(function(x){ return '<div class="kpi"><div class="n ' + x[2] + '">' + (x[1]||0) + '</div><div class="l">' + esc(t(x[0])) + '</div></div>'; }).join('');
+    var canCfg = SCOPE && SCOPE.caps && SCOPE.caps.config;
+    el('gapRows').innerHTML = (g.unassigned||[]).map(function(r){
+      var opts = ((DATA.depts||[]).map(function(d){ return '<option>' + esc(d) + '</option>'; })).join('');
+      return '<tr><td><span class="mono">' + esc(r.username) + '</span></td><td>' + esc(r.name) + '</td><td class="muted">' + esc(r.role) + '</td>' +
+        '<td>' + (canCfg ? '<select data-guser="' + esc(r.username) + '">' + opts + '</select>' : '<span class="muted">—</span>') + '</td>' +
+        '<td>' + (canCfg ? '<button class="btn sm" data-gassign="' + esc(r.username) + '">' + esc(t('assign')) + '</button>' : '') + '</td></tr>';
+    }).join('') || '<tr><td class="muted" colspan="5">' + esc(t('empty')) + '</td></tr>';
+    Array.prototype.forEach.call(el('gapRows').querySelectorAll('[data-gassign]'), function(b){ b.onclick = function(){
+      var un = b.getAttribute('data-gassign'); var sel = el('gapRows').querySelector('[data-guser="' + un + '"]');
+      act('commandroom/dept-assign', { username: un, dept: sel ? sel.value : '' });
+    }; });
+    // selects
+    var pkgs = (DATA.packages && DATA.packages.length ? DATA.packages : ['P01','P08','P11','P14','P17']);
+    el('f-pkg').innerHTML = ['DZ-199'].concat(pkgs).map(function(p){ return '<option>' + p + '</option>'; }).join('');
+    el('handoffPkg').innerHTML = pkgs.map(function(p){ return '<option>' + p + '</option>'; }).join('');
+    var depts = (DATA.depts && DATA.depts.length ? DATA.depts : ((SCOPE && SCOPE.depts) || []));
+    el('f-dept').innerHTML = depts.map(function(d){ return '<option>' + esc(d) + '</option>'; }).join('');
+  }
+
+  var QP = (function(){ try { return new URLSearchParams(location.search); } catch(e){ return { get: function(){ return null; } }; } })();
+  if (QP.get('lang')) LANG = QP.get('lang') === 'en' ? 'en' : 'ar';
+  var CUR = QP.get('tab') || 'overview';
+  var CHECKS = [{ kind: 'entity', target: 'tasks', severity: 'متوسط' }];
+  function renderChecks(){
+    el('checks').innerHTML = CHECKS.map(function(c, i){
+      var kinds = ['entity','record','perm','label','sheet'];
+      return '<div class="chk"><select data-i="' + i + '" data-f="kind">' + kinds.map(function(k){ return '<option' + (c.kind===k?' selected':'') + '>' + k + '</option>'; }).join('') + '</select>' +
+        '<input data-i="' + i + '" data-f="target" value="' + esc(c.target||'') + '" placeholder="tasks · T-0841 · command_room">' +
+        '<select data-i="' + i + '" data-f="severity">' + ['عالي','متوسط','منخفض'].map(function(s){ return '<option' + (c.severity===s?' selected':'') + '>' + s + '</option>'; }).join('') + '</select>' +
+        '<button class="btn sm" data-del="' + i + '">✕</button></div>';
+    }).join('');
+    Array.prototype.forEach.call(el('checks').querySelectorAll('[data-f]'), function(x){ x.onchange = function(){ CHECKS[+x.getAttribute('data-i')][x.getAttribute('data-f')] = x.value; }; });
+    Array.prototype.forEach.call(el('checks').querySelectorAll('[data-del]'), function(b){ b.onclick = function(){ CHECKS.splice(+b.getAttribute('data-del'), 1); renderChecks(); }; });
+  }
+  function act(path, body){
+    api(path, { method: 'POST', body: JSON.stringify(body || {}) })
+      .then(function(){ banner(''); load(); })
+      .catch(function(e){ banner((LANG==='ar'?'مرفوض: ':'Rejected: ') + (e.body && (e.body.error || e.body.message) || e.message) + (e.status ? ' (' + e.status + ')' : '')); });
+  }
+
+  function load(){
+    if (PREVIEW) { applyDemo(); return; }
+    var jobs = [
+      api('commandroom/labels').then(function(b){ L = b.labels; DATA.packages = b.packages; DATA.depts = b.depts; }).catch(function(){}),
+      api('commandroom/scope').then(function(b){ SCOPE = b; }).catch(function(e){ if (e.status === 403) { banner(LANG==='ar'?'مفيش صلاحية لدخول غرفة القيادة — راجع قسمك مع الإدارة.':'No permission to open the Command Room.'); } }),
+      api('commandroom/overview').then(function(b){ DATA.overview = b; }).catch(function(){}),
+      api('commandroom/inspections').then(function(b){ DATA.inspections = b.rows; }).catch(function(){}),
+      api('commandroom/findings').then(function(b){ DATA.findings = b.rows; }).catch(function(){}),
+      api('commandroom/tasks').then(function(b){ DATA.tasks = b.rows; }).catch(function(){}),
+      api('commandroom/audit?limit=100').then(function(b){ DATA.audit = b.rows; }).catch(function(){}),
+      api('sheetsync/connectors').then(function(b){ DATA.connectors = b.connectors; }).catch(function(){}),
+      api('sheetsync/log?limit=50').then(function(b){ DATA.log = b.rows; }).catch(function(){}),
+      api('commandroom/sync-status').then(function(b){ DATA.sync = b; }).catch(function(){}),
+      api('commandroom/dept-gaps').then(function(b){ DATA.gaps = b; }).catch(function(){})
+    ];
+    Promise.all(jobs).then(function(){ render(); });
+  }
+  function applyDemo(){
+    PREVIEW = true;
+    L = DEMO.labels; SCOPE = DEMO.scope; DATA.packages = DEMO.packages; DATA.depts = DEMO.depts;
+    DATA.overview = DEMO.overview; DATA.inspections = DEMO.inspections; DATA.findings = DEMO.findings; DATA.tasks = DEMO.tasks;
+    DATA.connectors = DEMO.connectors; DATA.log = DEMO.log; DATA.audit = DEMO.audit; DATA.sync = DEMO.sync; DATA.gaps = DEMO.gaps;
+    banner(LANG === 'ar' ? 'معاينة شاشة — بيانات تجريبية. الشاشة الحقيقية بتقرا من /api/commandroom بعد تسجيل دخول موظف.' : 'Screen preview — demo data. The live screen reads /api/commandroom after staff sign-in.', 'preview');
+    render();
+  }
+
+  el('langBtn').onclick = function(){ LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('dz-cr-lang', LANG); } catch(e){} render(); };
+  el('reloadBtn').onclick = function(){ load(); };
+  el('addChk').onclick = function(){ CHECKS.push({ kind: 'label', target: '', severity: 'متوسط' }); renderChecks(); };
+  el('runBtn').onclick = function(){
+    var body = { title: el('f-title').value, item_code: el('f-item').value, package: el('f-pkg').value, dept: el('f-dept').value, owner_agent: el('f-agent').value, checks: CHECKS };
+    act('commandroom/inspections', body);
+  };
+  el('handoffBtn').onclick = function(){ act('commandroom/handoff', { package: el('handoffPkg').value }); };
+  el('syncFind').onclick = function(){ act('commandroom/sync', { connector: 'command_room', kind: 'findings' }); };
+  el('syncTask').onclick = function(){ act('commandroom/sync', { connector: 'command_room', kind: 'tasks' }); };
+  el('probeBtn').onclick = function(){
+    api('sheetsync/probe/command_room').then(function(r){ el('probeOut').textContent = 'OK · rows=' + (r.rows||0); })
+      .catch(function(e){ el('probeOut').textContent = (e.body && (e.body.code + ' — ' + (e.body.note||'')) ) || e.message; });
+  };
+
+  renderChecks();
+  // لو مفيش سيرفر (ملف مفتوح على الديسك) → معاينة
+  if (location.protocol === 'file:') { applyDemo(); } else { load(); }
+})();
+</script>
+</body>
+</html>
