@@ -10,7 +10,15 @@ const B = N.req('bol');
 const SRC = N.read('portal.js');
 
 N.ok(/searchParams\.get\('copy'\)/.test(SRC), '١) مسار طباعة البوابة بيقرا ?copy=');
-N.ok(/_reqCopy === 'client' && \['client', 'owner', 'supplier'\]\.includes\(x\.kind\)/.test(SRC), '٢) المالك والوكيل مسموح لهم يطلبوا نسخة العميل');
+// BOL-PORTAL-PRINT-CLIENT-COPY (٢ يناير ٢٠٢٧): الفحص كان Regex على القايمة الحرفية ['client','owner','supplier']،
+//   والكود زوّد 'agent' بعدين (AGENT-PRINT-OWN-COPY، ٢٩ ديسمبر) — فالفحص بقى أحمر على كود سليم.
+//   بقى بيقرا القايمة نفسها ويتحقق من العضوية، مش من شكل السطر.
+{
+  const m = SRC.match(/_reqCopy === 'client'\s*&&\s*\[([^\]]*)\]\.includes\(x\.kind\)/);
+  const kinds = m ? m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
+  N.ok(m && ['client', 'owner', 'supplier'].every((k) => kinds.includes(k)), '٢) المالك والوكيل مسموح لهم يطلبوا نسخة العميل', kinds.join(' · '));
+  N.ok(kinds.length >= 3, '٢ب) والقايمة فيها الأدوار التلاتة على الأقل', kinds.join(' · '));
+}
 N.ok(/copy: _copyKey/.test(SRC), '٣) السجل بيسجل النسخة اللي اتطبعِت فعلًا (مش «client» ثابتة)');
 N.ok(!/copy: 'client', preview: false, source: 'portal-print'/.test(SRC), '٤) مفيش تسجيل ثابت على «client»');
 
