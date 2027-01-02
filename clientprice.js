@@ -337,7 +337,10 @@ function buildPrice(input, ctx) {
 
   // نصيب المالك — قرار محمد 282143390: سعر المورد بالظبط، وأي مكوّن «على المالك» بيتخصم منه
   // عمولة null (ناقص سعر مورد) ⇒ مفيش خصم عمولة من نصيب المالك — مايتحسبش على صفر مضلِّل
-  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : (commission == null ? +beforeAdmin.toFixed(2) : +(beforeAdmin - commission).toFixed(2));
+  // OWNER-80-OF-B (قرار ٢ يناير ٢٠٢٧): سعر المورد = الناولون B، والمالك بياخد **٨٠٪ × B** — مش B كامل.
+  //   قبل كده ownerBase = supplier ⇒ owner_take = ١٠٠٬٠٠٠ على ناولون ١٠٠٬٠٠٠ (مستحق مالك غلط بـ٢٠٪).
+  const _ownerPct = +((moneyRule && moneyRule.pct && moneyRule.pct.owner) || require('./pricelayer').ownerPct() || 0.8);
+  const ownerBase = ownerShare === 'supplier_price' ? +(supplier * _ownerPct).toFixed(2) : (commission == null ? +beforeAdmin.toFixed(2) : +(beforeAdmin - commission).toFixed(2));
   const ownerTake = +Math.max(0, ownerBase - ownerBorne).toFixed(2);
   // الباقي لديزل والوكيل = اللي قبل الضريبة − المالك − التأمين (تمرير لشركة التأمين) − اللي ديزل متحمّلة
   // الباقي بيتحسب من نصيب المالك الأصلي (ownerBase): المكوّن اللي على المالك بيتخصم من نصيبه هو، ومابيزوّدش نصيب ديزل

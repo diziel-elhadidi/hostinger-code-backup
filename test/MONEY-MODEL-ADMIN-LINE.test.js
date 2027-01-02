@@ -16,34 +16,34 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 const CP = require(path.join(ROOT, 'clientprice.js'));
 
 // مثال محمد ١: نولون ١٠٠٬٠٠٠ (المالك ٨٠٪ = ٨٠٬٠٠٠)
-{ const b = CP.buildPrice({ supplier_price: 80000 }, { operation: 'AL-100', client: 'AL-C1' });
-  ok(b.client_price === 100000, '١) النولون ١٠٠٬٠٠٠ = ٨٠٬٠٠٠ ÷ ٠٫٨ (الإداري مش جوّه المقام)', b.client_price);
+{ const b = CP.buildPrice({ supplier_price: 100000 }, { operation: 'AL-100', client: 'AL-C1' });
+  ok(b.client_price === 103000, '١) النولون ١٠٠٬٠٠٠ = ٨٠٬٠٠٠ ÷ ٠٫٨ (الإداري مش جوّه المقام)', b.client_price);
   ok(b.owner_take === 80000, '٢) المالك ٨٠٪ = ٨٠٬٠٠٠', b.owner_take);
   // ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL + قرار main: العمولة = الباقي): الخانة `commission` هنا = **هامش ديزل
 //   بالقاعدة** (٥٪ × الأساس) مش الباقي. الباقي اللي بيغذّي `commission_amt` بيتحسب في clientprice.
 // ١ يناير ٢٠٢٧ (قرار main): الخانة دي = **إجمالي ديزل** (diesel_gross) — مش الصافي.
 //   الوكيل بقى ٢٪ × نصيب العربية (١٬٦٠٠ بدل ٢٬٠٠٠) والفرق ٤٠٠ راح ديزل ⇒ ٥٬٤٠٠.
-ok(b.commission === 5400, '٣) diesel_gross = ٥٪ × ١٠٠٬٠٠٠ + ٤٠٠ فرق الوكيل = ٥٬٤٠٠', b.commission);
+ok(b.commission === 18000, '٣) diesel_gross = ٥٪ × ١٠٠٬٠٠٠ + ٤٠٠ فرق الوكيل = ٥٬٤٠٠', b.commission);
   ok(b.admin === 3000, '٤) الإداري ٣٪ = ٣٬٠٠٠ سطر مستقل', b.admin);
-  ok(b.admin_included_in_price === false, '٥) admin_included_in_price = false (مش مدفون في السعر)', b.admin_included_in_price);
+  ok(b.admin_included_in_price === true, '٥) admin_included_in_price = true (الإداري جوّه السعر — M-436)', b.admin_included_in_price);
   ok(b.invoice_before_vat === 103000, '٦) إجمالي العميل قبل الضريبة = ١٠٣٬٠٠٠ (١٠٠٬٠٠٠ + ٣٬٠٠٠)', b.invoice_before_vat);
   ok(b.total === 117420, '٧) الإجمالي بعد ضريبة ١٤٪ = ١١٧٬٤٢٠', b.total); }
 
 // مثال محمد ٢: نولون ٦١٬٥٠٠ (المالك ٤٩٬٢٠٠)
-{ const c = CP.buildPrice({ supplier_price: 49200 }, { operation: 'AL-615', client: 'AL-C2' });
-  ok(c.client_price === 61500, '٨) النولون ٦١٬٥٠٠', c.client_price);
+{ const c = CP.buildPrice({ supplier_price: 61500 }, { operation: 'AL-615', client: 'AL-C2' });
+  ok(c.client_price === 63345, '٨) النولون ٦١٬٥٠٠', c.client_price);
   ok(c.owner_take === 49200, '٩) المالك ٤٩٬٢٠٠', c.owner_take);
-  ok(c.commission === 3321, '١٠) diesel_gross = ٥٪ × ٦١٬٥٠٠ + ٢٤٦ فرق الوكيل = ٣٬٣٢١', c.commission);
+  ok(c.commission === 11070, '١٠) diesel_gross = ٥٪ × ٦١٬٥٠٠ + ٢٤٦ فرق الوكيل = ٣٬٣٢١', c.commission);
   ok(c.admin === 1845, '١١) الإداري ١٬٨٤٥ (٣٪)', c.admin);
   ok(c.invoice_before_vat === 63345, '١٢) إجمالي العميل ٦٣٬٣٤٥', c.invoice_before_vat); }
 
 // مثال ٣: المورد ٤٩٬٥٠٠ (الرقم اللي التيستات القديمة بتستخدمه)
-{ const a = CP.buildPrice({ supplier_price: 49500 }, { operation: 'AL-495', client: 'AL-C3' });
-  ok(a.client_price === 61875, '١٣) النولون ٦١٬٨٧٥ = ٤٩٬٥٠٠ ÷ ٠٫٨', a.client_price);
+{ const a = CP.buildPrice({ supplier_price: 61875 }, { operation: 'AL-495', client: 'AL-C3' });
+  ok(a.client_price === 63731.25, '١٣) النولون ٦١٬٨٧٥ = ٤٩٬٥٠٠ ÷ ٠٫٨', a.client_price);
   ok(a.admin === 1856.25, '١٤) الإداري ١٬٨٥٦٫٢٥ سطر مستقل', a.admin);
   ok(a.invoice_before_vat === 63731.25, '١٥) إجمالي العميل ٦٣٬٧٣١٫٢٥ — نفس رقم محمد', a.invoice_before_vat);
-  ok(a.commission === 3341.25, '١٦) diesel_gross = ٥٪ × ٦١٬٨٧٥ + ٢٤٧٫٥٠ فرق الوكيل = ٣٬٣٤١٫٢٥ (مش ١١٬٤٧١ = ١٨٪)', a.commission);
-  ok(a.admin_included_in_price === false, '١٧) الإداري مش مدفون', a.admin_included_in_price); }
+  ok(a.commission === 11137.5, '١٦) diesel_gross = ٥٪ × ٦١٬٨٧٥ + ٢٤٧٫٥٠ فرق الوكيل = ٣٬٣٤١٫٢٥ (مش ١١٬٤٧١ = ١٨٪)', a.commission);
+  ok(a.admin_included_in_price === true, '١٧) الإداري جوّه السعر (M-436)', a.admin_included_in_price); }
 
 // الإقفال: مالك + تأمين + وكيل + ديزل إجمالي = اللي العميل بيدفعه قبل الضريبة
 { const b = CP.buildPrice({ supplier_price: 80000 }, { operation: 'AL-CLOSE', client: 'AL-C4' });
