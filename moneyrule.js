@@ -198,7 +198,7 @@ function build(ownerPrice, opts) {
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal, diesel_net_after_agent: dieselNetAfter, diesel_net_after_agent_and_insurance: dieselNetAfter,
       extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent,
       warnings: (() => {
@@ -233,7 +233,7 @@ function build(ownerPrice, opts) {
       truck: P, owner: P, base_b: B, diff: r2(_T - P), client_price: _T, insurance_reserve: insuranceReserve,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, admin, diesel_plus_admin: dieselTotal,
       agent, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
-      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: [] };
   }
@@ -270,7 +270,7 @@ function build(ownerPrice, opts) {
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     admin, diesel_plus_admin: dieselTotal,
     agent, extras, pre_vat: preVat, vat, total,
-    pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
     has_agent: hasAgent, warnings,
   };
@@ -357,7 +357,7 @@ function split(clientPrice, ownerPrice, opts) {
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: _marginWarn };
   }
@@ -396,7 +396,7 @@ function split(clientPrice, ownerPrice, opts) {
       insurance_reserve: insuranceReserve, agent, admin, admin_base: _admBase,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: [] };
   }
@@ -461,7 +461,7 @@ function split(clientPrice, ownerPrice, opts) {
     insurance_reserve: insuranceReserve, agent, admin, admin_base: adminBase,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
-    pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: (B > 0 ? r2(dieselTotal / B) : c.diesel) },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
     has_agent: hasAgent, warnings,
   };
