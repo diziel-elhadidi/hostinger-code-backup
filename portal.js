@@ -1851,7 +1851,7 @@ function _assignOp(xa, u, o, ba) {
     try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1707' });}
   });
   try { require('./stages').ensureAssigned(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1709' });}
-  try { const NTA = require('./notify'); NTA.notify(NTA.driverUsers(dcode), { title: 'نقلة جديدة عليك', body: 'النقلة ' + o.code + '. افتح التطبيق للتفاصيل.', url: '/driver/#/home', tag: 'drv-assign-' + o.code + '-' + atA, type: 'trip', ref_type: 'trip', ref_code: o.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1710' });}
+  try { const NTA = require('./notify'); NTA.notify(NTA.driverUsers(dcode), { title: 'نقلة جديدة عليك', body: 'النقلة ' + o.code + '. افتح التطبيق للتفاصيل.', url: require('./driverurl').forTrip(o.code), tag: 'drv-assign-' + o.code + '-' + atA, type: 'trip', ref_type: 'trip', ref_code: o.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1710' });}
   D.bump();
   return { ok: true, truck: tk.code, driver: dcode, from: oldA, at: atA };
 }
@@ -3857,7 +3857,7 @@ async function route(ctx) {
         const id = Number(D.db.prepare('INSERT INTO driver_invites(party,driver,status,note,created_at,created_by) VALUES(?,?,?,?,?,?)').run(party.code, d.code, require('./terms').T.PENDING_REPLY, note, D.now(), u.username).lastInsertRowid);
         D.audit(u.username, 'driver_invite', 'drivers', d.code, { party: party.code, id });
         const du = D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(d.code).map(r => r.id);
-        _notifyTyped(du, { title: 'دعوة ربط جديدة', body: `${party.name} بعت لك دعوة للربط مع أسطوله.`, url: '/driver/', tag: 'dinv-' + id }, 'drivers');
+        _notifyTyped(du, { title: 'دعوة ربط جديدة', body: `${party.name} بعت لك دعوة للربط مع أسطوله.`, url: '/download', tag: 'dinv-' + id }, 'drivers');
         return send(res, 200, { ok: true, id, driver: { code: d.code, name: d.name } }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['unlink', 'unlink-approve'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
@@ -3872,14 +3872,14 @@ async function route(ctx) {
           const id = Number(D.db.prepare("INSERT INTO driver_unlinks(link,by_side,by_user,reason,status,admin_needed,created_at) VALUES(?,'party',?,?,'pending',?,?)").run(lk.id, u.username, reason, busy ? 1 : 0, D.now()).lastInsertRowid);
           D.audit(u.username, 'party_unlink_request', 'drivers', lk.driver, { link: lk.id, truck: lk.truck, admin_needed: busy ? 1 : 0 });
           if (busy) { const st = NT.staff(['admin', 'operations']); _notifyTyped(st, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${party.name} طلب فك ربط ${dr.name || lk.driver} بالشاحنة ${plate} وفيه رحلة جارية.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id }, 'drivers'); }
-          else _notifyTyped(ids, { title: 'طلب فك ربط', body: `${party.name} طلب فك الربط بالشاحنة ${plate}: ${reason}`, url: '/driver/', tag: 'drvunlink-' + id }, 'drivers');
+          else _notifyTyped(ids, { title: 'طلب فك ربط', body: `${party.name} طلب فك الربط بالشاحنة ${plate}: ${reason}`, url: '/download', tag: 'drvunlink-' + id }, 'drivers');
           return send(res, 200, { ok: true, id, admin_needed: busy ? 1 : 0 }), true;
         }
         if (!open || open.by_side !== 'driver') throw bad('لا يوجد طلب فك من السائق');
         if (open.admin_needed) { D.db.prepare("UPDATE driver_unlinks SET status='admin_pending', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), open.id); D.audit(u.username, 'party_unlink_agreed', 'drivers', lk.driver, { link: lk.id, waiting: 'admin' }); return send(res, 200, { ok: true, waiting: 'admin' }), true; }
         D.tx(() => { D.db.prepare("UPDATE driver_unlinks SET status='approved', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), open.id); D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, D.now(), open.reason || 'فك الربط', lk.id); });
         D.audit(u.username, 'party_unlink_approved', 'drivers', lk.driver, { link: lk.id, truck: lk.truck });
-        _notifyTyped(ids, { title: 'تم فك الربط', body: `الربط بالشاحنة ${plate} اتفك.`, url: '/driver/', tag: 'drvunlink-ok-' + open.id }, 'drivers');
+        _notifyTyped(ids, { title: 'تم فك الربط', body: `الربط بالشاحنة ${plate} اتفك.`, url: '/download', tag: 'drvunlink-ok-' + open.id }, 'drivers');
         return send(res, 200, { ok: true, status: 'ended' }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['approve', 'reject'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
@@ -3898,14 +3898,14 @@ async function route(ctx) {
           });
           D.audit(u.username, 'driver_link_approve', 'drivers', r.driver, { id: r.id, truck: r.truck, withdrawn: others.map(o => o.driver) });
           const plate = (c.maps.trk.get(r.truck) || {}).head_plate || r.truck;
-          for (const o of others) { const ids = lkDriverUsers(o.driver); _notifyTyped(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} أُخذت بسائق آخر. اختر شاحنة أخرى.`, url: '/driver/', tag: 'drvlink-wd-' + o.id }, 'drivers'); }
-          const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }, 'drivers');
+          for (const o of others) { const ids = lkDriverUsers(o.driver); _notifyTyped(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} أُخذت بسائق آخر. اختر شاحنة أخرى.`, url: '/download', tag: 'drvlink-wd-' + o.id }, 'drivers'); }
+          const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/download', tag: 'drvlink-ok-' + r.id }, 'drivers');
           return send(res, 200, { ok: true, status: 'active', withdrawn: others.length }), true;
         }
         const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — يراه السائق في تاريخه');
         D.db.prepare("UPDATE driver_links SET status='ended', decided_by=?, decided_at=?, ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, now, u.username, now, reason, r.id);
         D.audit(u.username, 'driver_link_reject', 'drivers', r.driver, { id: r.id, truck: r.truck, reason });
-        const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/driver/', tag: 'drvlink-no-' + r.id }, 'drivers');
+        const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/download', tag: 'drvlink-no-' + r.id }, 'drivers');
         return send(res, 200, { ok: true, status: 'ended' }), true;
       }
       if (p[1] === 'drivers' && !p[2] && (kind === 'supplier' || kind === 'owner')) {      // السائق يسجّل نفسه بنفسه فقط

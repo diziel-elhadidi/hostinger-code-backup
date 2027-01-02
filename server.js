@@ -3252,7 +3252,7 @@ async function apiInner(req, res, url) {
     if (b.ok === true) {
       D.tx(() => { D.db.prepare("UPDATE driver_unlinks SET status='approved', decided_by=?, decided_at=?, decision_note=? WHERE id=?").run(u.username, now, note || null, rq.id); D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, now, (rq.reason || 'فك الربط') + (note ? ' — ' + note : ''), lk.id); });
       const du = D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(lk.driver).map(r => r.id); const pu = D.db.prepare("SELECT id FROM users WHERE active=1 AND party=? AND role IN ('client','supplier')").all(String(lk.party || '')).map(r => r.id);
-      if (du.length) NT.safe(() => NT.notify(du, { title: 'تم فك الربط', body: `الإدارة وافقت على فك ربطك بالشاحنة ${lk.truck}.`, url: '/driver/', tag: 'drvunlink-adm-' + rq.id , type: 'trip'}));
+      if (du.length) NT.safe(() => NT.notify(du, { title: 'تم فك الربط', body: `الإدارة وافقت على فك ربطك بالشاحنة ${lk.truck}.`, url: '/download', tag: 'drvunlink-adm-' + rq.id , type: 'trip'}));
       if (pu.length) NT.safe(() => NT.notify(pu, { title: 'تم فك الربط', body: `الإدارة وافقت على فك الربط بالشاحنة ${lk.truck}.`, url: '/client/#/drivers', tag: 'drvunlink-adm-' + rq.id , type: 'drivers'}));
       D.audit(u.username, 'admin_unlink_approved', 'drivers', lk.driver, { link: lk.id, truck: lk.truck, note: note || undefined });
       return send(res, 200, { ok: true, status: 'ended' });

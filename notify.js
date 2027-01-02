@@ -612,7 +612,7 @@ function driverAssigned(code, o, actor) { return safe(() => {
   if (!ids.length) return 0;
   const from = String((o && o.from_place) || ''), to = String((o && o.to_place) || '');
   const day = String((o && (o.start_date || o.date)) || '').slice(0, 10);
-  return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: '/driver/', tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
+  return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: require('./driverurl').forTrip(code), tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
 }); }
 // إشعار الشريك (العميل والمورد) بنقلة جديدة أو إسناد سائق — نفس نمط driverAssigned.
 // المستلمون: حسابات البوابة النشطة للطرفين، من غير من قام بالحركة نفسه.

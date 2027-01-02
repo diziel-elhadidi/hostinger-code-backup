@@ -195,10 +195,10 @@ function decideOwner(u, partyCode, opCode, ok, note) {
     try { require('./pflow').event(o.code, ok ? 'owner_accept' : 'owner_reject', 'owner', u.username, null, why || null, 'portal'); } catch (e) {}
   });
   if (ok) {
-    notifyUsers(driverUserIds(o.driver), { title: 'الرحلة مستنية قبولك', body: 'المالك وافق على رحلة ' + o.code + '. افتح التطبيق واقبل الرحلة لتبدأ.', url: '/driver/#/home', tag: 'opacc-' + o.code });
+    notifyUsers(driverUserIds(o.driver), { title: 'الرحلة مستنية قبولك', body: 'المالك وافق على رحلة ' + o.code + '. افتح التطبيق واقبل الرحلة لتبدأ.', url: require('./driverurl').forTrip(o.code), tag: 'opacc-' + o.code });
   } else {
     notifyUsers(staffIds(['ops_mgr', 'operations', 'admin']), { title: 'المالك رفض رحلة', body: o.code + ' — ' + why, url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'oprej-' + o.code });
-    notifyUsers(mergeIds(driverUserIds(o.driver), userIdsByName([o.assigned_by])).filter((id) => id !== u.id), { title: 'المالك رفض الرحلة', body: o.code + ' — ' + why, url: '/driver/#/home', tag: 'oprej-drv-' + o.code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: o.code });
+    notifyUsers(mergeIds(driverUserIds(o.driver), userIdsByName([o.assigned_by])).filter((id) => id !== u.id), { title: 'المالك رفض الرحلة', body: o.code + ' — ' + why, url: require('./driverurl').forTrip(o.code), tag: 'oprej-drv-' + o.code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: o.code });
     notifyClientRefused(o.code);
   }
   return { ok: true, state: ok ? 'pending_driver' : 'rejected_owner', at };
