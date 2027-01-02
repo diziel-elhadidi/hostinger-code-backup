@@ -1,4 +1,23 @@
 'use strict';
+// ENV-FILE-LOAD (٢ يناير ٢٠٢٧، أمر main): التطبيق كان بيعتمد على البيئة الجاية من الاستضافة،
+// وملف .env (TELEGRAM_BOT_TOKEN · MONITOR_CHAT_ID) **مش بيتقرا خالص** — فتنبيهات غرفة التحكم
+// كانت ميتة على برود. لودر صغير من غير أي مكتبة، وبيحط **المفاتيح الناقصة بس**:
+// أي متغير جاي من الاستضافة بيفضل زي ما هو ومش بيتغيّر. فشل القراءة مسكوت عنه بهدوء (مفيش ملف = عادي).
+(function envFile() {
+  try {
+    const _p = require('node:path').join(__dirname, '.env');
+    if (!require('node:fs').existsSync(_p)) return;
+    const _t = require('node:fs').readFileSync(_p, 'utf8');
+    for (const _line of _t.split(/\r?\n/)) {
+      const _m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(_line);
+      if (!_m) continue;
+      if (process.env[_m[1]] !== undefined) continue;   // بيئة الاستضافة بتكسب دايمًا
+      let _v = _m[2].trim();
+      if ((_v.startsWith('"') && _v.endsWith('"')) || (_v.startsWith("'") && _v.endsWith("'"))) _v = _v.slice(1, -1);
+      if (_v !== '') process.env[_m[1]] = _v;
+    }
+  } catch (e) { /* مفيش .env أو مش مقروء — مش خطأ */ }
+})();
 const APPR = require('./approval');   // APPROVAL-DEFAULT-1227: الاسم AP محجوز لـrequire('./approve') في السطر ٣٧
 function ssoKeyPath() {   // 2026-12-11: مسار مفتاح البوابة — HOME غير مضمون في بيئة الاستضافة
   const os = require('node:os');
