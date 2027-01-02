@@ -84,7 +84,7 @@ try { row = D.db.prepare("SELECT user, at, action FROM audit WHERE entity='parti
   const codes = ['تقسيط ٣ أقساط', 'تقسيط', 'تقسيط ١٢ شهر', 'installment', 'installments'];
   for (const v of codes) ok(PT.codeOf(v) === 'credit', '٧) «' + v + '» ⇒ credit', PT.codeOf(v));
   // الضابط السالب: unknown → cash ما اتغيّرش (قرار ٣١ ديسمبر)
-  ok(PT.codeOf('') === null && PT.codeOf('كاش') === null, '٧ب) الفاضي والكاش لسه null (بيتحوّلوا كاش برّه)'); }
+  ok(PT.classify('') === 'unknown' && PT.classify('كاش') === 'cash' && PT.classify('تقسيط ٣ أقساط') === 'credit', '٧ب) الفاضي مجهول · الكاش كاش · التقسيط credit'); }
 
 console.log(fail ? ('CREDIT-ALLOWED-ADMIN-GATE: ' + fail + ' فحص فاشل') : 'CREDIT-ALLOWED-ADMIN-GATE PASS');
 process.exit(fail ? 1 : 0);
