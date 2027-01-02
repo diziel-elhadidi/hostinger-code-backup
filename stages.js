@@ -56,16 +56,30 @@ function closeIfDelivered(opCode, u) {
   try { return require('./pflow').ensureClosed(opCode, (u && u.username) || 'system', { delivered: true }); }
   catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'stages.closeIfDelivered' }); } catch (x) {} return null; }
 }
+// DRIVER-STAGE-EVENTS-SILENT-CATCH (٢ يناير ٢٠٢٧): الرمية في مرحلة السواق كانت بتتاكل في `{ }` فاضي —
+// لو ensureAssigned أو closeIfDelivered يرمي، المرحلة بتتسجل والنقلة ماتقفلش ومحدش يعرف.
+// البوابات زي ما هي (بترمي)، اللي بيتغيّر إن الخطأ بيتسمع ويتسجل. والتسجيل نفسه في try لوحده
+// عشان فشل التسجيل مايكسرش تسجيل المرحلة.
+function gateErr(op, stage, fnName, err, deps) {
+  const d = deps || {};
+  const msg = String((err && err.message) || err || '').slice(0, 300);
+  const out = { fn: String(fnName || ''), stage: stage == null ? null : stage, message: msg };
+  try { (d.audit || D.audit)((d.user) || 'system', 'stage_gate_error', 'operations', String(op || ''), { stage: stage, name: NAMES[stage], fn: out.fn, message: msg }); } catch (x) { }
+  try { (d.note || require('./procsafe').note)('swallowed_write', err, { where: 'stages.rec:' + out.fn }); } catch (x) { }
+  return out;
+}
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
   if (stage === 8) _lockOnLoad(op, o);
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
   // DEF-093(أ) (٣١ ديسمبر ٢٠٢٦): الإسناد (٤) كان بيتسجل بس وقت ما العربية/السواق يتغيّروا على نقلة موجودة.
   // النقلة اللي بتتولد وعليها عربية وسواق بتستنى قبول (٢) قبل ما الإسناد يتكتب، والقبول بييجي بعدين —
   // ومحدش كان بينادي ensureAssigned تاني، فالمرحلة ٤ تفضل ناقصة للأبد. هنا بنسجّلها لحظة ما القبول يتكتب.
-  if (stage === NUM.ACCEPT) { try { ensureAssigned(op); } catch (e) { } }
+  const gate_errors = [];
+  if (stage === NUM.ACCEPT) { try { ensureAssigned(op); } catch (e) { gate_errors.push(gateErr(op, stage, 'ensureAssigned', e, { user: o.user })); } }
   // أي مسار بيسجل «تم التسليم» بيقفل — مفيش POD ⇒ مفيش إقفال
-  if (stage === NUM.UNLOAD) { try { closeIfDelivered(op, { username: o.user }); } catch (e) { } }
-  D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
+  if (stage === NUM.UNLOAD) { try { closeIfDelivered(op, { username: o.user }); } catch (e) { gate_errors.push(gateErr(op, stage, 'closeIfDelivered', e, { user: o.user })); } }
+  D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined });
+  return { ok: gate_errors.length === 0, gate_errors: gate_errors }; }
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
 function _lockOnLoad(op, o) { if (!op) return;
@@ -337,8 +351,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
+    let _gateErrs = null;
     D.tx(() => {
-      rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
+      _gateErrs = rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
       // DRIVER-VERIFY-LOG-DEAD (1 Jan 2027): start-trip trace (selfie+time+coords) was in
       // drvgate.logStart and wired to nothing. Now recorded with MOVE_LOAD (5).
       if (st === NUM.MOVE_LOAD) { try { require('./drvgate').logStart({ code: o.code, driver: driverOf(u) }, { lat: isFinite(+b.lat) ? +b.lat : null, lon: isFinite(+b.lng) ? +b.lng : null, selfieDoc: b.selfie_doc || b.selfie || null, byUser: u.username }); } catch (e) { try { D.audit(u.username, 'driver_start_log_failed', 'operations', o.code, { error: String((e && e.message) || e) }); } catch (e2) {} } }
@@ -365,7 +380,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // UJ-LOAD-30: تنبيه عجز الوزن بعد التسليم — إشعار بس، مفيش أثر مالي
     if (st === NUM.UNLOAD) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} }
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
-    return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
+    return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code), gate_errors: (_gateErrs && _gateErrs.gate_errors) || [] }), true; }
   // UJ-DEP-27 (2026-12-21): شروط «تحرك للتحميل» — كل الشروط بتظهر (المتحقق والناقص)، والزر يظهر لما تتحقق كلها
   if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
     const code = decodeURIComponent(p[1]);
