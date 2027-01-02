@@ -46,9 +46,12 @@ function runOnce(force) {
       if (absent) {
         const val = def();
         try {
-          D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(key, String(val));
+          // setSetting بيزوّد نسخة الإعدادات فيبان التغيير فورًا في getSettings (الكاش بيتفك بالنسخة).
+          if (typeof D.setSetting === 'function') D.setSetting(key, val, 'system');
+          else D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(key, String(val));
           try { D.audit('system', 'rate_seeded', 'settings', key, { key, value: val, was: 'absent', where: 'moneyboot' }); } catch (e2) { rep.errors.push('audit:' + key); }
           rep.seeded.push({ key, value: val });
+          try { if (typeof D.bump === 'function') D.bump(); if (typeof D._dropSetCache === 'function') D._dropSetCache(); } catch (e7) { }
         } catch (e1) { rep.errors.push('seed:' + key + ':' + (e1 && e1.message)); }
         continue;
       }

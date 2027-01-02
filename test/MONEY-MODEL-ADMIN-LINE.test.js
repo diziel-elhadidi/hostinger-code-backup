@@ -14,6 +14,10 @@ Module._load = function (r) { if (r === '@simplewebauthn/server') return { verif
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x === undefined ? '' : ' — ' + JSON.stringify(x))); } };
 const CP = require(path.join(ROOT, 'clientprice.js'));
+// باذر الإقلاع المالي (أمر main ٢ يناير ٢٠٢٧): قاعدة الفحص تتزرع بنفس مفاتيح برود قبل أي حساب.
+const D = require(path.join(ROOT, 'db'));
+const _mb = require(path.join(ROOT, 'moneyboot')).runOnce(true);
+console.log('BUDGET:', JSON.stringify({ seeded: _mb.seeded, zeroed: _mb.zeroed, errors: _mb.errors }));
 
 // مثال محمد ١: نولون ١٠٠٬٠٠٠ (المالك ٨٠٪ = ٨٠٬٠٠٠)
 { const b = CP.buildPrice({ supplier_price: 100000 }, { operation: 'AL-100', client: 'AL-C1' });
@@ -61,7 +65,7 @@ ok(b.commission === 18000, '٣) diesel_gross = ٥٪ × ١٠٠٬٠٠٠ + ٤٠٠ �
 // ============================================================================
 const MR = require(path.join(ROOT, 'moneyrule.js'));
 const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.13, agent: 0.02, vat: 0.14, ins_off: true, ins_mode: 'percent', ins_off_share: share });
-{ const d = MR.build(48000, { hasAgent: true, cfg: CFG('diesel'), settings: {} });   // نولون ٦٠٬٠٠٠
+{ const d = MR.build(60000, { hasAgent: true, cfg: CFG('diesel'), settings: {} });   // نولون ٦٠٬٠٠٠
   ok(d.owner === 48000, '٢١) مالك ٨٠٪ = ٤٨٬٠٠٠', d.owner);
   ok(d.diesel === 12840, '٢٢) ديزل = ٨٪ + ١٣٪ + ٢٤٠ فرق عمولة الوكيل = ١٢٬٨٤٠ (التأمين المقفول بيروح لديزل)', d.diesel);
   ok(d.admin === 1800, '٢٣) إداري ٣٪ = ١٬٨٠٠ سطر', d.admin);
@@ -69,7 +73,7 @@ const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.
   ok(d.client_price === 60000, '٢٥) النولون ٦٠٬٠٠٠ — السعر مانزلش', d.client_price);
   ok(d.client_price + d.admin === 61800, '٢٦) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.client_price + d.admin);
   ok(d.closes === true, '٢٧) الفاتورة مقفولة (مالك + ديزل + وكيل = العميل)', d.closes); }
-{ const o = MR.build(48000, { hasAgent: true, cfg: CFG('owner'), settings: {} });
+{ const o = MR.build(60000, { hasAgent: true, cfg: CFG('owner'), settings: {} });
   ok(o.owner === 55800, '٢٨) ins_off_share=owner ⇒ المالك ٤٨٬٠٠٠ + ٧٬٨٠٠ = ٥٥٬٨٠٠', o.owner);
   ok(o.diesel === 4884, '٢٩) وديزل ٨٪ (٤٬٨٠٠) + ٨٤ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٥٥٬٨٠٠)) = ٤٬٨٨٤', o.diesel);
   ok(o.client_price + o.admin === 61800 && o.closes === true, '٣٠) والعميل ٦١٬٨٠٠ والفاتورة مقفولة', { c: o.client_price, cl: o.closes }); }
