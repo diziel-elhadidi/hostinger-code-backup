@@ -12343,7 +12343,7 @@ function pricePanel(row) {
         const _docRow = (x, last) => h('div', { class: 'dz-docrow', style: 'padding:7px 0;border-bottom:' + (last ? '0' : '1px solid var(--line,#e6e6e6)') },
           h('div', { style: 'display:flex;align-items:center;justify-content:flex-start;gap:8px' },
             h('b', { style: 'font-size:13px' }, String((x && x.kind) || '')),
-            h('span', { class: 'dz-badge', style: 'flex:0 0 auto;padding:1px 9px;border-radius:10px;font-size:11px;font-weight:700;color:#fff;background:' + _tone(x) }, tr(String((x && x.state) || '')))),
+            h('span', { class: 'dz-badge', style: 'flex:0 0 auto;padding:1px 9px;border-radius:10px;font-size:11px;font-weight:700;background:transparent;border:1px solid ' + _tone(x) + ';color:' + _tone(x) }, tr(String((x && x.state) || '')))),
           h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, _act(x) + ((x && x.note) ? ' — ' + String(x.note) : '')));
         block.replaceChildren(h('b', { style: 'color:var(--warn-fg,#a15c00)' }, 'حاجز مستندات — الطلب نفسه ماشي عادي'),
           _rows.length ? h('div', { class: 'dz-docrows', style: 'margin-top:6px;padding:2px 10px;background:var(--panel-2,#fafafa);border:1px solid var(--line,#e6e6e6);border-radius:8px' },
