@@ -191,7 +191,9 @@ function buildPrice(input, ctx) {
   const insurance = (() => { try { return require('./pricelayer').insuranceOn() ? +insR.value : 0; } catch (e) { return +insR.value; } })();
   const adminPctR = resolveComponent('admin_pct', c, i.admin_pct, require('./pricelayer').settingsAdminPct());
   // (٨) الضرائب — نسبة
-  const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? require('./ratedefaults').DEFAULT_VAT_RATE); } catch (e) { return require('./ratedefaults').DEFAULT_VAT_RATE; } })());
+  // VAT-RATE-ONE-READER (أمر main ٢ يناير ٢٠٢٧): قارئ واحد للنسبة — vatrate.js. الافتراضي الصامت
+  //   (DEFAULT_VAT_RATE) اتشال: نسبة ناقصة **ترفض** بدل ما تحسب بضريبة مخترعة. نفس رسالة البوالص.
+  const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, require('./vatrate').rate(i && i.op));
 
   const extrasSum = +(roadR.value + detR.value + exR.value + clientBorne).toFixed(2);
   // سعر الاتفاق: عرض مقبول > (نولون مكتوب بإيد + الإضافات) > مفيش سعر متفق (يتبني بالـgross-up)
