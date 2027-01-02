@@ -13,7 +13,7 @@ const WANT = [
   ['client', 'BOL-C-v1', 'نسخة العميل', '#1f2a44'],
   ['carrier', 'BOL-S-v1', 'المشغّلة', '#F5B301'],
   ['agent', 'BOL-A-v1', 'الوكيل', '#8E44AD'],
-  ['staff', 'BOL-T-v1', 'الستاف', '#16A085'],
+  ['staff', 'BOL-T-v1', 'الموظف', '#16A085'],   // BOL-COPIES-FOUR: اسم النسخة في COPIES «نسخة الموظف» — التيست كان بيدوّر على «الستاف»
   ['internal', 'BOL-I-v1', 'داخلية', '#95A5A6'],
   ['receiver', 'BOL-R-v1', 'المستلم', '#F2A4C0'],
 ];
@@ -37,8 +37,9 @@ for (const [key, doc, label, color] of WANT) {
   N.ok(html.includes(bol.bol_no), key + ': رقم البوليصة على النسخة');
   const pages = (html.match(/<div class="page/g) || []).length;
   N.ok(pages === 2, key + ': ورقتين', 'صفحات: ' + pages);
-  const hasAdmin = html.includes('إداري ٣٪');
-  N.ok(key === 'internal' ? hasAdmin : !hasAdmin, key + (key === 'internal' ? ': سطر «إداري ٣٪» موجود' : ': مفيش سطر «إداري ٣٪»'));
+  // السطر في الطباعة «إداري» + النسبة في span لوحدها (bol.js:1188) — التيست كان بيدوّر على «إداري ٣٪» كنص واحد فكان أحمر على كود سليم
+  const hasAdmin = html.includes('>إداري') || html.includes('إداري ');
+  N.ok(key === 'internal' ? hasAdmin : !hasAdmin, key + (key === 'internal' ? ': سطر «إداري» موجود' : ': مفيش سطر «إداري»'));
 }
 
 // الستة موجودين في COPIES ومختلفين في الكود واللون

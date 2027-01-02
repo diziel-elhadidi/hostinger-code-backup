@@ -9035,7 +9035,9 @@ function BOL_TEMPLATE(o, c) {
 // كان زرار «عرض / طباعة / PDF» بيسيب الشاشة ويحوّل على صفحة البوليصة. بقى بيفتح معاينة في إطار هنا:
 // نفس الثلاث نسخ، والبنود والشروط في آخرها، والطباعة على نفس الإطار.
 async function bolPrintPreview(bolNo, copy) {
-  const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم']];
+  // BOL-COPIES-FOUR (٢ يناير ٢٠٢٧ — قرار محمد): أربع نسخ — عميل · ناقل · مستلم · وكيل/الستاف.
+  // الستاف مش نسخة منفصلة: بند الوكيل هو اللي بيتطبع للوكيل والستاف. (كانوا ٣ على الشاشة، ٦ في عقد السيرفر.)
+  const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم'], ['agent', 'بنفسجي — الوكيل/الستاف']];
   const frame = h('iframe', { sandbox: 'allow-same-origin', style: 'width:100%;min-height:68vh;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const tabs = {};
   const loadCopy = async (ck) => {
@@ -9055,7 +9057,7 @@ async function bolPrintPreview(bolNo, copy) {
   } }, 'طباعة / PDF');
   bar.append(h('span', { class: 'sp' }), printBtn);
   modal('بوليصة ' + bolNo, h('div', {},
-    h('p', { class: 'muted' }, 'البوليصة زي ما هتتطبع: ٣ نسخ، وبنود الاتفاق والشروط في آخرها.'),
+    h('p', { class: 'muted' }, 'البوليصة زي ما هتتطبع: ٤ نسخ، وبنود الاتفاق والشروط في آخرها.'),
     bar, frame), [h('a', { class: 'btn ghost', href: '#/bol/' + encodeURIComponent(bolNo), onclick: () => closeModal() }, 'صفحة البوليصة الكاملة'), h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')], 1100);
   loadCopy(copy || 'client');
 }
@@ -9070,7 +9072,7 @@ async function waybillDoc(o) {
   // فالأدمين يشوف الناقص على طول بدل ما حارس المهمة يقف في طريقه.
   let _g = null; try { _g = await api('bol/gate?op=' + encodeURIComponent(o.code)); } catch (e) { }
   if (_g && _g.printable === false) return bolGateDialog(o, { can_override: !!(S.meta && S.meta.user && S.meta.user.role === 'admin') });
-  if (!await askConfirm(`البوليصة الإلكترونية للنقلة ${o.code} لسه ما اتصدرتش. نصدرها دلوقتي (3 نسخ + QR تتبع)؟`, 'إصدار البوليصة')) return;
+  if (!await askConfirm(`البوليصة الإلكترونية للنقلة ${o.code} لسه ما اتصدرتش. نصدرها دلوقتي (٤ نسخ + QR تتبع)؟`, 'إصدار البوليصة')) return;
   try { const r = await api('bol/issue', { method: 'POST', body: { op_code: o.code } }); toast('تم إصدار البوليصة ' + r.bol_no); bolPrintPreview(r.bol_no); }
   catch (e) {
     const rs = (e && e.data && e.data.reasons) || [];
@@ -9323,7 +9325,9 @@ async function pageBol(main, bolNo) {
   const ui = S.ui.bolv || (S.ui.bolv = {});
   let g; try { g = await api('bol/' + encodeURIComponent(bolNo) + '/gate'); }
   catch (e) { pageErr(main, e, () => route()); return; }   // UI-231
-  const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم']];
+  // BOL-COPIES-FOUR (٢ يناير ٢٠٢٧ — قرار محمد): أربع نسخ — عميل · ناقل · مستلم · وكيل/الستاف.
+  // الستاف مش نسخة منفصلة: بند الوكيل هو اللي بيتطبع للوكيل والستاف. (كانوا ٣ على الشاشة، ٦ في عقد السيرفر.)
+  const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم'], ['agent', 'بنفسجي — الوكيل/الستاف']];
   const frame = h('iframe', { sandbox: 'allow-same-origin', style: 'width:100%;min-height:1000px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const tabBtns = {};
   const loadCopy = async (ck) => {

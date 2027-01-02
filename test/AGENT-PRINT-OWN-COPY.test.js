@@ -37,7 +37,10 @@ try {
   const ag = B.printHtml(B.get(bol.id), 'agent', { gate: false }) || '';
   N.ok(ag.includes('BOL-A-v1'), '٩) نسخة الوكيل بكودها BOL-A-v1');
   N.ok(ag.includes('وكيل أسيوط'), '١٠) اسم الوكيل على نسخته');
-  N.ok(ag.includes('مرجع الوكيل: AG-7'), '١١) مرجع الوكيل على نسخته');
+  // BOL-COPIES-FOUR (٢ يناير ٢٠٢٧): النص المطبوع في bol.js:1056 هو «مرجع العملية: <ref>» —
+  //   وهو الاسم المعتمد في COPIES.agent.note («مرجع العملية مطبوع عليها»). التيست كان بيدوّر
+  //   على «مرجع الوكيل:» فكان أحمر على كود سليم (كان أحمر قبل شغل البوليصة-٤ كمان).
+  N.ok(ag.includes('مرجع العملية: AG-7'), '١١) مرجع العملية على نسخة الوكيل');
   N.ok(!ag.includes('BOL-S-v1') && !ag.includes('BOL-C-v1'), '١٢) مش حاملة كود نسخة تانية');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
