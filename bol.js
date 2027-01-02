@@ -756,8 +756,13 @@ const COPIES = {
   consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
   staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الموظف', chip: 'نسخة الموظف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
 };
-// BOL-COPIES-AGENT-STAFF: النسخ الرسمية الستة اللي البوليصة بتطلع بيها
-const BOL_COPY_SET = ['client', 'carrier', 'agent', 'staff', 'receiver', 'internal'];
+// BOL-COPIES-FOUR (٢ يناير ٢٠٢٧ — قرار محمد): البوليصة بتطلع **٤ نسخ**:
+//   الأصل (عميل) · الناقل · المستلم · الوكيل/الستاف (نسخة واحدة).
+//   كانوا ٦ (زاد عليهم ستاف منفصل + داخلية ديزل). التعريفات التانية **سايبها معرّفة في COPIES**
+//   ومش داخلة المجموعة الرسمية — ترجع بسطر واحد لو القرار اتغيّر.
+//   الأرقام ١·٢·٣·٤ = ترتيب الطباعة.
+const BOL_COPY_SET = ['client', 'carrier', 'consignee', 'agent'];
+const BOL_COPY_SET_RETIRED = ['staff', 'receiver', 'internal', 'diesel', 'owner', 'driver'];
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
 // BOL-FIVE-COPIES: كل نسخة بتطبع بتخطيط من التلاتة الموجودة (عميل / مشغّل / مستلم) — مفيش تخطيط جديد.
