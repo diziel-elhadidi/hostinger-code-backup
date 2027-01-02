@@ -78,5 +78,13 @@ try { row = D.db.prepare("SELECT user, at, action FROM audit WHERE entity='parti
 { const CA2 = require('../creditallowed');
   ok(CA2.isAllowed('CL-NOALLOW') === false, '٦ب) العميل بلا صلاحية ⇒ isAllowed=false ⇒ التقسيط بيترفض'); }
 
+
+// ٧) تصنيف شروط الدفع: التقسيط = آجل (قرار main ٢ يناير ٢٠٢٧ — تصنيف مش رقم)
+{ const PT = require('../payterms');
+  const codes = ['تقسيط ٣ أقساط', 'تقسيط', 'تقسيط ١٢ شهر', 'installment', 'installments'];
+  for (const v of codes) ok(PT.codeOf(v) === 'credit', '٧) «' + v + '» ⇒ credit', PT.codeOf(v));
+  // الضابط السالب: unknown → cash ما اتغيّرش (قرار ٣١ ديسمبر)
+  ok(PT.codeOf('') === null && PT.codeOf('كاش') === null, '٧ب) الفاضي والكاش لسه null (بيتحوّلوا كاش برّه)'); }
+
 console.log(fail ? ('CREDIT-ALLOWED-ADMIN-GATE: ' + fail + ' فحص فاشل') : 'CREDIT-ALLOWED-ADMIN-GATE PASS');
 process.exit(fail ? 1 : 0);

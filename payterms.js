@@ -107,6 +107,9 @@ const ALIASES = {
   on_delivery: 'on_delivery', 'بعد التفريغ': 'on_delivery', 'عند التفريغ': 'on_delivery', delivery: 'on_delivery',
   'عند التسليم': 'on_delivery', 'دفع عند التسليم': 'on_delivery',
   credit: 'credit', 'آجل بعدد أيام': 'credit', 'آجل': 'credit', 'اجل': 'credit', 'credit30': 'credit', credit60: 'credit', credit90: 'credit',
+  // CREDIT-ALLOWED-ADMIN-GATE (قرار main ٢ يناير ٢٠٢٧): **التقسيط = آجل** — تصنيف مش رقم.
+  // قبل كده «تقسيط ٣ أقساط» كان بيرجع unknown، وunknown بيتحوّل كاش ⇒ بوابة الآجل بتعدّيه.
+  'تقسيط': 'credit', 'تقسيط ٣ أقساط': 'credit', 'تقسيط ١٢ شهر': 'credit', installment: 'credit', installments: 'credit'
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').toLowerCase();
 
@@ -135,6 +138,9 @@ function codeOf(value) {
   // فبوابة التسليم تفتكره «مش آجل» وتقفل شركة ليها آجل. (الرقم أيام مش شرط.)
   const mc = v.match(/^ا?جل\s*[0-9\u0660-\u0669]{0,3}\s*(يوم|يومان|شهر|شهور)?$/);
   if (mc) return 'credit';
+  // التقسيط بصيغه: «تقسيط ٣ أقساط» · «تقسيط ١٢ شهر» · «installment 6»
+  const mi = v.match(/^(?:credit|ا?جل|تقسيط|installments?)\s*([0-9\u0660-\u0669]{1,3})?\s*(اقساط|أقساط|شهر|شهور|months?)?$/);
+  if (mi) return 'credit';
   return null;
 }
 function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; }
