@@ -1015,6 +1015,11 @@ function insert(e, obj, user) {
     vals.push(_tst);
   }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+  // TEST-CONTEXT-CREATE-INVISIBLE (٢ يناير ٢٠٢٧، قرار main): الصف اللي بيتوسم ١ في سياق تيست مايتشالش
+  //   بصمت — بيتكتب له سطر تدقيق صريح باسم الإجراء، ويظهر لصاحبه (شوف testFilterSql).
+  if (TEST_ENTITIES.includes(e) && vals[vals.length - 1] === 1) {
+    try { audit(_actor, 'test_context_create', e, code, { note: 'اتعمل في سياق تيست — مش هيظهر في الشاشات لباقي المستخدمين', entity: e, code: code }); } catch (e3) { }
+  }
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام
@@ -1405,6 +1410,14 @@ const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
 //   تجريبي (is_test=1) مابيشوفش حتى طلباته هو — الطلب بيتكتب ٢٠٠، والإشعار بيوصل (استعلام الإشعارات
 //   على users ومش مفلتر)، والقراءة ٤٠٤/قايمة فاضية. الإصلاح: الفلتر بقيمة **الجلسة** — حساب تجريبي
 //   يشوف بيانات تجريبية، وحساب حقيقي يشوف بيانات حقيقية. مش تخفيف: الحساب الحقيقي لسه مش شايف التجريبي.
+const _createdByCol = new Map();
+function _hasCreatedBy(t) {
+  if (_createdByCol.has(t)) return _createdByCol.get(t);
+  let v = false;
+  try { v = _rawPrepare('PRAGMA table_info("' + t + '")').all().some((r) => r.name === 'created_by'); } catch (e) { v = false; }
+  _createdByCol.set(t, v);
+  return v;
+}
 function testFilterSql(tbl) {
   let st = null; try { st = reqCtx.getStore(); } catch (e) { st = null; }
   const isTest = !!(st && st.is_test);
@@ -1418,6 +1431,12 @@ function testFilterSql(tbl) {
   //   المستخدم. التيست `READ-MATCHES-OWNER-TEST-FLAG` فحص ٩ بيجرّب الحقن ده وبيتأكد إنه ما بينفعش.
   //   (لو احتجنا باراميتر حقيقي: `db.prepare` بياخد ? بس الفلتر بيتبني جوه rewriteTestFilter قبل
   //    تجهيز البيان — فالبارامترات هتزحزح كل ربط في كل استعلام. التهريب هو الحل الصح هنا.)
+  // TEST-CONTEXT-CREATE-INVISIBLE (٢ يناير ٢٠٢٧، قرار main): الصف اللي بيتوسم is_test=1 في سياق تيست
+  //   كان بيختفي عن **اللي عمله** لو قرأ بره نفس السياق (شاشة/سكربت/جلسة عادية) — من غير أي خطأ.
+  //   القرار: العزل يفضل زي ما هو، واللي عمل الصف يشوف صفوفه هو (نفس مبدأ READ-MATCHES-OWNER تحت).
+  //   بيتضاف بـcreated_by في الجلسة، والتهريب زي باقي الشروط هنا (نص واحد، مش شرط).
+  const _me = st && st.username ? String(st.username).replace(/'/g, "''") : '';
+  if (_me && _hasCreatedBy(tbl)) sql = '(' + sql + " OR COALESCE(created_by,'')='" + _me + "')";
   const party = st && st.party ? String(st.party).replace(/'/g, "''").toUpperCase() : '';
   if (party) {
     if (tbl === 'parties') sql = '(' + sql + " OR UPPER(COALESCE(code,''))='" + party + "')";
