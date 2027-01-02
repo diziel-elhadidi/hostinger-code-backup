@@ -221,6 +221,7 @@ let retDay = '';
 let driftDay = '';   // SCHEMADRIFT-DAILY: فحص انحراف المخطط — مرة في اليوم (قسم الأمن والـIT)
 let rddDay = '';   // 2026-12-18 (بند 387): اختبار الاسترجاع الشهري — مرة في اليوم كحد أقصى، والشغل الفعلي أول الشهر
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
+let obrDay = '';   // 2027-01-02 (أمر main): تذكير نسخة المالك — مرة واحدة في اليوم. كان بيتنفذ في كل tick ويسجّل notif_dup_suppressed ٣ مرات في الدقيقة.
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 // 2026-12-15: فحص عزل بيانات الوكلاء — مرة كل يوم
 let isoDay = '';
@@ -359,7 +360,7 @@ async function tick(src) {
   try { const _rdd = cairo().day; if (rddDay !== _rdd) { rddDay = _rdd; const _o = require('./restoredrill').maybeRun({ day: _rdd }); if (_o && !_o.skipped) D.audit('النظام', _o.ok ? 'restore_drill_month_ok' : 'restore_drill_month_fail', 'settings', 'restore', { month: String(_rdd).slice(0, 7) }); } } catch (e) { try { D.audit('النظام', 'restore_drill_error', 'settings', 'restore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-21 (تدقيق): كنس حجوزات الائتمان المنتهية/المقفولة — شغال بس لو بوابة الحجز مفتوحة.
   try { if (require('./warngate').mode('credithold') !== 'off') { const _n = require('./credit-holds').sweepAll(); if (_n) try { D.audit('النظام', 'credit_holds_swept', 'offers', null, { released: _n }); } catch (e) { } } } catch (e) { }
-  try { const _obr = require('./ownerbackup').reminder(D); if (_obr && _obr.due) { try { const _nx = require('./notify'); const _ids = require('./backupx').ownerNames ? require('./notify').staffExact(['admin']) : []; if (_ids.length) _nx.notify(_ids, { title: 'نسخة المالك المشفرة مستحقة', body: 'آخر تنزيل للنسخة من ' + (_obr.download_age_days == null ? 'مفيش' : _obr.download_age_days + ' يوم') + '. اعمل نسخة من شاشة النسخ.', url: '/owner/#/backup', tag: 'owner-backup-remind', kind: 'backup', ref_type: 'backup' }); } catch (e) { } } } catch (e) { }   // 2026-12-21: تذكير نسخة المالك (بند ١٢٤)
+  try { const _obd = cairo().day; if (obrDay !== _obd) { obrDay = _obd; const _obr = require('./ownerbackup').reminder(D); if (_obr && _obr.due) { try { const _nx = require('./notify'); const _ids = require('./backupx').ownerNames ? require('./notify').staffExact(['admin']) : []; if (_ids.length) _nx.notify(_ids, { title: 'نسخة المالك المشفرة مستحقة', body: 'آخر تنزيل للنسخة من ' + (_obr.download_age_days == null ? 'مفيش' : _obr.download_age_days + ' يوم') + '. اعمل نسخة من شاشة النسخ.', url: '/owner/#/backup', tag: 'owner-backup-remind', kind: 'backup', ref_type: 'backup' }); } catch (e) { } } } } catch (e) { }   // 2026-12-21: تذكير نسخة المالك (بند ١٢٤) — 2027-01-02: حارس يومي (أمر main)
   // PURGE-DRAFTS-WIRED (١ يناير ٢٠٢٧، أمر main): `purge-drafts.js` مكتوب ومصدَّر ومحدش بيناديه من
   //   ١٨ ديسمبر ٢٠٢٦ ⇒ ٥٤ مسودة تراكمت، والحد ٥ مسودات لكل عميل قفل الحساب على نفسه برسالة
   //   «كمّل واحدة» ومفيش حاجة تتكمّل. التنظيف مش قاعدة عمل — الحد نفسه قرار محمد، التنظيف لأ.
