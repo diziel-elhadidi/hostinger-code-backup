@@ -127,7 +127,9 @@ function hasFirstPayment(operation, dbh) {
   // DEPOSIT-LOCKS-SUPPLIER-PRICE (٢ يناير ٢٠٢٧): القفل كان بيعدّ **أي صف** — حتى الملغي.
   //   فدفعة اتلغت (والقيد بتاعها اتقفل) كانت بتسيب النقلة مقفولة للأبد: مفيش تعديل سعر ⇒ مفيش بوليصة.
   //   القاعدة نفسها ما اتغيّرتش (أول دفعة سارية = قفل)، اللي اتغيّر إن الملغي مابقاش دفعة.
-  const hasCol = (tbl, col) => { try { return DBH.prepare('PRAGMA table_info(' + tbl + ')').all().some((c) => String(c.name) === col); } catch (e) { return false; } };
+  // NO-SWALLOW (أمر main ٢ يناير ٢٠٢٧): catch بيرجّع false كان بيبلع أي خطأ قاعدة ويسيب القفل
+  //   يتفتح بصمت. بقى: «الجدول مش موجود» بس هو اللي بيرجّع false، وأي خطأ تاني بيتسجل ويترمي.
+  const hasCol = (tbl, col) => { try { return DBH.prepare('PRAGMA table_info(' + tbl + ')').all().some((c) => String(c.name) === col); } catch (e) { if (/no such table/i.test(String((e && e.message) || e))) return false; try { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:130' }); } catch (e2) { } throw e; } };
   if (has("SELECT COUNT(*) c FROM deposit_receipts WHERE operation=? AND COALESCE(void_at,'')='' AND COALESCE(status,'')<>'ملغاة'", op)) return true;
   if (has("SELECT COUNT(*) c FROM bol_payments WHERE operation=? AND COALESCE(voided_at,'')=''", op)) return true;
   // invoice_payments.voided_at بيتضاف في فرع التخصيص؛ لو العمود مش موجود (قاعدة قديمة) بنرجع للعدّ الكامل = قفل آمن.
