@@ -5343,7 +5343,15 @@ const SETTINGS_NOT_SAVED = [];
   if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) { require('./procsafe').note('swallowed_write', er, { where: 'server.js:5013' });} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
   if (!PERM.can(u, 'screen:' + e + ':view', { method: method })) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // PERM-SINGLE-SOURCE: البوابة المركزية من الجدول الواحد (دور · مراجع مالي · H12)
-  if (method !== 'GET' && !PERM.can(u, 'screen:' + e + ':write')) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');   // PERM-SINGLE-SOURCE
+  // OPS-CANNOT-CONFIRM-OFFER (٢ يناير ٢٠٢٧، أمر main): المكتب كان بياخد ٤٠٣ «غير مسموح لك بالكتابة على هذا الكيان»
+  //   عند تحويل العرض لـ«تم الاتفاق» — صلاحية الكتابة على الكيان مش ممنوحة لدور التشغيل، فالطلب يقف على الأدمن.
+  //   الاستثناء **ضيّق**: كيان العروض + دور التشغيل + PUT + الحالة «تم الاتفاق» بس. كل البوابات التانية
+  //   (اعتماد السعر · وثائق العميل · الموافقات · حقول الحالة) بتفضل زي ما هي — مفيش توسيع أعمى.
+  let _opsConfirm = false;
+  if (method === 'PUT' && e === 'offers' && u && String(u.role) === 'operations') {
+    try { const _b0 = await readBody(req, 4000); _opsConfirm = String((_b0 && _b0.status) || '') === 'تم الاتفاق'; } catch (x) { _opsConfirm = false; }
+  }
+  if (method !== 'GET' && !PERM.can(u, 'screen:' + e + ':write') && !_opsConfirm) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');   // PERM-SINGLE-SOURCE
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const prow = require('./partners').rowFilter(u, e);   // WP-27: حساب الشريك يشوف صفوفه هو بس (فلتر سيرفر)
