@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2181,
-   "ui": 96939,
+   "ui": 96947,
    "enum": 1
   },
   "counts": {
-   "total": 22139,
+   "total": 22147,
    "error": 2399,
    "ui": 18684,
    "enum": 183
@@ -110220,6 +110220,38 @@
    "ar": "وصلك كود تنزيل من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:",
    "en": "A 6-digit download code was sent to your account email (valid 10 minutes). Enter it here:",
    "src": "ui"
+  },
+  "ui.96939": {
+   "ar": "تم استرجاع {v1} جدول.",
+   "en": "Restored {v1} tables."
+  },
+  "ui.96940": {
+   "ar": "نسخة الأمان قبل الاسترجاع (متحققة): {v1}",
+   "en": "Safety backup before restore (verified): {v1}"
+  },
+  "ui.96941": {
+   "ar": "{v1} — مش في قايمة التسعير",
+   "en": "{v1} — not in the pricing list"
+  },
+  "ui.96942": {
+   "ar": "مش متسعّر",
+   "en": "Not priced"
+  },
+  "ui.96943": {
+   "ar": "النسخة الداخلية من دليل الصلاحيات للإدارة فقط",
+   "en": "The internal copy of the permissions guide is for management only"
+  },
+  "ui.96944": {
+   "ar": "» بتتسجّل بعد ما تكون حالة النقلة «",
+   "en": "» is recorded after the trip status «"
+  },
+  "ui.96945": {
+   "ar": "»، وحالتها دلوقتي «",
+   "en": "», and its status now is «"
+  },
+  "ui.96946": {
+   "ar": "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.",
+   "en": "». Record the previous stage first, or check the trip status with the office."
   }
  }
 }

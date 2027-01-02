@@ -21724,5 +21724,13 @@ window.I18N_EN={
   "الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.":"Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
   "اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — السبب بيتسجل في التدقيق":"Write the restore reason (at least 10 characters) — it is recorded in the audit log",
   "التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب":"First confirmation: type the backup name exactly as written",
-  "وصلك كود تنزيل من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:":"A 6-digit download code was sent to your account email (valid 10 minutes). Enter it here:"
+  "وصلك كود تنزيل من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:":"A 6-digit download code was sent to your account email (valid 10 minutes). Enter it here:",
+  "تم استرجاع {v1} جدول.":"Restored {v1} tables.",
+  "نسخة الأمان قبل الاسترجاع (متحققة): {v1}":"Safety backup before restore (verified): {v1}",
+  "{v1} — مش في قايمة التسعير":"{v1} — not in the pricing list",
+  "مش متسعّر":"Not priced",
+  "النسخة الداخلية من دليل الصلاحيات للإدارة فقط":"The internal copy of the permissions guide is for management only",
+  "» بتتسجّل بعد ما تكون حالة النقلة «":"» is recorded after the trip status «",
+  "»، وحالتها دلوقتي «":"», and its status now is «",
+  "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.":"». Record the previous stage first, or check the trip status with the office."
 };
