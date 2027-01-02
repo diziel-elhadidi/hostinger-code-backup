@@ -9072,7 +9072,7 @@ async function waybillDoc(o) {
   // فالأدمين يشوف الناقص على طول بدل ما حارس المهمة يقف في طريقه.
   let _g = null; try { _g = await api('bol/gate?op=' + encodeURIComponent(o.code)); } catch (e) { }
   if (_g && _g.printable === false) return bolGateDialog(o, { can_override: !!(S.meta && S.meta.user && S.meta.user.role === 'admin') });
-  if (!await askConfirm(`البوليصة الإلكترونية للنقلة ${o.code} لسه ما اتصدرتش. نصدرها دلوقتي (٤ نسخ + QR تتبع)؟`, 'إصدار البوليصة')) return;
+  if (!await askConfirm(trf('البوليصة الإلكترونية للنقلة {v1} لسه ما اتصدرتش. نصدرها دلوقتي (٤ نسخ + QR تتبع)؟', { v1: o.code }), 'إصدار البوليصة')) return;
   try { const r = await api('bol/issue', { method: 'POST', body: { op_code: o.code } }); toast('تم إصدار البوليصة ' + r.bol_no); bolPrintPreview(r.bol_no); }
   catch (e) {
     const rs = (e && e.data && e.data.reasons) || [];
@@ -20413,7 +20413,7 @@ async function pagePricing(main, preset) {
   // ==================================================================================
   const TRUCKS = (() => { const f = (cfg.factors || []).find(x => x.id === 'truck'); return f && f.options && f.options.length ? f.options.map(o => o.label) : []; })();
   let cRows = null; const cBox = h('div', {}), cErr = h('div', { class: 'err' });
-  const modeSel = (row) => { const el = h('select', { disabled: !can, 'aria-label': 'طريقة حساب الدولة ' + (row.name_ar || row.code) },
+  const modeSel = (row) => { const el = h('select', { disabled: !can, 'aria-label': trf('طريقة حساب الدولة {v1}', { v1: (row.name_ar || row.code) }) },
     h('option', { value: 'distance', selected: row.mode !== 'range' }, 'بالمسافة (زي مصر)'),
     h('option', { value: 'range', selected: row.mode === 'range' }, 'نطاق من الجدول'));
     el.addEventListener('change', () => { row.mode = el.value; cErr.textContent = ''; });
@@ -20431,10 +20431,10 @@ async function pagePricing(main, preset) {
       rg.forEach((r, j) => { const sel = rows[j].querySelector('select'); if (sel) sel.addEventListener('change', () => { r.truck_type = sel.value; cErr.textContent = ''; }); });
       return h('section', { class: 'panel ed-p', style: 'margin:8px 0' },
         h('div', { class: 'grid' },
-          fld('الكود', h('input', { class: 'numin', value: c.code || '', disabled: !can, 'aria-label': 'كود الدولة ' + i, oninput: (e) => { c.code = e.target.value; } })),
-          fld('الاسم عربي', h('input', { value: c.name_ar || '', disabled: !can, 'aria-label': 'اسم الدولة عربي ' + i, oninput: (e) => { c.name_ar = e.target.value; } })),
-          fld('الاسم إنجليزي', h('input', { value: c.name_en || '', disabled: !can, 'aria-label': 'اسم الدولة إنجليزي ' + i, oninput: (e) => { c.name_en = e.target.value; } })),
-          fld('العملة', h('input', { class: 'numin', value: c.currency || '', disabled: !can, 'aria-label': 'عملة الدولة ' + i, oninput: (e) => { c.currency = e.target.value.toUpperCase(); } })),
+          fld('الكود', h('input', { class: 'numin', value: c.code || '', disabled: !can, 'aria-label': trf('كود الدولة {v1}', { v1: i }), oninput: (e) => { c.code = e.target.value; } })),
+          fld('الاسم عربي', h('input', { value: c.name_ar || '', disabled: !can, 'aria-label': trf('اسم الدولة عربي {v1}', { v1: i }), oninput: (e) => { c.name_ar = e.target.value; } })),
+          fld('الاسم إنجليزي', h('input', { value: c.name_en || '', disabled: !can, 'aria-label': trf('اسم الدولة إنجليزي {v1}', { v1: i }), oninput: (e) => { c.name_en = e.target.value; } })),
+          fld('العملة', h('input', { class: 'numin', value: c.currency || '', disabled: !can, 'aria-label': trf('عملة الدولة {v1}', { v1: i }), oninput: (e) => { c.currency = e.target.value.toUpperCase(); } })),
           fld('طريقة الحساب', modeSel(c))),
         h('div', { style: 'margin-top:8px' }, tbl(['نوع المركبة', 'من (أقل سعر)', 'إلى (أعلى سعر)', ''], rows)),
         add('نطاق', () => { rg.push({ truck_type: TRUCKS[0] || '', min: 0, max: 0 }); drawC(); }),
@@ -20450,7 +20450,7 @@ async function pagePricing(main, preset) {
     if (!TRUCKS.length) { lenBox.replaceChildren(emptyNote()); return; }
     lenBox.replaceChildren(tbl(['نوع المركبة', 'الطول (متر)'], TRUCKS.map(t => h('tr', {},
       h('td', {}, t),
-      h('td', {}, (() => { const el = h('input', { class: 'numin', inputmode: 'decimal', disabled: !can, value: cfg.truck_len[t] == null ? '' : cfg.truck_len[t], 'aria-label': 'طول ' + t });
+      h('td', {}, (() => { const el = h('input', { class: 'numin', inputmode: 'decimal', disabled: !can, value: cfg.truck_len[t] == null ? '' : cfg.truck_len[t], 'aria-label': trf('طول {v1}', { v1: t }) });
         el.addEventListener('input', () => { const raw = arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); if (raw === '') { delete cfg.truck_len[t]; } else { const v = Number(raw); if (Number.isFinite(v) && v > 0 && v <= 40) cfg.truck_len[t] = v; } touch(); });
         return el; })())))));
   };
