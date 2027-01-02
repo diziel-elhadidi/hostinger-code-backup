@@ -25,33 +25,34 @@ const b10k = MR.build(10000, { settings: ON });
 console.log('  (build 100: ' + JSON.stringify({ c: b100.client_price, o: b100.owner, i: b100.insurance_reserve, d: b100.diesel, n: b100.commission_net, a: b100.agent, ad: b100.admin }) + ')');
 ok(b100.ok === true && b100.closes === true, 'الحساب قافل على سعر العميل', b100.ok + '/' + b100.closes);
 ok(b100.client_price === 103, 'العميل ١٠٣ على ناولون ١٠٠', b100.client_price);
-ok(b100.owner === 80, 'المالك ٨٠ (٩٣ − تأمين ١٣)', b100.owner);
+ok(b100.owner === 80, 'المالك ٨٠ = ٨٠٪ × الناولون (ثابت، مش ٩٣ ناقص تأمين)', b100.owner);
 ok(b100.insurance_reserve === 13, 'التأمين ١٣ محجوز (١٣٪ × الناولون)', b100.insurance_reserve);
-ok(b100.diesel === 8, 'ديزل ٨ (= ٢٣ − ١٣ تأمين − ٢ وكيل)', b100.diesel);
-ok(b100.commission_net === 5, 'عمولة ديزل الصافية ٥ (= ٨ − ٣ إداري)', b100.commission_net);
+ok(b100.diesel === 23, 'ديزل ٢٣ = ١٠٣ − ٨٠ (فيه الإداري ٣)', b100.diesel);
+ok(b100.commission_net === 5, 'commission_net ٥ (تعريفه القديم بعد الإداري)', b100.commission_net);
+ok(b100.diesel_net_after_agent_and_insurance === 8, 'صافي ديزل ٨ = ٢٣ − ٢ وكيل − ١٣ تأمين', b100.diesel_net_after_agent_and_insurance);
 ok(b100.agent === 2 && b100.admin === 3, 'الوكيل ٢ والإداري ٣', b100.agent + '/' + b100.admin);
 
 console.log('  (build 10000: ' + JSON.stringify({ c: b10k.client_price, o: b10k.owner, i: b10k.insurance_reserve, d: b10k.diesel, n: b10k.commission_net }) + ')');
-ok(b10k.client_price === 10300 && b10k.owner === 8000 && b10k.insurance_reserve === 1300 && b10k.diesel === 800 && b10k.commission_net === 500,
-  '١٠٬٠٠٠: عميل ١٠٣٠٠ · مالك ٨٠٠٠ · تأمين ١٣٠٠ · ديزل ٨٠٠ · صافي ٥٠٠',
+ok(b10k.client_price === 10300 && b10k.owner === 8000 && b10k.insurance_reserve === 1300 && b10k.diesel === 2300 && b10k.commission_net === 500,
+  '١٠٬٠٠٠: عميل ١٠٣٠٠ · مالك ٨٠٠٠ · ديزل ٢٣٠٠ · تأمين ١٣٠٠ · صافي ٨٠٠',
   JSON.stringify({ c: b10k.client_price, o: b10k.owner, i: b10k.insurance_reserve, d: b10k.diesel, n: b10k.commission_net }));
 
 const sp = MR.split(103, 100, { settings: ON });
-ok(sp.ok && sp.owner === 80 && sp.insurance_reserve === 13 && sp.diesel === 8, 'split بنفس الأرقام (مالك ٨٠ · تأمين ١٣ · ديزل ٨)',
+ok(sp.ok && sp.owner === 80 && sp.insurance_reserve === 13 && sp.diesel === 23, 'split بنفس الأرقام (مالك ٨٠ · تأمين ١٣ · ديزل ٨)',
   JSON.stringify({ o: sp.owner, i: sp.insurance_reserve, d: sp.diesel }));
 
 // حارس سالب ١: التأمين مقفول ⇒ السلوك القديم بايت-بايت (قرار ٢٨٢) — التغيير مابيمسّش الحالة المقفولة
 const off = MR.build(100, { settings: OFF });
-ok(off.owner === 93 && off.insurance_reserve === 0 && off.diesel === 8 && off.commission_net === 5,
-  'التأمين مقفول: ٩٣ / ٠ / ٨ / ٥ زي قبل التغيير',
-  JSON.stringify({ o: off.owner, i: off.insurance_reserve, d: off.diesel, n: off.commission_net }));
+ok(off.owner === 80 && off.insurance_reserve === 0 && off.diesel === 23 && off.diesel_net_after_agent_and_insurance === 21,
+  'تأمين مقفول: المالك ٨٠ ما اتغيّرش · صافي ديزل ٢١ (٢٣ − ٢)',
+  JSON.stringify({ o: off.owner, i: off.insurance_reserve, d: off.diesel, n: off.diesel_net_after_agent_and_insurance }));
 
 // حارس سالب ٢: التأمين على الناولون B مش على سعر العميل — لو اتحسب على ١٠٣ كان المالك طلع ٧٩٫٦١
 ok(b100.owner === 80 && b100.owner !== 79.61, 'التأمين محسوب على B (١٠٠) مش على سعر العميل (١٠٣)', b100.owner);
 
 // حارس سالب ٣: الوكيل تكلفة على ديزل — من غير وكيل، صافي ديزل يزيد بنصيبه
 const noAgent = MR.build(100, { settings: ON, hasAgent: false });
-ok(noAgent.diesel === 10, 'من غير وكيل: ديزل ١٠ (نصيب الوكيل فضل جوه ديزل)', noAgent.diesel);
+ok(noAgent.diesel_net_after_agent_and_insurance === 10, 'من غير وكيل: صافي ديزل ١٠ (٢٣ − ١٣)', noAgent.diesel_net_after_agent_and_insurance);
 
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log('\n' + (fail ? 'FAIL ' + fail : 'ALL PASS') + ' — نجح ' + pass + ' · فشل ' + fail);

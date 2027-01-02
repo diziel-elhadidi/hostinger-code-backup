@@ -177,22 +177,26 @@ function build(ownerPrice, opts) {
     //   والتأمين والوكيل = ٨٪. مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٨٬٠٠٠ · تأمين ١٬٣٠٠
     //   · ديزل ١٬٠٠٠ (منها وكيل ٢٠٠) ⇒ صافي ٨٠٠. ده **بيلغي** قرار ٢٨٢ (٦:٣٨ص نفس اليوم).
     //   الحساب بيتنادى وقت إنشاء النقلة — النقلات والفواتير وكشوف الملاك القديمة مش بتتحسب تاني.
-    const _insOn = !c.ins_off && c.ins_mode !== 'fixed';
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (_insOn ? r2(B * c.ins_reserve) : 0);
-    const ownerShare = _insOn ? r2(r2(B * r2(1 - c.diesel)) - _insAmt) : r2(B * r2(1 - c.diesel));
-    const dieselTotal = r2(_T - ownerShare - _insAmt - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
-    const commissionNet = r2(dieselTotal - admin);
+    // M436-DIESEL-POOLS (قرار محمد ٢ يناير ٢٠٢٧ ٣:٥٥م عبر main): «ديزل 23 وتوزع من ديزل».
+    //   المالك = ٨٠٪ × الناولون **ثابت** (مش ٩٣ ناقص تأمين)، وديزل = الباقي = ٢٣٪ (فيه الإداري ٣٪)،
+    //   والوكيل ٢٪ والتأمين ١٣٪ **مصروفين من ديزل** ⇒ صافي ديزل ٨٪. تأمين مقفول ⇒ صافي ٢١٪ والمالك ٨٠.
+    //   (بيلغي نموذج «التأمين من المالك» اللي كان مكتوب هنا قبل ٣:٥٥م — متعملوش.)
+    const ownerShare = r2(B * c.owner);
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
+    const dieselTotal = r2(_T - ownerShare);                    // ديزل = الباقي بعد المالك (فيه الإداري)
+    const dieselNetAfter = r2(r2(dieselTotal - agent) - _insAmt);   // صافي ديزل بعد الوكيل والتأمين = ٨٪
+    const commissionNet = r2(dieselNetAfter - admin);           // تعريف commission_net القديم (بعد الإداري)
     // INSURANCE-ANY-AMOUNT (قرار محمد ٢ يناير ٢٠٢٧): «تحاسب التأمين مهما كان المبلغ» — مفيش سقف ومفيش
     //   رفض بسبب كبر التأمين. الرفض الوحيد إن العميل مابيغطيش المالك + التأمين + الوكيل (نصيب ديزل ≤ ٠).
     //   لو الإداري أكبر من نصيب ديزل، الصافي بيطلع سالب وبيتسجل تحذير — النقلة بتعدّي مش بتتقفل.
     // AGENT/INSURANCE-ARE-COSTS (قرار محمد ٢ يناير ٢٠٢٧): مفيش رفض بسبب نصيب ديزل — «تحذير مش رفض».
     //   الوكيل والتأمين تكاليف، وديزل الباقي؛ ممكن يطلع سالب وبيتسجل تحذير والفاتورة بتكمل.
     const preVat = r2(_T + extras);
-    const _sum = r2(r2(ownerShare + _insAmt) + dieselTotal + agent);
+    const _sum = r2(ownerShare + dieselTotal);
     return { ok: true, closes: _sum === r2(_T), model: 'm436', pct_basis: 'm436',
       truck: ownerShare, owner: ownerShare, base_b: B, diff: r2(_T - ownerShare), client_price: _T, rule_client: _sum, deviation: r2(_T - _sum),
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
-      diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal,
+      diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal, diesel_net_after_agent: dieselNetAfter, diesel_net_after_agent_and_insurance: dieselNetAfter,
       extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
       pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
@@ -328,11 +332,12 @@ function split(clientPrice, ownerPrice, opts) {
     const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
     // M436-INSURANCE-OWNER (قرار محمد ٢ يناير ٢٠٢٧ ٣:٣٩م عبر main — رسالة 343893714): نفس قاعدة build —
     //   التأمين ١٣٪ × الناولون بيتخصم من المالك، مش بند على العميل.
-    const _insOn = !c.ins_off && c.ins_mode !== 'fixed';
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (_insOn ? r2(B * c.ins_reserve) : 0);
-    const owner = _insOn ? r2(r2(B * r2(1 - c.diesel)) - _insAmt) : r2(B * r2(1 - c.diesel));
-    const dieselTotal = r2(T - owner - _insAmt - agent);       // ديزل = الباقي
-    const commissionNet = r2(dieselTotal - admin);
+    // M436-DIESEL-POOLS (قرار محمد ٣:٥٥م): المالك ٨٠٪ ثابت · ديزل الباقي ٢٣٪ · الوكيل والتأمين من ديزل.
+    const owner = r2(B * c.owner);
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
+    const dieselTotal = r2(T - owner);                          // ديزل = الباقي (فيه الإداري)
+    const dieselNetAfter = r2(r2(dieselTotal - agent) - _insAmt);   // صافي ديزل بعد الوكيل والتأمين
+    const commissionNet = r2(dieselNetAfter - admin);
     const preVat = r2(T + extras + _ownerExp);
     if (owner < 0) {
       return { ok: false, code: 'OWNER_NEGATIVE', client_price: T, base_b: B, pct_basis: 'm436',

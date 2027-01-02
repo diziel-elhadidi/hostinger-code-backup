@@ -7,7 +7,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'bol508-'));
 process.env.DATA_DIR = TMP;
 
-const SETTINGS = {};   // k -> v (زي جدول settings)
+const SETTINGS = { vat_rate: 0.14 };   // k -> v (زي جدول settings)
 function makeStmt(sql) {
   const s = String(sql || '');
   return {
