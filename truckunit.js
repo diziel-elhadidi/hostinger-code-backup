@@ -13,7 +13,13 @@ const NEEDS_TRAILER = ['تريلا', 'جرار'];
 const norm = (v) => String(v == null ? '' : v).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 const canonType = (v) => { const n = norm(v); if (n === norm('جامبو')) return 'جامبو'; if (n === norm('تريلا') || n === 'ترله' || n === norm('ترلة')) return 'تريلا'; if (n === norm('جرار')) return 'جرار'; return String(v == null ? '' : v).trim(); };
 const needsTrailer = (type) => NEEDS_TRAILER.map(norm).includes(norm(canonType(type)));
-const allowedType = (type) => TYPES.map(norm).includes(norm(canonType(type)));
+// TRUCK-TYPE-GATE-SECOND-LIST (٢ يناير ٢٠٢٧، قرار main): قايمة تانية غير typecode كانت بترفض
+// أسماء الجسم اللي في الأسطول («جوانب» · «ستائر» · «مسطح»). القبول بقى من المصدر الواحد (typecode)،
+// وcanonType/needsTrailer زي ما هما — متطلبات المقطورة ما اتغيّرتش في بند قبول.
+const allowedType = (type) => {
+  try { if (require('./typecode').codeOf(type)) return true; } catch (e) { /* لو typecode وقع، نرجع للقايمة المحلية */ }
+  return TYPES.map(norm).includes(norm(canonType(type)));
+};
 
 // TRUCK-TYPE-BODY-CONFUSED (٣١ ديسمبر ٢٠٢٦): الـ١٢ عربية على برود مسجلين بأنواع أجسام
 // (ستائر · جوانب · مسطح · مبردة) في خانة «نوع العربية». قرار محمد: النوع = جامبو · تريلا · جرار،
