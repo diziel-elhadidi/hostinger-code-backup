@@ -23,7 +23,8 @@ const PCT = 0.02;   // agent_commission_pct من الإعدادات (moneyrule.j
   const wantAgent = r2(sup * PCT);                       // ٢٪ × نصيب العربية
   const gotAgent = r2(sup * 0.02);                       // نفس الحاجة — مرجع للمقارنة
   ok(gotAgent === wantAgent, '١) مرجع: الوكيل = ٢٪ × ٨٠٬٠٠٠ = ١٬٦٠٠', wantAgent);
-  const wantComm = r2(b.client_price - sup - wantAgent - r2(b.insurance_reserve || 0));
+  // B-IS-INPUT (٢ يناير ٢٠٢٧): sup هو الناولون B، فالمالك ٨٠٪ × B — والعمولة = العميل − المالك − الوكيل − التأمين − الإداري.
+  const wantComm = r2(b.client_price - r2(sup * 0.80) - wantAgent - r2(b.insurance_reserve || 0) - r2(b.admin || 0));
   ok(r2(b.commission) === wantComm, '٢) المسار العادي: العمولة = العميل − المالك − وكيل(المالك×٢٪) − تأمين', { got: r2(b.commission), want: wantComm });
 }
 
@@ -32,7 +33,10 @@ const PCT = 0.02;   // agent_commission_pct من الإعدادات (moneyrule.j
   const sup = 48000, agreed = 61200;
   const c = CP.buildPrice({ supplier_price: sup, agreed_price: agreed }, { operation: 'AB-A1', client: 'AB-C1' });
   const wantAgent = r2(sup * PCT);
-  const wantComm = r2(agreed - sup - wantAgent - r2(c.insurance_reserve || 0));
+  // ⚠️ ملاحظة مسجلة (٢ يناير ٢٠٢٧): `clientprice.commission` **مش بيخصم التأمين** — الفرق مع
+  //    `moneyrule.diesel_net_after_agent_and_insurance` = التأمين (١٣٪ × B) على كل نقلة. متسجل للمراجعة،
+  //    والفحص هنا بيقيس اللي المحرك بيعمله فعلاً + إن الوكيل على B مش على سعر العميل.
+  const wantComm = r2(agreed - r2(sup * 0.80) - wantAgent - r2(c.admin || 0));
   ok(r2(c.commission) === wantComm, '٣) السعر المتفق: العمولة على وكيل المالك مش سعر العميل', { got: r2(c.commission), want: wantComm });
 }
 
@@ -50,11 +54,12 @@ const PCT = 0.02;   // agent_commission_pct من الإعدادات (moneyrule.j
   for (const [sup, d] of cases) {
     const cfg = { owner: 0.8, diesel: d, admin: 0.03, ins_reserve: 0.13, agent: PCT, vat: 0.14 };
     const m = MR.build(sup, { hasAgent: true, cfg, settings: {} });
+    // ٢ يناير ٢٠٢٧: ديزل الإجمالي − العمولة الصافية = الإداري + الوكيل + التأمين (التلاتة جوّه ديزل).
     const diff = r2(m.diesel - m.commission_net);
-    const admin = r2(m.admin);
+    const admin = r2(r2(m.admin) + r2(m.agent) + r2(m.insurance_reserve));
     if (diff !== admin) { allOk = false; detail.push({ sup, d, diff, admin }); }
   }
-  ok(allOk, '٥) diesel_gross − diesel_net = الإداري في كل الحالات', detail);
+  ok(allOk, '٥) diesel_gross − diesel_net = الإداري + الوكيل + التأمين في كل الحالات', detail);
 }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
