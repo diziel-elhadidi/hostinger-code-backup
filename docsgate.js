@@ -116,17 +116,20 @@ function loadAll() {
 // «شغال» مش `=== true` بس.
 const TRUES = [true, 1, '1', 'true', 'نعم', 'on'];
 const FALSES = [false, 0, '0', 'false', 'لا', 'off', '', null, undefined];
-function enforce() {
+// DOC-GATE-FAILCLOSED-MESSAGE (٢ يناير ٢٠٢٧، أمر main): البوابة fail-closed صح أمنيًا، بس **السبب** لازم يبان.
+//   `enforce()` بترجّع bool — و`true` معناها إما «الإعداد مفعّل صريح» أو «الإعداد مش مضبوط/مش مفهوم/قراءته فشلت».
+//   الاتنين بيقفلوا، بس الأول قرار محمد والتاني عطل إعداد. `gateState()` بيرجّع السبب عشان الشاشة تفرّق.
+const gateState = () => {
   let v;
-  try { const S = D.getSettings() || {}; v = S.docs_gate_enforce; } catch (e) {
-    // فشل قراءة الإعدادات = مقفول (مش مفتوح)، وبنكتب سبب — مش صمت
-    try { require('./auditfail').write({ action: 'docs_gate_read_failed', entity: 'settings', entity_id: 'docs_gate_enforce' }, e); } catch (x) {}
-    return true;
+  try { v = (D.getSettings() || {}).docs_gate_enforce; } catch (e) {
+    try { require('./auditfail').write({ action: 'docs_gate_read_failed', entity: 'settings', entity_id: 'docs_gate_enforce' }, e); } catch (x) { }
+    return { on: true, reason: 'read_failed' };
   }
-  if (TRUES.some((t) => v === t)) return true;
-  if (FALSES.some((f) => v === f)) return false;
-  try { require('./auditfail').write({ action: 'docs_gate_value_unknown', entity: 'settings', entity_id: 'docs_gate_enforce', value: String(v) }); } catch (x) {}
-  return true;   // قيمة مش مفهومة = مقفول
-}
+  if (TRUES.some((t) => v === t)) return { on: true, reason: 'on' };
+  if (FALSES.some((f) => v === f)) return { on: false, reason: 'off' };
+  try { require('./auditfail').write({ action: 'docs_gate_value_unknown', entity: 'settings', entity_id: 'docs_gate_enforce', value: String(v) }); } catch (x) { }
+  return { on: true, reason: v === undefined ? 'key_missing' : 'unknown' };
+};
+function enforce() { return gateState().on; }
 
-module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };
+module.exports = { gateState, stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };
