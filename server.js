@@ -212,12 +212,7 @@ function getUser(req, area) {
   const _staffSess = a && !EXT_ROLES_CK.includes(a.role) ? a : null;
   const _extSess = extB || extA;
   const _areaExt = ['client', 'supplier', 'driver', 'agent', 'portal'].includes(String(area || '').toLowerCase());
-  // CHAT-AREA-SESSION (٢ يناير ٢٠٢٧): صفحة محادثة الرحلة (public/chat.js) بتبعت x-app-area: chat،
-  //   و«chat» مش من مناطق الأطراف (_areaExt) — فالسيرفر كان بياخد جلسة الموظف (sid) لو موجودة
-  //   على نفس المتصفح، والمحادثة بترجع ٤٠٣ «ليس لديك صلاحية» لعميل هو طرف فعلي في النقلة.
-  //   المقاس على تيست: نفس الطلب بـarea=chat ⇒ 403، وبـarea=client ⇒ 200، و/api/meta بـarea=chat
-  //   بيرجّع حساب الموظف. المحادثة سطح أطراف دايمًا ⇒ /api/chat ياخد جلسة الطرف (csid) الأول.
-  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|chat|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
+  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
   const r = (_areaExt || _pathExt) ? (_extSess || _staffSess) : (_staffSess || _extSess);
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:209' }); /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:209' });} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
@@ -3981,6 +3976,33 @@ function pillsBody(u) {
     D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(_u.username || '').toLowerCase(), on, D.now());
     D.audit(_u.username, 'demo_pref_set', 'users', _u.username, { on });
     return send(res, 200, { ok: true, on: !!on }), true; }
+  // STAFF-ACCOUNT-NO-SCREEN (٢ يناير ٢٠٢٧): فورم الموظفين كان بيعمل موظف من غير حساب دخول،
+  //   واليوزر كان بيتعمل من شاشة تانية لوحده. هنا الاتنين بيتعملوا في **معاملة واحدة**:
+  //   لو حساب الدخول فشل (اسم مستخدم مكرر · دور غلط · باسورد ضعيف) الموظف مايتعملش — مفيش نص حساب.
+  //   الباسورد بيتخزّن هاش بس، ومش بيرجع في الرد ولا في أي لوج.
+  if (p[0] === 'employees' && p[1] === 'account' && method === 'POST') {
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('إنشاء حساب موظف للإدارة فقط');
+    const b = (await readBody(req)) || {};
+    const emp = (b.employee && typeof b.employee === 'object') ? b.employee : {};
+    const acc = (b.account && typeof b.account === 'object') ? b.account : {};
+    const un = String(acc.username || '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(un)) throw bad('اسم المستخدم: حروف إنجليزية وأرقام فقط (3-30)');
+    if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(un)) throw bad('اسم المستخدم موجود — اختار اسم تاني');
+    const _RR2 = require('./roles');
+    if (!(M.ROLES[acc.role] || (_RR2.LEAD || {})[acc.role])) throw bad('الدور غير صحيح: «' + String(acc.role || '') + '» — اختاره من القايمة');
+    if (typeof _RR2.isDisabledRole === 'function' && _RR2.isDisabledRole(acc.role)) throw bad('هذا الدور متعطّل — مش ينفع يتسند لحساب جديد');
+    require('./pwpolicy').assert(acc.password, 'staff', bad);
+    let _code = null, _uid = null;
+    D.tx(() => {
+      const { out } = prepare('employees', emp, u, null);
+      _code = D.insert('employees', out, u.username);
+      const _h = D.hashPw(acc.password);
+      _uid = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,employee,must_change,active,created_at) VALUES(?,?,?,?,?,?,1,1,?)')
+        .run(un, String(emp.name || un), acc.role, _h.salt, _h.hash, _code, D.now()).lastInsertRowid;
+    });
+    D.audit(u.username, 'staff_account_create', 'employees', _code, { username: un, role: acc.role });
+    return send(res, 200, { ok: true, code: _code, username: un }), true;
+  }
   if (p[0] === 'users') {
     if (u.role !== 'admin') throw forbid();
     // D8: طلبات «ضيف إيميل» — حساب قديم مالوش إيميل بيسجّل طلب، والأدمن بيعتمده أو يرفضه من هنا
@@ -5161,6 +5183,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (await POD.serve(p, method, u, req, res, { send, forbid, bad, nf, readBody, M, K })) return true;
   if (p[0] === 'operations' && p[1] && ['settle', 'unsettle'].includes(p[2]) && method === 'POST') {
+    { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }   // DOCSCORE-ENFORCE: فلوس على عربية/سواق تحت الحد = مرفوضة
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة'); const b = await readBody(req); stepup(u, b);   // PH-14-F05: اعتماد الصرف
     if (p[2] === 'settle') {
       if (!SC.acctApprove(u)) throw forbid('اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط');
@@ -5170,10 +5193,6 @@ const SETTINGS_NOT_SAVED = [];
         const _AP = require('./linking').canApprovePayment(o, u, { authority: 'role' });
         if (!_AP.ok) { const _e = forbid(_AP.why); _e.code = _AP.code || 'approve_denied'; throw _e; }
       }
-      // DOCSCORE-ORDER (أمر main ٢ يناير ٢٠٢٧): «مين له حق يعمل ده» قبل «هل بياناته مكتملة».
-      //   بوابة التوثيق كانت بتشتغل قبل فحص الصلاحية، فسواق توثيقه ناقص كان بياخد ٤٠٠ «وثّق نفسك»
-      //   بدل ٤٠٣ «مش من حقك تعتمد صرفك» — الرسالة الغلط بتبلّغ عن العيب الغلط.
-      { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }
       if (o._periodic) throw bad('هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.');
       if (o._settled) throw bad('النقلة معتمدة للصرف بالفعل'); if (!o._due) throw bad('النقلة ملغاة أو غير معتمدة من الإدارة بعد');
       { const pm = K.pendingMsg(o); if (pm) throw bad(pm); }   // فحص موحّد: كل البنود المعلّقة بتمنع التسوية، الرسالة بتسمي كل بند ومين مستنياه
@@ -5218,8 +5237,7 @@ const SETTINGS_NOT_SAVED = [];
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }
-    if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط');
-    { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }   // DOCSCORE-ORDER: بعد الصلاحية زي settle if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
+    if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
     if (o._slinked > 0) throw bad('توجد دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
     D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) { require('./procsafe').note('swallowed_read', e1, { where: 'server.js:4873' });} });
@@ -6163,20 +6181,6 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       || /^\/downloads(\/|$)/i.test(String(f || ''))
       || /^\/(site-preview|site-preview-v1|guide|preview)\/(privacy|account-deletion)\/?$/i.test(String(f || ''));
     if (_denied && req.method === 'GET') { res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Forbidden'); } }
-  // SW-404 (٢ يناير ٢٠٢٧): عامل الخدمة اتنقل من public/sw.js لـtemplates/sw.js، بس فحص الوجود تحت
-  //   لسه بيبص على public/sw.js — فكان بيرجع 404 قبل ما يوصل لهاندلر /sw.js خالص.
-  //   النتيجة المقاسة على برود: GET https://dashboard.diziel.app/sw.js = 404، وpush_subs = صفر في
-  //   البيئتين — يعني مفيش Web Push خالص لأي جهاز (ولا للعميل ولا للتطبيقات).
-  //   الحل: الهاندلر بيتنفذ قبل فحص الوجود لأنه بيقرا من templates/ مش من public/.
-  if (f === '/sw.js') {
-    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
-    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
-    try {
-      const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
-      res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
-      return res.end(swSrc);
-    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:sw.js' }); }
-  }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
@@ -6194,6 +6198,13 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' }));
       return res.end(htm);
     } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5764' }); }
+  }
+  if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
+    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
+    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
+    const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
+    res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
+    return res.end(swSrc);
   }
   const longLived = appVFile ? 'public, max-age=31536000, immutable' : url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
@@ -6646,7 +6657,16 @@ async function handle(req, res) {
   if (require('./paylink').publicRoute({ req, res, url })) return;   // صفحة نتيجة الدفع (عامة بالتوكن، من غير جلسة)
   // STAFF-DASHBOARD-LINK-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): لينك /staff/ على برود كان بيروح /download
   // (لوحة الموظفين اختفت من المسار اللي الناس بتستخدمه). المسار بيفضل هو، والتحويل بيروح للتطبيق نفسه.
-  if (req.method === 'GET' || req.method === 'HEAD') { if (/^\/staff\/?$/.test(String(url.pathname || ''))) { res.writeHead(302, { Location: '/app/staff/', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
+  // DEF-051 (٢ يناير ٢٠٢٧): /staff/ كان بيتحوّل إجباريًا لـ/app/staff/ (تطبيق فلاتر) ⇒ مفيش حساب
+  //   موظف أو مالك يقدر يفتح لوحة الويب. المسار بقى يخدم **قشرة SPA نفسها** (public/index.html)
+  //   من غير تحويل الـSEO بتاع الصفحة الرئيسية — وAPP = 'staff' من مسار المتصفح.
+  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/staff\/?$/.test(String(url.pathname || ''))) {
+    try {
+      const _html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+      res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
+      return res.end(_html);
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:def051-staff' }); }
+  }
   if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
