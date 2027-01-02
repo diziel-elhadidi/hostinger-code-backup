@@ -75,11 +75,13 @@ function docsInfo(code) {
   try { d = RQ.clientDocs(client); } catch (e) { d = { kind: null, need: [], missing: [], unapproved: [], why: (e && e.message) || '' }; }
   // أسماء أنواع المستندات المطلوبة وبوادئها في المرفقات (نفس مطابقة reqquote)
   const IV = require('./idverify');
-  const aliases = (k) => (k === IV.NID ? ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'] : k === IV.CR ? ['السجل التجاري', 'سجل تجاري'] : k === IV.TAX ? ['البطاقة الضريبية', 'بطاقة ضريبية'] : [k]);
+  // DOC-KIND-MISMATCH (٢ يناير ٢٠٢٧): المطابقة بالتطبيع (attachkinds — مصدر واحد) بدل قوايم أسماء مكتوبة هنا.
+  const _AK = require('./attachkinds'); const _ck = (x) => _AK.canonKind(x, null) || String(x || '');
+  const aliases = (k) => (_ck(k) === _ck(IV.NID) ? ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'] : _ck(k) === _ck(IV.CR) ? ['السجل التجاري', 'سجل تجاري'] : _ck(k) === _ck(IV.TAX) ? ['البطاقة الضريبية', 'بطاقة ضريبية'] : [k]);
   let rows = [];
   try { rows = D.db.prepare("SELECT id,kind,COALESCE(review,'') review,review_by,review_at,review_note FROM attachments WHERE entity='parties' AND ref_code=?").all(client); } catch (e) { rows = []; }
   const need = Array.isArray(d.need) ? d.need : [];
-  const rejected = need.filter((n) => rows.some((x) => aliases(n).includes(String(x.kind || '')) && String(x.review) === 'مرفوض'));
+  const rejected = need.filter((n) => rows.some((x) => aliases(n).some((a) => _ck(a) === _ck(x.kind)) && String(x.review) === 'مرفوض'));
   const last = rows.slice().sort((a, b) => String(b.review_at || '').localeCompare(String(a.review_at || '')))[0] || null;
   let state = DOCS_PASSED;
   if (!d.kind) state = DOCS_MISSING;
@@ -182,10 +184,12 @@ function reviewDocs(code, o) {
   if (info.state === DOCS_MISSING) { const e = new Error('وثائق العميل ناقصة: ' + ((info.missing || []).join('، ') || info.why || 'غير مكتملة') + ' — مفيش قبول أو رفض لمستند مش مرفوع.'); e.status = 409; throw e; }
   const PD = require('./partydocs');
   const IV = require('./idverify');
-  const aliases = (k) => (k === IV.NID ? ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'] : k === IV.CR ? ['السجل التجاري', 'سجل تجاري'] : k === IV.TAX ? ['البطاقة الضريبية', 'بطاقة ضريبية'] : [k]);
+  // DOC-KIND-MISMATCH (٢ يناير ٢٠٢٧): المطابقة بالتطبيع (attachkinds — مصدر واحد) بدل قوايم أسماء مكتوبة هنا.
+  const _AK = require('./attachkinds'); const _ck = (x) => _AK.canonKind(x, null) || String(x || '');
+  const aliases = (k) => (_ck(k) === _ck(IV.NID) ? ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'] : _ck(k) === _ck(IV.CR) ? ['السجل التجاري', 'سجل تجاري'] : _ck(k) === _ck(IV.TAX) ? ['البطاقة الضريبية', 'بطاقة ضريبية'] : [k]);
   const rows = D.db.prepare("SELECT * FROM attachments WHERE entity='parties' AND ref_code=?").all(String(r.client || ''));
   const need = info.need || [];
-  const targets = rows.filter((x) => need.some((n) => aliases(n).includes(String(x.kind || ''))));
+  const targets = rows.filter((x) => need.some((n) => aliases(n).some((a) => _ck(a) === _ck(x.kind))));
   if (!targets.length) { const e = new Error('مفيش مستندات مرفوعة على العميل للمراجعة.'); e.status = 409; throw e; }
   const reason = String(o.reason || '').trim();
   if (decision === 'reject' && reason.length < 5) { const e = new Error('سبب الرفض إجباري (٥ حروف على الأقل) — العميل لازم يعرف يصلح إيه.'); e.status = 400; throw e; }

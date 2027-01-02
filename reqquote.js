@@ -41,8 +41,11 @@ function clientClass(code) {
 
 function clientDocs(code) {
   const rows = D.db.prepare("SELECT id, kind, COALESCE(review,'') AS review FROM attachments WHERE entity='parties' AND ref_code=?").all(String(code));
-  const has = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')));
-  const approved = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')) && String(r.review) === DOC_APPROVED);
+  // DOC-KIND-MISMATCH (٢ يناير ٢٠٢٧): المقارنة بالتطبيع (attachkinds — مصدر واحد) بدل المطابقة الحرفية.
+  const _AK = require('./attachkinds'); const _ck = (x) => _AK.canonKind(x, null) || String(x || '');
+  const _hit = (kinds, r) => kinds.some((k) => _ck(k) === _ck(r.kind));
+  const has = (kinds) => rows.some((r) => _hit(kinds, r));
+  const approved = (kinds) => rows.some((r) => _hit(kinds, r) && String(r.review) === DOC_APPROVED);
   const cc = clientClass(code);
   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): قايمة المطلوب من مصدر واحد — idverify.requirements — مش قايمة تالتة هنا.
   //   فرد = بطاقة الرقم القومي · شركة = السجل التجاري + البطاقة الضريبية (زي meta.js وidverify).
