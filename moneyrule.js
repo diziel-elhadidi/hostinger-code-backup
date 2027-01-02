@@ -437,7 +437,14 @@ function split(clientPrice, ownerPrice, opts) {
   // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
   //   دليل محمد: «نقلة ب ١٠٠٬٠٠٠ · العميل يدفع ١٠٣٬٠٠٠» ⇒ الإداري ٣٪ × سعر المالك.
   //   قبل كده كان adminBase = T، فأي سعر داخل فيه الإداري كان بيتضاعف (١٠٣٬٠٠٠ ⇒ إداري ٣٬٠٩٠ بدل ٣٬٠٠٠).
-  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : T;
+  // ADMIN-BASE-DEFAULT-B (أمر main ٢ يناير ٢٠٢٧): الافتراضي بقى **B** (الناولون) مش T.
+  //   الافتراضي الصامت على T هو اللي خلّى الإداري ٢٬٤٠٠ على B = ١٠٠٬٠٠٠ بدل ٣٬٠٠٠. أي نداء بيستخدم
+  //   الافتراضي بيتسجّل في اللوج — الافتراض الصامت ممنوع (نفس فكرة DEFAULT_VAT_RATE).
+  const _adminBaseGiven = +o.adminBase > 0;
+  if (!_adminBaseGiven) {
+    try { require('./procsafe').note('default_admin_base', { base: 'B', b: B, t: T, where: 'moneyrule.js:split' }); } catch (e) { }
+  }
+  const adminBase = _adminBaseGiven ? r2(+o.adminBase) : r2(B);
   const admin = r2(adminBase * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
   const ruleClient = r2(ownerGross + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
@@ -445,7 +452,7 @@ function split(clientPrice, ownerPrice, opts) {
   // ADMIN-NOT-DOUBLE (١ يناير ٢٠٢٧، أمر main): لما السعر الجاي **شامل** الإداري (adminBase مسجّل وأصغر من T)
   //   الإداري متحسب جوّه T خلاص — فمايتضافش تاني على ديزل. قبل كده: ٨٠٬٠٠٠+١٣٬٠٠٠+١٬٦٠٠+ديزل = ١٠٦٬٠٠٠
   //   على عميل بيدفع ١٠٣٬٠٠٠. الإداري بيتضاف لما T يبقى **قبل** الإداري بس.
-  const _TIncludesAdmin = +o.adminBase > 0 && r2(+o.adminBase) < r2(T);
+  const _TIncludesAdmin = _adminBaseGiven ? (r2(+o.adminBase) < r2(T)) : (r2(B) < r2(T));
   const dieselTotal = r2(_TIncludesAdmin ? commissionNet : commissionNet + admin);   // اللي ديزل بتقبضه (فيه الإداري)
   const preVat = r2((_TIncludesAdmin ? T : T + admin) + extras + ownerExpenses);   // المصاريف على العميل — جوّه الوعاء قبل الضريبة
   const vat = r2(preVat * c.vat);
