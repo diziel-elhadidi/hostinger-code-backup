@@ -1240,13 +1240,22 @@ function update(e, code, patch, user) {
   // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
   { const _st0 = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
     const MONEY = /price|amount|total|net|rate|cost|commission|tip|vat|amt|mablagh|qema/i;
-    const chMoney = keys.filter(k => MONEY.test(k) && String((_beforeRow || {})[k] == null ? '' : (_beforeRow || {})[k]) !== String(patch[k] == null ? '' : patch[k]));
+    // CONFIRM-STAMP-NOT-MONEY (٢ يناير ٢٠٢٧): أختام تأكيد السعر (price_confirmed_at/by) **مش مبالغ** —
+    //   كتابتها مش تعديل مبلغ، وكانت بتتقري كـ«تعديل فلوس» فتمنع العميل من تأكيد السعر على عرض معتمد.
+    //   أي تغيير فعلي في price/amount نفسه بيفضل يطلب سبب مكتوب زي ما هو.
+    const MONEY_STAMP = /^price_confirmed_(at|by)$/i;
+    // EDIT-REASON-BODY-TOO (٢ يناير ٢٠٢٧): سبب التعديل اللي بييجي مع نفس الحقول (price_reason/reason/edit_reason)
+    //   كان بيتحسب للواجهة بس؛ الجارد بيقرا الهيدر/السياق، فكان بيرمي ٤٠٠ حتى لما السبب مكتوب في البودي.
+    //   و`price_reason` مش مبلغ — كان بيتعدّ ضمن حقول الفلوس المتغيرة.
+    const NON_MONEY_REASON = /^(price_reason|edit_reason|reason|docs_override_reason)$/i;
+    const _stR = (() => { const b = Object.assign({}, _st0); if (!b.reason && patch) { const r = patch.price_reason || patch.reason || patch.edit_reason; if (r != null && String(r).trim()) b.reason = String(r).trim(); } return b; })();
+    const chMoney = keys.filter(k => !MONEY_STAMP.test(k) && !NON_MONEY_REASON.test(k) && MONEY.test(k) && String((_beforeRow || {})[k] == null ? '' : (_beforeRow || {})[k]) !== String(patch[k] == null ? '' : patch[k]));
     if (chMoney.length) {
       const row = _beforeRow || {};
       const post = (e === 'ledger' && (SK.isApproved(row.review) || row.pay_at)) ||
         (e === 'offers' && (SK.isApproved(row.approval) || SK.keyOf(row.status) === 'approved')) ||
         (e === 'operations' && (['delivered', 'closed'].indexOf(String(SK.keyOf(row.status))) >= 0 || SK.isYes(row.settled)));
-      if (post) requireEditReason(_st0, { message: 'تعديل مبلغ بعد الإصدار أو التحصيل يحتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.', extra: { fields: chMoney } });   // EDIT-REASON-ONE-GATE
+      if (post) requireEditReason(_stR, { message: 'تعديل مبلغ بعد الإصدار أو التحصيل يحتاج سبب مكتوب — اكتبه في خانة السبب أو الهيدر X-Edit-Reason.', extra: { fields: chMoney } });   // EDIT-REASON-ONE-GATE
       if (!_st0.approved_by) {
         const gs = getSettings() || {}; const pctThr = Number(gs.edit_approval_pct || 5), amtThr = Number(gs.edit_approval_amount || 50000);
         const bad = chMoney.filter(k => { const b = Number(row[k]), a = Number(patch[k]); if (!isFinite(a)) return false; if (!isFinite(b) || b === 0) return Math.abs(a) >= amtThr; return (Math.abs((a - b) / b) * 100) > pctThr || Math.abs(a - b) >= amtThr; });
