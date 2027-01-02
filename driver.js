@@ -69,7 +69,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
   return { code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_ack_text: (() => { try { return require('./custodyack').ackTextInfo(); } catch (e) { return null; } })(), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     // UI-015 (2026-12-22): الشاشة كانت بتقرا can_load_photo/load_photos ومش بيوصلوا من السيرفر أبدًا
-    load_photos: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c; } catch (e) { return 0; } })(),
+    load_photos: (() => { try { return require('./loadphotos').count(o.code); } catch (e) { return 0; } })(),   // DRIVER-PHOTO-TWO-PATHS-SILENT: بيعدّ المكانين (المرفق + أحداث المراحل)
     recv_name: o.recv_name || '', recv_sign: o.recv_sign || '',   // TRIP-13: إقرار استلام المستلم — الشاشة تعرف مسجل ولا ناقص
     can_load_photo: ['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || '')),
     load_arrived_at: o.load_arrived_at || null, load_done_at: o.load_done_at || null,
@@ -122,6 +122,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'ops' && p[2] && p[3] === 'accept' && method === 'POST') {   // قبول/رفض السواق للرحلة (قرار محمد 2026-12-07)
       let ba = {}; try { ba = (await readBody(req, 4000)) || {}; } catch (e) { ba = {}; }
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
+      catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+    }
+    // DRIVER-ACCEPT-BODY-ONLY-OK (٤٠٢٥): التطبيق بينادي POST /api/driver/accept والكود في الـbody،
+    // والسيرفر كان عنده /api/driver/ops/<code>/accept بس ⇒ ٤٠٤ لكل ضغطة «قبول» من التطبيق.
+    // نفس المعالج (OA.decideDriver) مش نسخة تانية، والمسار القديم شغال زي ما هو.
+    if (p[1] === 'accept' && !p[2] && method === 'POST') {
+      let ba = {}; try { ba = (await readBody(req, 4000)) || {}; } catch (e) { ba = {}; }
+      const _oc = String(ba.code || ba.trip_code || ba.op || ba.operation || '').trim();
+      if (!_oc) throw bad('اكتب كود الرحلة في code — أو استخدم POST /api/driver/ops/<code>/accept');
+      try { const ra = OA.decideDriver(u, d.code, _oc, ba.ok === true, ba.note); return send(res, 200, ra), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
     if (p[1] === 'arrive-load' && method === 'POST') {   // UI-017 (2026-12-22): الشاشة كانت بتنادي مسار مش موجود ⇒ 404 ووقت الوصول مش بيتسجل
@@ -308,7 +318,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!asked) { try { D.audit(u.username, 'stage_no_code', 'operations', cur.code, null); } catch (e) {} }
       // الـalias بيحسب المرحلة بنفسه (الويب القديم مابيبعتش `to`)، والباقي زي ما هو.
       if (!to || (!_arriveAlias && b.to !== to)) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
-      if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
+      if (to === 'تم التحميل') { const _lp = require('./loadphotos').count(cur.code); if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» أو من صور مرحلة التحميل في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية · DRIVER-PHOTO-TWO-PATHS-SILENT: البوابة بتقرا المسارين
       // EX-098 (2026-12-12): المراحل لا تعدي قبل قبول السائق وموافقة مالك الشاحنة — نفس بوابة opsaccept
       if (String(cur.driver_ok || '') === 'لا') throw bad('أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.');
       if (String(cur.owner_ok || '') === 'لا' && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر') throw bad('المورد رفض السعر. كلّم غرفة التشغيل.');
@@ -360,7 +370,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); const _tv = tripView(c, Object.assign({}, cur, { status: to })); const _out = { ok: true, status: to, stage_no: _tv.stage_no, stage_index: _tv.stage_index, driver_stages: _tv.driver_stages }; IDM.save(u.id, 'driver/status', _ik, _out); return send(res, 200, _out), true;
     }
-    if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
+    if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code), enforce: (() => { try { return require('./docsgate').enforce(); } catch (e) { return true; } })() }), true;
     if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يبقى سجلًا)
       if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
       const b = await readBody(req, require('./uploadlimits').BODY_MAX);   // UI-152: نفس حد الواجهة (٢٠ ميجا للملف)

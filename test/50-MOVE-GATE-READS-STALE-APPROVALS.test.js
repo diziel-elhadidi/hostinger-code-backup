@@ -8,10 +8,15 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } else con
 const S = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
 const P = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
 const C = fs.readFileSync(path.join(__dirname, '..', 'clientapprove.js'), 'utf8');
-const sel = (S.match(/SELECT code, truck, driver[^']*FROM operations WHERE code=\?/) || [''])[0];
-ok(/owner_ok/.test(sel) && /driver_ok/.test(sel), '١) استعلام بوابة التحرك بيجيب owner_ok و driver_ok');
-ok(/price_mode/.test(sel), '٢) وبيجيب price_mode (بوابة المالك بتقرأه)');
-ok(/client_ok, owner_ok, driver_ok, price_mode, status FROM operations/.test(S), '٢-ب) الراوت نفسه بيبعت الصف كامل لـmoveReadyOf');
+// ٢ يناير ٢٠٢٧ (DOCS-GATE-3962): الاستعلام بقى بأسماء مختصرة (o.) وLEFT JOIN على offers عشان
+// بوابة مستندات العميل تقرا العميل (العميل مش عمود على operations). نفس المعنى اللي التيست بيقيسه
+// — إن الصف اللي بيتقرا فيه owner_ok/driver_ok/price_mode — فالتأكيدات اتحدّثت على الشكل الجديد،
+// مش اتشالت: التيست كان بيثبّت نص الاستعلام نفسه، والنص اتغيّر بقرار مبرَّر.
+const sel = (S.match(/SELECT o\.code, o\.truck, o\.driver[^']*FROM operations o[^']*/) || [''])[0];
+ok(/o\.owner_ok/.test(sel) && /o\.driver_ok/.test(sel), '١) استعلام بوابة التحرك بيجيب owner_ok و driver_ok');
+ok(/o\.price_mode/.test(sel), '٢) وبيجيب price_mode (بوابة المالك بتقرأه)');
+ok(/f\.client AS client/.test(sel), '٢-أ) وبيجيب العميل من العرض (بوابة مستندات العميل)');
+ok(/o\.client_ok, o\.owner_ok, o\.driver_ok, o\.price_mode, o\.status FROM operations o/.test(S), '٢-ب) الراوت نفسه بيبعت الصف كامل لـmoveReadyOf');
 ok(/_need\(o\) \? null : o/.test(S), '٢-ج) دفاع: صف ناقص بيتقرا تاني من القاعدة');
 ok(/MOVE-GATE-READS-STALE-APPROVALS/.test(S), '٣) تعليق البند موجود عند الاستعلام');
 ok(!/if \(!o\.client_ok\) throw bad\('هذه الرحلة لا تحتاج موافقتك على السيارة'\)/.test(P), '٤) العميل مش بياخد ٤٠٠ لما client_ok فاضي');
