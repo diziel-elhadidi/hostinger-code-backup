@@ -5320,7 +5320,7 @@ const SETTINGS_NOT_SAVED = [];
   // 2026-12-21 (أمر main): brief=1 على القايمة الكاملة — نفس الصفوف بنفس العدد، وأعمدة البورد بس.
   // الحقول دي هي اللي الكارت والأعمدة والفلاتر والبحث على لوحة العمليات بيقروا منها (public/app.js: BOARD_CFG.operations).
   // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
-  const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
+  const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch', 'receiver_name'] };   // TRIP-RECEIVER-NAME-EMPTY-WARNING: التحذير محتاج الحقل في القايمة المختصرة
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
     // SAMPLE-ROWS-NOT-IN-MONEY (١ يناير ٢٠٢٧، قرار محمد عبر main): الصفوف التجريبية (`dash_sample`)
     //   ممنوعة في الكيانات المالية — «فاضية» أصدق من «صف مقترح». في غير المالي تفضل، والسيرفر بيوسمها
