@@ -271,6 +271,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             try { D.audit('api:' + k.name, 'credit_hold_would_reject', 'offers', offerCode, { error: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
           }
         } }
+      // DIST-GATE (٢ يناير ٢٠٢٧، قرار main): مسار الـAPI بيعمل عرض + نقلة في نفس اللحظة والعرض من
+      // غير سعر ⇒ خروج طلب للتنفيذ بلا تسعير مؤكد. اتقفل بالبوابة زي أي مسار تاني. محمد: «مرحلة
+      // تجريبية مافيش أي مستخدمين» فالإقفال مش بيقطع حد؛ يتفتح بشرط سعر لما التكامل يشتغل.
+      require('./orderflow').assertDistributable(offerCode, { username: 'api:' + k.name });
       const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };

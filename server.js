@@ -825,6 +825,15 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!_of) throw bad('كود العرض «' + String(full.offer).trim() + '» مش موجود');
     if (!String(_of.client || '').trim()) throw bad('العرض ' + _of.code + ' بدون عميل — حدّد العميل على العرض أولًا، ثم حوّله إلى شحنة. البوليصة تخص العميل ولا يمكن إصدارها بلا مالك.');
   }
+  // DIST-GATE (٢ يناير ٢٠٢٧ — محمد 343943013، تصحيح main ٣:٥١م): نقلة جديدة على عرض = **خروج الطلب
+  // للتنفيذ**. مفيش خروج غير والتسعير مؤكد والأطراف مؤكدين والمصاريف والعطلات كاملة، وتأكيد المبيعات
+  // والأوبريشن على باقي التفاصيل. البوابة جوه prepare() ⇒ بتمسك الإنشاء (٥٥٤٣) والتعديل (٥٦٩٦)
+  // والاستيراد (٥٤٩٦) كلهم. النقص مسموح على العرض نفسه، ممنوع لحظة تحويله لنقلة.
+  // التعديل على نقلة موجودة مش بيتقفل — التوزيع حصل خلاص.
+  if (e === 'operations' && !existing && String(full.offer || '').trim()) {
+    try { require('./orderflow').assertDistributable(String(full.offer).trim(), u); }
+    catch (_dg) { if (_dg && _dg.status) throw new HttpErr(_dg.status, _dg.message, _dg.extra); throw _dg; }
+  }
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
     if ('payload_tons' in out) { const v = out.payload_tons; out.payload_src = (v == null || v === '') ? null : 'admin'; out.payload_at = out.payload_src ? D.now() : null; }

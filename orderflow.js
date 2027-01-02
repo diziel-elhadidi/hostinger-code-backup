@@ -47,7 +47,8 @@ function ensure() {
   let have = new Set();
   try { have = new Set(D.db.prepare('PRAGMA table_info("offers")').all().map((r) => r.name)); } catch (e) { return; }
   if (!have.size) return;
-  for (const [name, type] of [['sales_emp', 'TEXT'], ['sales_assigned_at', 'TEXT'], ['sales_assigned_by', 'TEXT']]) {
+  // DIST-GATE (٢ يناير ٢٠٢٧، أمر محمد عبر main): أختام تأكيد الأوبريشن والمبيعات قبل التوزيع.
+  for (const [name, type] of [['sales_emp', 'TEXT'], ['sales_assigned_at', 'TEXT'], ['sales_assigned_by', 'TEXT'], ['dist_sales_confirmed_at', 'TEXT'], ['dist_sales_confirmed_by', 'TEXT'], ['dist_ops_confirmed_at', 'TEXT'], ['dist_ops_confirmed_by', 'TEXT']]) {
     if (have.has(name)) continue;
     try { D.db.exec('ALTER TABLE "offers" ADD COLUMN "' + name + '" ' + type); } catch (e) { /* موجود بالفعل */ }
   }
@@ -167,12 +168,121 @@ function clientSalesEmp(client) {
     return D.db.prepare("SELECT 1 FROM employees WHERE code=? AND role IN ('سيلز','sales')").get(c) ? c : '';
   } catch (e) { return ''; }
 }
+// ============================================================================
+// DIST-GATE (٢ يناير ٢٠٢٧ — محمد 343943013): «التسعير يتأكد قبل كل نقلة والأطراف يتأكد
+// حساباتهم والمصاريف والعطلات كاملين قبل توزيع الطلب… ويتم التأكيد من الأوبريشن والمبيعات».
+// **مكان البوابة (تصحيح main ٢ يناير ٣:٥١م):** لحظة خروج الطلب للتنفيذ = **إنشاء نقلة من عرض**
+// (server.js `prepare()` للإنشاء/التعديل/الاستيراد + public-api). مش على `assign()` — التوزيع على
+// مبيعات بيحصل **قبل** التسعير، والتسعير نفسه مرفوض من غير `sales_emp` (orderflow.js:335) ⇒ بوابة
+// على assign بتقفل الدورة (اتقاس: OFFER-NEEDS-SALES-ASSIGN ٤ فشل وOFFER-ACCEPT-E2E وقف عند التسعير).
+// «التأكيد من الأوبريشن والمبيعات على باقي التفاصيل» بيحصل قبل التوزيع — والتأكيد ده مستحيل يكون
+// على استلام المبيعات للطلب نفسه.
+//
+// الترشيح: المبيعات تأكد التسعير والعميل · الأوبريشن تأكد المالك/السواق والمصاريف والعطلات ·
+// الاتنين إجباريين. **القاعدة كلها هنا** — تتحوّل بكلمة واحدة، مفيش شرط منها مفرّق في الكود.
+// ============================================================================
+const DIST_RULE = {
+  requireBothSides: true,                     // تأكيد المبيعات وتأكيد الأوبريشن — الاتنين إجباريين
+  // حقل مش بيتكتب في التشغيل العادي مايبقاش شرط رفض (قاعدة main ٢ يناير): يبقى تحذير أو يتشال.
+  // **أرقام برود (٢ يناير ٣:٥٩م، قراءة بس):** ٥٢ طلب · ٤٤ منهم بسعر · ١٦ عميل **ولا واحد** عنده
+  // طريقة دفع مسجّلة · إعدادات برود مفيهاش `data_confirm_enforce` ولا `price_confirm_enforce`
+  // (يعني الاتنين على الافتراضي false — server.js:1074 وoffers-accept.js:91).
+  // ⇒ تأكيد السعر وتأكيد بيانات الأطراف بيقفلوا كرفض **لما المفتاح بتاعهم يتفتح**، وتحذير طول ما هو مقفول.
+  // طريقة دفع العميل مالهاش مفتاح في المنتج ⇒ تحذير دايمًا لحد ما محمد يقرر.
+  blockOn: { partyData: false, partyPay: false, priceConfirm: false },
+  // مفاتيح المنتج اللي بتحوّل البند من تحذير لرفض — نفس المفاتيح اللي بيستخدمها قبول العرض
+  flagFor: { priceConfirm: 'price_confirm_enforce', partyData: 'data_confirm_enforce' },
+  sides: {
+    sales: { key: 'sales', label: 'المبيعات', roles: ['sales', 'sales_mgr', 'admin', 'executive'] },
+    ops: { key: 'ops', label: 'الأوبريشن', roles: ['operations', 'ops_mgr', 'admin', 'executive'] },
+  },
+};
+const _nz = (v) => Number(v) > 0;
+// بند يمنع ولا ينبّه؟ ثابت DIST_RULE + مفتاح المنتج بتاعه (لو ليه مفتاح). القاعدة كلها هنا.
+function _distOn() {
+  const out = {};
+  const flagOn = (k) => { if (!k) return false; try { return !!require('./flags').flagOn((D.getSettings() || {})[k]); } catch (e) { return false; } };
+  for (const k of ['partyData', 'partyPay', 'priceConfirm']) out[k] = !!(DIST_RULE.blockOn[k] || flagOn(DIST_RULE.flagFor && DIST_RULE.flagFor[k]));
+  return out;
+}
+const _yes = (v) => ['نعم', 'yes', 'true', '1'].includes(String(v == null ? '' : v).trim().toLowerCase()) || String(v || '').trim() === 'نعم';
+
+// بيرجّع { ok, missing: [{key, label, who, why}] } — كل الناقص، مش أول واحد بس
+function distGate(code) {
+  const r = rowOf(code);
+  if (!r) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
+  const missing = [];
+  const warn = [];
+  const add = (key, label, who, why) => missing.push({ key: key, label: label, who: who, why: why });
+  const note = (key, label, who, why) => warn.push({ key: key, label: label, who: who, why: why });
+
+  // ١) التسعير: السعر موجود + العميل أكده كتابةً (نفس مصدر pricegate)
+  const on = _distOn();
+  if (!_nz(r.price)) add('price', 'التسعير', 'المبيعات', 'الطلب من غير سعر');
+  else if (!String(r.price_confirmed_at || '').trim()) (on.priceConfirm ? add : note)('price_confirm', 'تأكيد السعر من العميل', 'العميل (أو المبيعات بالنيابة)', 'السعر مكتوب والعميل لسه ما أكدوش كتابةً');
+
+  // ٢) الأطراف: طريقة دفع العميل + تأكيد البيانات (الوكيل والسواق مالهمش حساب صرف — بيأكدوا بياناتهم)
+  let pay = 0;
+  try { pay = (D.db.prepare('SELECT COUNT(*) c FROM client_pay_methods WHERE party_code=?').get(String(r.client || '')) || {}).c || 0; } catch (e) { pay = 0; }
+  if (!pay) (on.partyPay ? add : note)('party_pay', 'طريقة دفع العميل', 'العميل من بورتالهم', 'مفيش طريقة دفع مسجلة للعميل');
+  if (!String(r.data_confirmed_at || '').trim()) (on.partyData ? add : note)('party_data', 'تأكيد بيانات الأطراف', 'العميل والمالك والسواق والوكيل من بورتالهم', 'البيانات لسه ما اتأكدتش');
+
+  // ٣) المصاريف: مفيش صف ناقص (نوع + متحمّل + مبلغ > ٠)
+  let badExp = 0;
+  try { badExp = (D.db.prepare("SELECT COUNT(*) c FROM request_expenses WHERE offer_code=? AND (COALESCE(kind,'')='' OR COALESCE(bearer,'')='' OR COALESCE(amount,0)<=0)").get(String(r.code)) || {}).c || 0; } catch (e) { badExp = 0; }
+  if (badExp) add('expenses', 'المصاريف', 'الأوبريشن', badExp + ' صف مصروف ناقص (نوع/متحمّل/مبلغ)');
+
+  // ٤) العطلات: بند العطلة لو مفتوح لازم يكون كامل — نفس فحص الملف الشخصي للعطلة
+  if (String(r.det_on || '').trim()) {
+    if (!_nz(r.det_rate)) add('det_rate', 'سعر يوم العطلة', 'المبيعات', 'بند العطلة مفتوح من غير سعر يوم');
+    if (!String(r.det_bearer || '').trim()) add('det_bearer', 'مين يتحمل العطلة', 'المبيعات', 'بند العطلة مفتوح من غير متحمّل');
+  }
+
+  // ٥) تأكيد الأوبريشن والمبيعات
+  if (!String(r.dist_sales_confirmed_at || '').trim()) add('sales_confirm', 'تأكيد المبيعات على التفاصيل', DIST_RULE.sides.sales.label, 'لسه ما اتأكدش');
+  if (DIST_RULE.requireBothSides && !String(r.dist_ops_confirmed_at || '').trim()) add('ops_confirm', 'تأكيد الأوبريشن على التفاصيل', DIST_RULE.sides.ops.label, 'لسه ما اتأكدش');
+
+  return { ok: missing.length === 0, code: String(r.code || code), missing: missing, warn: warn };
+}
+function distGateMsg(g) {
+  const g2 = g || { missing: [], warn: [] };
+  const head = 'التوزيع ممنوع — ناقص ' + g2.missing.length + ' بند: ' + (g2.missing || []).map((m) => m.label + ' (' + m.who + ': ' + m.why + ')').join(' · ');
+  const tail = (g2.warn && g2.warn.length) ? (' — وللعلم (مش مانع): ' + g2.warn.map((m) => m.label + ' (' + m.who + ')').join(' · ')) : '';
+  return head + tail;
+}
+// نقطة الخروج للتنفيذ بتنادي دي: بترمي ٤٠٩ برسالة تقول كل الناقص ومين يكمّله
+function assertDistributable(offerCode, u) {
+  const g = distGate(offerCode);
+  if (g.ok) return g;
+  try { D.audit(String((u && u.username) || 'system'), 'dist_gate_blocked', 'offers', String(offerCode), { missing: g.missing.map((m) => m.key), warn: g.warn.map((m) => m.key) }); } catch (e) { }
+  const e = new Error(distGateMsg(g));
+  e.status = 409; e.extra = { code: 'DIST_GATE', missing: g.missing, warn: g.warn };
+  throw e;
+}
+// تأكيد جنب من الجانبين (المبيعات/الأوبريشن) — بيسجل مين وامتى في التدقيق وسجل المسار
+function confirmSide(code, side, u) {
+  const r = rowOf(code); if (!r) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
+  const sd = DIST_RULE.sides[side]; if (!sd) { const e = new Error('جهة تأكيد غير معروفة'); e.status = 400; throw e; }
+  const role = roleOf(u), roleFull = roleFullOf(u);
+  if (sd.roles.indexOf(role) < 0 && sd.roles.indexOf(roleFull) < 0) { const e = new Error('التأكيد ده لـ' + sd.label + ' بس'); e.status = 403; throw e; }
+  const at = D.now(), by = who(u);
+  const colAt = side === 'sales' ? 'dist_sales_confirmed_at' : 'dist_ops_confirmed_at';
+  const colBy = side === 'sales' ? 'dist_sales_confirmed_by' : 'dist_ops_confirmed_by';
+  D.db.prepare('UPDATE offers SET ' + colAt + '=?, ' + colBy + '=? WHERE code=?').run(at, by, r.code);
+  D.bump();
+  try { D.audit(String((u && u.username) || 'system'), 'dist_confirm_' + side, 'offers', r.code, { at: at, by: by }); } catch (e) { }
+  ev(r.code, 'confirm_' + side, { actor: by, role: roleOf(u), note: 'تأكيد ' + sd.label + ' على تفاصيل الطلب' });
+  return { ok: true, code: r.code, side: side, at: at, by: by };
+}
+
 // الإسناد: للموظف المطلوب، أو لموظف العميل، أو يفضل في طابور المبيعات
 function assign(code, o) {
   o = o || {};
   const r = rowOf(code);
   if (!r) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
   if (String(r.approval || '') !== APPROVED) { const e = new Error('الطلب لسه في المراجعة — مفيش توزيع مبيعات قبل الاعتماد.'); e.status = 409; throw e; }
+  // DIST-GATE **مش هنا**: التوزيع على مبيعات بيحصل قبل التسعير، والتسعير مرفوض من غير sales_emp
+  // (تحت، priceBlockReason) ⇒ بوابة هنا بتقفل الدورة. البوابة على خروج الطلب للتنفيذ (assertDistributable).
   let to = String(o.to || '').trim();
   if (!to) to = clientSalesEmp(r.client);
   if (to) {
@@ -488,6 +598,14 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'stage' && p[2]) { const s = stageOf(p[2]); if (s.stage === 'missing') throw nf('الطلب غير موجود'); return send(res, 200, s), true; }
   if (method === 'GET' && p[1] === 'my-queue') { return send(res, 200, partyQueue(u)), true; }
   if (method === 'GET' && p[1] === 'pool') { if (Q.sales.roles.indexOf(role) < 0) throw forbid('قايمة موظفي المبيعات للمبيعات والإدارة'); return send(res, 200, { pool: salesPool() }), true; }
+  if (method === 'POST' && p[1] === 'confirm' && p[2] && p[3]) {
+    const b = (await readBody(req)) || {};
+    return send(res, 200, confirmSide(p[2], String(p[3]), u)), true;
+  }
+  if (method === 'GET' && p[1] === 'dist-gate' && p[2]) {
+    const g = distGate(p[2]);
+    return send(res, 200, Object.assign({}, g, { message: g.ok ? 'جاهز للتوزيع' : distGateMsg(g) })), true;
+  }
   if (method === 'POST' && p[1] === 'assign' && p[2]) {
     if (Q.sales.roles.indexOf(role) < 0 && Q.sales.roles.indexOf(roleFull) < 0) throw forbid('توزيع الطلبات على المبيعات للمبيعات والإدارة');
     const b = (await readBody(req)) || {};
@@ -513,4 +631,4 @@ async function route(ctx) {
   throw nf('مسار غير موجود');
 }
 
-module.exports = { docRows, docRowsFrom, attachRowsOf, checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route, originOf };
+module.exports = { DIST_RULE, distGate, distGateMsg, assertDistributable, confirmSide, docRows, docRowsFrom, attachRowsOf, checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route, originOf };
