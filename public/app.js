@@ -7658,11 +7658,14 @@ function lateRulesCard(s) {
   const cap = h('input', { type: 'number', step: '0.1', min: '0', max: '100', value: String(nv(ld.cap_pct, 10)), style: 'width:110px' });
   const grace = h('input', { type: 'number', step: '1', min: '0', max: '720', value: String(nv(ld.grace_hours, 4)), style: 'width:110px' });
   const spr = h('input', { type: 'number', step: '0.5', min: '0', max: '100', value: String(Math.round(nv(s && s.reftariff_spread, 0.15) * 1000) / 10), style: 'width:110px' });
+  // DOC-GATE-THRESHOLDS-ZERO: الحد الأدنى لعدد العربيات والسواقين مستنداتهم كاملة قبل ما البوابة تفتح
+  const dgt = h('input', { type: 'number', step: '1', min: '0', max: '1000', value: String(nv(s && s.docs_gate_min_trucks, 70)), style: 'width:110px' });
+  const dgd = h('input', { type: 'number', step: '1', min: '0', max: '1000', value: String(nv(s && s.docs_gate_min_drivers, 60)), style: 'width:110px' });
   const err = h('div', { class: 'err' });
   const save = async () => {
     err.textContent = '';
     try {
-      await api('settings', { method: 'PUT', body: { late_delivery: { pct_per_day: +pct.value, cap_pct: +cap.value, grace_hours: +grace.value }, reftariff_spread: (+spr.value) / 100 } });
+      await api('settings', { method: 'PUT', body: { late_delivery: { pct_per_day: +pct.value, cap_pct: +cap.value, grace_hours: +grace.value }, reftariff_spread: (+spr.value) / 100, docs_gate_min_trucks: +dgt.value, docs_gate_min_drivers: +dgd.value } });
       S.meta = await api('meta'); toast('تم حفظ إعدادات الغرامة والتعريفة'); route();
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
