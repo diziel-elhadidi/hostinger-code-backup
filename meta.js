@@ -275,6 +275,8 @@ const DEFAULT_SETTINGS = {
   truck_pct: RD.DEFAULT_TRUCK_PCT, insurance_reserve_pct: RD.DEFAULT_INSURANCE_RESERVE_PCT,
   // ٣١ ديسمبر ٢٠٢٦ (p39): الوضع صريح بدل ما يكون ضمني — «percent» هو السلوك القائم،
   // وفرع «fixed» بقى قابل للتنفيذ من الإعدادات بدل ما يكون ميت.
+  // DOC-GATE-THRESHOLDS-ZERO (٢ يناير ٢٠٢٧): الحد الأدنى لبوابة المستندات — ٧٠ عربية · ٦٠ سواق.
+  docs_gate_min_trucks: 70, docs_gate_min_drivers: 60,
   insurance_mode: 'percent',
   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «نفذ»): سقف اعتماد المصاريف — المصدر الوحيد للرقم.
   expense_approval_cap: 5000,

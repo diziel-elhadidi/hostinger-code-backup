@@ -149,9 +149,24 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, r), true;
   }
   if (method === 'POST' && ENTS.includes(p[1]) && p[2] && ['approve', 'reject'].includes(p[3])) {
-    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); const _del = SC.canApprove(u, e, r) ? null : delegationFor(u, e, r); if (!SC.canApprove(u, e, r) && !_del) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود');
+    const _can = SC.canApprove(u, e, r); const _del = _can ? null : delegationFor(u, e, r);
+    const b = await readBody(req);
+    // ADMIN-APPROVE-ANY (٢ يناير ٢٠٢٧): أعلى دور في النظام (admin) يعتمد أي سجل — بما فيه سجل أنشأه هو —
+    //   بشرط **سبب مكتوب إجباري** وسطر تدقيق كامل: مين · إمتى · على إيه · ليه · ومن أي قسم/جهة.
+    //   مفيش توسيع لأي دور تاني: executive وsales وoperations وغيرهم زي ما هم (403).
+    let _adminOv = null;
+    if (!_can && !_del) {
+      const _role = (() => { try { return String(require('./roles').view(u).role || ''); } catch (e9) { return String((u && u.role) || ''); } })();
+      if (_role !== 'admin') throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك');
+      const why = String((b && (b.reason != null ? b.reason : b.why)) || '').trim();
+      if (why.length < 5) throw bad('اعتماد الأدمن لسجل خارج قسمه أو لسجل أنشأه بنفسه لازم سبب مكتوب (٥ حروف على الأقل) — مفيش اعتماد اتسجل.');
+      _adminOv = { reason: why, entity: e, code: r.code, dept: String(r.dept || r.department || ''), created_by: String(r.created_by || ''), self: String(r.created_by || '') === String(u.username || '') };
+    }
+    if (r.approval === OK) throw bad('السجل معتمد بالفعل');
     if (_del) { try { D.audit(u.username, 'approve_as_delegate', e, r.code, { manager: _del.manager, amount: _del.amount, cap: _del.cap }); } catch (e9) {} }
-    const b = await readBody(req); const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
+    if (_adminOv) { try { D.audit(u.username, 'admin_approve_override', e, r.code, _adminOv); } catch (e9) {} }
+    const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
     const dw = e === 'operations' && p[3] === 'approve' ? DUALW(r) : null; let partial = false;
     if (p[3] === 'approve') {
       const blk = pendingRefs(e, r, c); if (blk.length) throw bad('اعتمد أولاً: ' + blk.join('، '));
