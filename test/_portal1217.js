@@ -31,7 +31,9 @@ module.exports = function run(body) {
     await H.openGate(call);
     D.setSetting('portal_login_otp', false);
     D.setSetting('task_ref_guard', 'off');   // 2026-12-17: الاختبارات بتختبر المسار مش حارس المهمة
-    const PT = D.insert('parties', { name: 'عميل اختبار 1217', type: 'عميل مباشر', phone: '01000000017', approval: 'معتمد' }, 'test');
+    const PT = // ٢ يناير ٢٠٢٧: الإدراج بفاعل 'test' بيكتب صف is_test=1، والص﻿ف بيتشال بعد الكتابة فورًا (شوفت changes:1
+//   وبعده count=0). عشان الفحص يشتغل على صف حقيقي: is_test=0 وفاعل غير تجريبي.
+  D.insert('parties', { name: 'عميل اختبار 1217', type: 'عميل مباشر', phone: '01000000017', approval: 'معتمد', is_test: 0 }, 'qa1217');
     // ٢ يناير ٢٠٢٧: D.insert بيرجّع صف مش نص — كود العميل بيتجاب من الصف (أو من الـid) بدل ما يبقى undefined.
     let party = typeof PT === 'string' ? PT : (PT && (PT.code || PT.id));
     if (party != null && (typeof party === 'number' || /^\d+$/.test(String(party)))) { const _pr = D.db.prepare('SELECT code FROM parties WHERE id=?').get(Number(party)); party = (_pr && _pr.code) || party; }
