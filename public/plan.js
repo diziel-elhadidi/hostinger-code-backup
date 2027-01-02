@@ -14,7 +14,7 @@
 
   function pageTransportPlans() {
     const box = h('div', {});
-    const state = { lists: null, templates: [], plans: [], analysis: [], alerts: [] };
+    const state = { lists: null, pricingTrucks: null, templates: [], plans: [], analysis: [], alerts: [] };
 
     const fld = (label, node, hint) => h('div', { class: 'field' }, h('label', {}, label), node, hint ? h('div', { class: 'muted', style: 'font-size:12px' }, hint) : null);
     const sel = (opts, val, allowEmpty) => {
@@ -33,7 +33,12 @@
       const to = h('input', { value: p.to_place || '', maxlength: 120, placeholder: 'مكان التسليم' });
       const ctype = sel(L.cargo_types, p.cargo_type, true);
       const cargo = h('input', { value: p.cargo || '', maxlength: 120, placeholder: 'البضاعة (اختياري)' });
-      const ttype = sel(L.truck_types, p.truck_type, true);
+      // CLIENT-TRANSPORT-PLAN-PRICING (٢ يناير ٢٠٢٧): القايمة كانت L.truck_types، والتسعير بيدوّر على
+      //   الاسم الحرفي في factors[truck].options (pricing.js:637) — قايمتين مختلفتين ⇒ الخطة بتتحفظ
+      //   بلا سعر والعميل يشوف «السعر التقديري: —». القايمة بقت من التسعير نفسه: مصدر واحد.
+      const tlist = (state.pricingTrucks && state.pricingTrucks.length) ? state.pricingTrucks : (L.truck_types || []);
+      const ttype = sel(tlist, p.truck_type, true);
+      if (p.truck_type && tlist.indexOf(p.truck_type) < 0) ttype.append(h('option', { value: p.truck_type, selected: 'selected' }, p.truck_type + ' — مش في قايمة التسعير'));
       const tons = h('input', { value: p.tons != null ? p.tons : '', inputmode: 'decimal', placeholder: 'الحمولة بالطن' });
       const trucks = h('input', { value: p.trucks_count || 1, inputmode: 'numeric' });
       const freq = sel(L.frequency, p.frequency || 'مرة واحدة');
@@ -111,7 +116,12 @@
       // UJ-REF-TARIFF-UI (مواصفات وكيل التسعير، 2026-12-22): النطاق الاسترشادي وشارة «تعريفة معتمدة» على نفس سطر السعر.
       // الشارة بتستنتج من وجود النطاق بس — مش من السعر: خطط المحرك ليها est_price ومالهاش نطاق.
       const hasRange = pl.indicative_min != null && pl.indicative_max != null;
-      const price = h('div', { class: 'ship-m' }, h('span', {}, 'السعر التقديري: ', h('b', {}, money(pl.est_price, pl.est_cur))),
+      // CLIENT-TRANSPORT-PLAN-PRICING: لما السعر فاضي، السبب اللي رجع من التسعير بيظهر مكان «—»
+      //   (كانت الشاشة بتعرض «السعر التقديري: —» وتسيب العميل مش عارف ليه).
+      const price = h('div', { class: 'ship-m' },
+        pl.est_price == null && pl.est_note
+          ? h('span', {}, 'السعر التقديري: ', h('b', {}, 'مش متسعّر'), h('span', { class: 'muted' }, ' — ' + pl.est_note))
+          : h('span', {}, 'السعر التقديري: ', h('b', {}, money(pl.est_price, pl.est_cur))),
         hasRange ? h('span', { class: 'muted' }, ' • النطاق الاسترشادي: ' + money(pl.indicative_min, pl.est_cur) + ' – ' + money(pl.indicative_max, pl.est_cur)) : null,
         pl.indicative_min != null ? h('span', { class: 'badge', style: 'font-size:11px;margin-inline-start:6px;background:#C6EFCE' }, 'تعريفة معتمدة') : null,
         pl.est_km ? h('span', { class: 'muted' }, ' • ' + num(pl.est_km) + ' كم') : null,
@@ -146,6 +156,10 @@
       let data;
       try { data = await api('portal/plans'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
       state.lists = data.lists || {}; state.templates = data.templates || []; state.plans = data.plans || []; state.analysis = data.analysis || [];
+      if (state.pricingTrucks === null) {   // مرة واحدة: أنواع المركبات المسعّرة — نفس اللي التسعير بيدوّر عليه
+        try { const op = await api('pricing/options'); const tf = ((op && op.asks) || []).find((a) => a && a.id === 'truck'); state.pricingTrucks = (tf && Array.isArray(tf.options)) ? tf.options.slice() : []; }
+        catch (e) { state.pricingTrucks = []; }
+      }
       const rows = state.plans.map(planCard);
       const an = (state.analysis || []).slice(0, 5).map((a) => h('div', { class: 'dz-sec-row' },
         h('div', { style: 'min-width:0' }, h('b', {}, a.from_place + ' ← ' + a.to_place),
