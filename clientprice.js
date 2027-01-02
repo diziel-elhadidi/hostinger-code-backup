@@ -234,7 +234,13 @@ function buildPrice(input, ctx) {
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
   let beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));
+    : (_mr && _mr.ok ? _mr.client_price : (() => {
+        // PRICE-NO-FALLBACK (DEF-079 · ٢ يناير ٢٠٢٧): كان هنا احتياطي (سعر المورد + الإضافات) × (١ + الإداري) ÷ _denom
+        //   = ×١٫١٣١٩ بدل ×١٫٠٣ ⇒ +٩٫٩٪ على سعر المورد، بصمت. دلوقتي المحرك يرفض ⇒ رفض صريح.
+        const err = new Error('السعر مش جاهز — ' + ((_mr && _mr.message) || 'المحرك رفض الحساب'));
+        err.status = 400; err.code = (_mr && _mr.code) || 'PRICE_NOT_READY';
+        throw err;
+      })());
   let commission, commRate = rate, adminIncluded = false;
   let insuranceReserve = 0, moneyRule = null;
   if (agreedTotal != null) {

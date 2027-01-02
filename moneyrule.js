@@ -228,9 +228,12 @@ function build(ownerPrice, opts) {
     const admin = r2(_T * c.admin);
     const agentLine = r2(_T * c.agent);
     const agent = hasAgent ? agentLine : 0;
-    const dieselTotal = r2(_T * c.diesel + (hasAgent ? 0 : agentLine));
-    const commissionNet = r2(dieselTotal - admin);
+    // DEF-194 (٢ يناير ٢٠٢٧): الإقفال بالبناء مش بالصدفة.
+    //   قبل كده: _T بيتقرّب لوحده، وكل بند بيتقرّب لوحده، ومحدش بياخد الباقي ⇒ closes=false بقرش.
+    //   دلوقتي: التأمين والوكيل بيتحسبوا الأول، وديزل بياخد **الباقي** = _T − سعر المالك − التأمين − الوكيل.
     const insuranceReserve = c.ins_mode === 'fixed' ? _fixedIns : (c.ins_off ? 0 : r2(_T * c.ins_reserve));
+    const dieselTotal = r2(_T - P - insuranceReserve - agent);
+    const commissionNet = r2(dieselTotal - admin);
     const preVat = r2(_T + extras);
     const vat = r2(preVat * c.vat);
     const closes = r2(r2(r2(P + insuranceReserve) + dieselTotal) + agent) === r2(_T);
