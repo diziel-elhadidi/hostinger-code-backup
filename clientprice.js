@@ -312,7 +312,10 @@ function buildPrice(input, ctx) {
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
   // ١ يناير ٢٠٢٧: لما يبقى في تجاوز ديزل متفق عليه، الإداري بيتحسب على **النولون** (base_b) مش على سعر العميل،
   //   وإلا الـ٣٪ بتتحسب على التجاوز نفسه (١٠٪ ⇒ إداري ١٬٨٣٦ بدل ١٬٨٠٠). العميل يبقى ١٠٥٪ بالظبط.
-  const _freightOnly = +((_ovrOn && moneyRule && moneyRule.base_b > 0 ? moneyRule.base_b : beforeAdmin) - extrasSum).toFixed(2);
+  // ADMIN-BASE-IS-B (أمر main ٢ يناير ٢٠٢٧): الأساس = **base_b** دايمًا لو متاح — مش سعر الاتفاق.
+  //   سعر الاتفاق شامل الإداري، فـ٣٪ عليه = إداري على إداري (٦١٬٢٠٠ ⇒ ١٬٨٣٦ بدل ١٬٤٤٠ على ناولون ٤٨٬٠٠٠).
+  // base_b هو النولون نفسه (مش شامل الإضافات)، فمايتطرحش منه extrasSum تاني.
+  const _freightOnly = +((moneyRule && moneyRule.base_b > 0) ? moneyRule.base_b : (beforeAdmin - extrasSum)).toFixed(2);
   // M-436: لما الإداري جوّه السعر، السطر بيفضل معروض للعرض (قيمة القاعدة) لكنه **مابيزودش** الإجمالي.
   const admin = adminIncluded ? +((moneyRule && moneyRule.admin) || 0) : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = adminIncluded ? +(+beforeAdmin).toFixed(2) : +(beforeAdmin + admin).toFixed(2);

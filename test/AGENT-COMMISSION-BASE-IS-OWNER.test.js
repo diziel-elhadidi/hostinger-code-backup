@@ -47,6 +47,14 @@ const PCT = 0.02;   // agent_commission_pct من الإعدادات (moneyrule.j
   ok(g.commission === null, '٤) مفيش سعر مورد ⇒ العمولة null (مش رقم مبني على سعر العميل)', g.commission);
 }
 
+// ٣-ب) الأساس قبل أي إضافة: الإداري = ٣٪ × الناولون B، مش ٣٪ × سعر الاتفاق (اللي شامل الإداري).
+//   الضابط السالب: لو اتحسب على سعر الاتفاق يطلع ٣٪ × ٦١٬٢٠٠ = ١٬٨٣٦ بدل ١٬٤٤٠.
+{
+  const sup = 48000, agreed = 61200;
+  const c = CP.buildPrice({ supplier_price: sup, agreed_price: agreed }, { operation: 'AB-AD1', client: 'AB-C1' });
+  ok(r2(c.admin) === r2(sup * 0.03), '6) الإداري = ٣٪ × الناولون ٤٨٬٠٠٠ = ١٬٤٤٠', r2(c.admin));
+  ok(r2(c.admin) !== r2(agreed * 0.03), '6) ضابط سالب: مش ٣٪ × سعر الاتفاق (١٬٨٣٦)', { got: r2(c.admin), wrong: r2(agreed * 0.03) });
+}
 // ٤) diesel_gross − diesel_net = الإداري بالظبط (الخانتين مش نفس الحاجة)
 {
   const cases = [[80000, 0.05], [49200, 0.05], [49500, 0.05], [48000, 0.10]];
