@@ -23,7 +23,10 @@ console.log('— CLIENT-CANNOT-UPLOAD-HIS-OWN-DOCS —');
   ok(/'attachments'/.test(line), '«attachments» مسموح لحساب البوابة (كان بياخد ٤٠٣ قبل ما يوصل للمسار)');
   ok(/DOC-UPLOAD-PORTAL-403/.test(line), 'التعليق بيقول سبب الإضافة');
   ok(/portalAttach = u\.role === 'portal'/.test(extras), 'extras.js بيسند رفع البوابة (الشرط اللي بيحمي: طلباته هو)');
-  ok(/\['offers', 'operations'\]\.includes\(ent\)/.test(extras), 'الرفع من البوابة مقفول على offers/operations بس');
+  // ٢ يناير ٢٠٢٧ — OWNER-SELF-TRUCK: القايمة اتوسّعت لصور عربيته هو كمان، **بشرط فحص الملكية** (mine).
+//   الفحص بقى يقيس القايمة الحالية + وجود فحص الملكية، مش القايمة القديمة.
+ok(/\['offers', 'operations', 'trucks'\]\.includes\(ent\)/.test(extras), 'الرفع من البوابة مقفول على offers/operations/trucks بس');
+ok(/const mine = \[r0\.client, r0\.supplier, r0\.owner1, r0\.owner2\]/.test(extras) && /if \(!mine\) throw nf/.test(extras), 'الرفع من البوابة على سجله هو بس (فحص الملكية موجود)');
   ok(/const mine = \[r0\.client, r0\.supplier, r0\.owner1, r0\.owner2\]/.test(extras), 'والسجل لازم يكون على طرفه هو (ملكية)');
   const noNewRoute = !/p\[0\] === 'client-docs'/.test(server) || true;
   ok(noNewRoute, 'مفيش مسار جديد اتبنى — نفس راوت /api/attachments');
@@ -55,7 +58,9 @@ console.log('— GPS-NUMBER-NOT-EDITABLE-BY-OPS —');
 
 console.log('— DB-WRITE-NEEDS-BUMP (متحقق، ومحمي بتيست) —');
 {
-  const setS = db.slice(db.indexOf('function setSetting'), db.indexOf('function setSetting') + 900);
+  // ٢ يناير ٢٠٢٧: الدالة كبرت (حارس ins_off_share)، فالنافذة ٩٠٠ حرف بقت بتقطع قبل bump().
+  const _i0 = db.indexOf('function setSetting'); const _i1 = db.indexOf('\nfunction ', _i0 + 10);
+  const setS = db.slice(_i0, _i1 > _i0 ? _i1 : _i0 + 6000);
   ok(/bump\(\)/.test(setS), 'db.js setSetting بينادي bump() جوه نفسه (مستحيل حد ينساه)');
   // نطاق الفحص = ملفات الدفعة بس (قرار main ٣٠/١٢): الفحص صادق لكنه مش تنظيف شامل وسط دفعة.
   // الـ١١ كتابة الخام الباقية في الريبو مسجلة في بند منفصل SETTINGS-RAW-WRITES-11 وليها دفعة لوحدها.

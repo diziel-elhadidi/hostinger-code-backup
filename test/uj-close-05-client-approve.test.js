@@ -12,7 +12,10 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — 
 const portal = read('portal.js'), srv = read('server.js'), app = read('public/app.js');
 
 // ١) الراوت موجود وللعميل بس
-const r = (() => { const i = portal.indexOf("p[3] === 'settle-ok' && kind === 'client'"); return i < 0 ? '' : portal.slice(i, i + 3000); })();
+// ٢ يناير ٢٠٢٧: الراوت كبر (فحوص صاحب العربية + التدقيق)، فالنافذة ٣٠٠٠ حرف بقت بتقطع قبل الرد
+//   وكانت بتفشل على نص مش موجود أصلًا. بنقطع عند أول راوت تاني بدل رقم ثابت.
+const r = (() => { const i = portal.indexOf("p[3] === 'settle-ok' && kind === 'client'"); if (i < 0) return '';
+  const rest = portal.slice(i + 10); const j = rest.search(/\n\s{4,8}if \(p\[\d\]/); return rest.slice(0, j > 0 ? j : 12000); })();
 ok(r.length > 200, 'portal: راوت settle-ok للعميل موجود');
 
 // ٢) الرد بيقول الحالة اللي البند بيقيسها
