@@ -185,6 +185,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (١٤ رقمًا)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || !['سيلز', 'مبيعات', 'مدير مبيعات'].includes(String(em.role || '').trim())) throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }   // CLIENT-CREATE: «مبيعات» قيمة وظيفة حقيقية على برود
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
+      // OPS-EMP-UNASSIGNED (٤): نفس الحقل على **النقلة** كان بيتبعت من شاشة الاعتماد (app.js) وبيتجاهل،
+      //   لأن الفرع ده كان للعربيات بس — فعمود operations.ops_emp كان بيفضل فاضي وكل نقلة تظهر «غير مسندة».
+      if (e === 'operations' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || String(em.role || '').trim() !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
     } else {
       const note = String(b.note || '').trim().slice(0, 300); if (!note) throw bad('اكتب سبب الرفض'); Object.assign(patch, { approval: NO, approval_note: note });
       if (e === 'operations') patch.status = 'ملغاة';                                   // العملية المرفوضة لا تحجز الشاحنة

@@ -11,6 +11,11 @@
 const H = require('./_evharness').boot('p01cycle');
 const D = H.D;
 const now = D.now();
+// E2E-FIXTURE-STALE (٢ يناير ٢٠٢٧): الفيكستشر كان فيه تواريخ ثابتة (2027-01-01) بقت ماضية،
+// فالبوابة بترفض الإسناد «ترخيص منتهٍ من ١ يوم» والتيست بيفشل ٣٢ فحص بسبب الفيكستشر مش المنتج.
+// التواريخ بقت محسوبة من النهارده: +٥٤٠ يوم للرخصة، +٣٦٥ للتأمين.
+const DAY = 86400000;
+const dayFromNow = (n) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
 
 const OPS_AGREE = []; const OPS_OP = [];
 let CUR = 'EGP';
@@ -55,7 +60,10 @@ function fixture() {
   // عربيات بأسعار/أحجام مختلفة (صغيرة · متوسطة · كبيرة)
   const trucks = [['TR-C1-S', 8000, 26000], ['TR-C1-M', 12000, 40000], ['TR-C1-L', 18000, 60000]];
   for (const [code, empty, gross] of trucks) {
-    H.ins('trucks', { code, head_plate: code.replace('TR-C1-', 'ط ص '), type: 'تريلا ستارة', body_type: 'ستائر', status: 'متاحة', owner1: 'OW-C1', empty_kg: empty, gross_kg: gross, approval: 'معتمد', created_at: t, insurance_exp: '2027-06-30', insurance_company: 'شركة تأمين تجريبية', insurance_policy_no: 'POL-' + code, license_start: '2026-01-01', license_exp: '2027-01-01', license_owner_name: 'مالك عربية فيكستشر', head_exp: '2027-01-01' });
+    // TRUCK-TWO-PLATES-REQUIRED: التريلا مايشتغلش من غير مقطورة مربوطة (truckunit.js NO_TRAILER)
+    const trl = 'TRL-' + code;
+    H.ins('trailers', { code: trl, plate: code.replace('TR-C1-', 'م ق '), type: 'تريلا', status: 'متاحة', owner1: 'OW-C1', created_at: t });
+    H.ins('trucks', { code, head_plate: code.replace('TR-C1-', 'ط ص '), type: 'تريلا', body_type: 'ستائر', trailer: trl, status: 'متاحة', owner1: 'OW-C1', empty_kg: empty, gross_kg: gross, approval: 'معتمد', created_at: t, insurance_exp: dayFromNow(365), insurance_company: 'شركة تأمين تجريبية', insurance_policy_no: 'POL-' + code, license_start: dayFromNow(-365), license_exp: dayFromNow(540), license_owner_name: 'مالك عربية فيكستشر', head_exp: dayFromNow(540) });
     for (const kind of ['التأمين', 'رخصة العربية', 'إثبات ملكية', 'صورة العربية — أمامي']) {
       const aid = H.ins('attachments', { entity: 'trucks', ref_code: code, kind, name: kind + '.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد', created_at: t });
       H.ins('docscore_approvals', { entity: 'trucks', ref_code: code, kind, attachment_id: aid, state: 'معتمد', by_user: 'acc_c1', at: t });
@@ -64,7 +72,7 @@ function fixture() {
   // سواقين
   const drv = [['DR-C1-A', '01000000301', '29001011200011'], ['DR-C1-B', '01000000302', '29001011200012'], ['DR-C1-C', '01000000303', '29001011200013']];
   for (const [code, phone, nid] of drv) {
-    H.ins('drivers', { code, name: 'سواق ' + code, phone, national_id: nid, status: 'نشط', approval: 'معتمد', created_at: t, user_id: code === 'DR-C1-A' ? DRV_A_UID : null, license_no: 'LIC-' + code, license_exp: '2028-06-30', license_class: 'ثالثة', face_ref_approved: '1' });
+    H.ins('drivers', { code, name: 'سواق ' + code, phone, national_id: nid, status: 'نشط', approval: 'معتمد', created_at: t, user_id: code === 'DR-C1-A' ? DRV_A_UID : null, license_no: 'LIC-' + code, license_exp: dayFromNow(900), license_class: 'ثالثة', face_ref_approved: '1' });
     for (const kind of ['رخصة القيادة', 'صورة شخصية', 'بطاقة الرقم القومي', 'بطاقة / سجل تجاري', 'التأمين', 'صورة']) {
       const aid = H.ins('attachments', { entity: 'drivers', ref_code: code, kind, name: 'd.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد', created_at: t });
       H.ins('docscore_approvals', { entity: 'drivers', ref_code: code, kind, attachment_id: aid, state: 'معتمد', by_user: 'acc_c1', at: t });
@@ -93,7 +101,7 @@ async function makeClient(code, nid, phone) {
 
 // طلب نقل: عرض بالـAPI ← اعتماد ← تسعير ← اتفاق
 async function makeOrder(client, price, extra, opts) {
-  const body = Object.assign({ client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: '2026-12-30', deliver_by: '2027-01-05', status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', weigh_tol: 0.003, unit: 'طن', qty_plan: 20, pay_method: 'كاش', pay_terms: 'كاش', cargo_type: 'بضائع عامة', receiver_name: 'مستلم تجريبي', receiver_phone: '01000000999', receiver_note: 'يسلم في المخزن' }, extra || {});
+  const body = Object.assign({ client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: dayFromNow(-2), deliver_by: dayFromNow(5), status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا', weigh_tol: 0.003, unit: 'طن', qty_plan: 20, pay_method: 'كاش', pay_terms: 'كاش', cargo_type: 'بضائع عامة', receiver_name: 'مستلم تجريبي', receiver_phone: '01000000999', receiver_note: 'يسلم في المخزن' }, extra || {});
   const c = await H.call('POST', '/api/offers', { cookie: SALES, body });
   if (c.status !== 200) return { ok: false, detail: 'إنشاء الطلب: ' + S(c) };
   const code = c.json.code || (c.json.row && c.json.row.code);
@@ -266,6 +274,15 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200 && !!row && !!row.agree_at, detail: S(r) + ' · agree_at=' + (row && row.agree_at) };
   });
 
+  // E2E-FIXTURE-STALE: الفيكستشر كان بيعدّي للتحميل من غير قبول شروط الدفع للشركة/الوكيل،
+  // والبوابة (paygate.js PAYTERMS_ACCEPT_MISSING) بترفض. ده خطوة حقيقية في الدورة، مش تعديل منتج:
+  // القبول بيتسجل من مساره الفعلي POST /api/pay-gate/accept/<op> باسم اللي قبل ووقته.
+  await step('A07c', 'تسجيل قبول شروط الدفع (شركة/وكيل) قبل التحميل', async () => {
+    const r = await H.call('POST', '/api/pay-gate/accept/' + tripCode, { cookie: OPS, body: { accepted_by: 'مالك عربية فيكستشر', accepted_role: 'مالك', note: 'قبول مسجّل في فيكستشر دورة النقلة' } });
+    let acc = null; try { acc = require('./../paytermsaccept').get(tripCode); } catch (e) { acc = null; }
+    return { ok: r.status === 200 && !!acc && !!acc.accepted_at, detail: S(r) + ' · ' + JSON.stringify(acc || null) };
+  });
+
   for (const [id, n, label, viaDriver] of [['A08', 5, 'تحرك للتحميل', false], ['A09', 7, 'وصول للتحميل', false], ['A10', 8, 'تم التحميل', true], ['A11', 9, 'عهدة', false], ['A12', 10, 'تحرك للتسليم', false], ['A13', 12, 'وصول للتسليم', false]]) {
     await step(id, 'مرحلة ' + n + ' — ' + label, async () => {
       const r = n === 8 ? (await stage8(tripCode)).stage : (viaDriver ? await H.call('POST', '/api/op-stages', { cookie: OPS, body: { code: tripCode, stage: n, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } }) : await stage(tripCode, n));
@@ -347,6 +364,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
 
   await step('A18', 'القفل المالي (تلقائي جوه مسار التسوية)', async () => {
     // قرار محمد ٣١/١٢: القفل المالي بيتم بعد اعتماد التسوية كخطوة أخيرة آلية — مش تعديل حالة منفصل
+    // E2E-FIXTURE-STALE (٢ يناير ٢٠٢٧): الفحص ده **مش عيب فيكستشر** — `fin_close_via_settle` مش موجود
+    // في الكود خالص (٠ إشارة خارج التيست)، يعني القرار متسجل ومحدش نفّذه. الفحص بيفضل أحمر بقصد
+    // لحد ما البند ده يتصلح في المنتج: SETTLE-DOES-NOT-FIN-CLOSE (مسجّل عند main).
     const row = D.db.prepare('SELECT status,settled,closed_by FROM operations WHERE code=?').get(tripCode);
     const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE entity='operations' AND code=? AND action='fin_close_via_settle'").get(tripCode);
     return { ok: row && row.status === 'مقفلة مالياً' && row.settled === 'نعم' && aud && +aud.c > 0,
