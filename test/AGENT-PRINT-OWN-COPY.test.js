@@ -37,7 +37,10 @@ try {
   const ag = B.printHtml(B.get(bol.id), 'agent', { gate: false }) || '';
   N.ok(ag.includes('BOL-A-v1'), '٩) نسخة الوكيل بكودها BOL-A-v1');
   N.ok(ag.includes('وكيل أسيوط'), '١٠) اسم الوكيل على نسخته');
-  N.ok(ag.includes('مرجع الوكيل: AG-7'), '١١) مرجع الوكيل على نسخته');
+  // قرار main (٢ يناير ٢٠٢٧): «مرجع العملية» يفضل على البوليصة (DEF-383)، وكود الوكيل
+  //   بيطبع في حقل مستقل جنبه — إضافة مش استبدال.
+  N.ok(ag.includes('مرجع العملية: AG-7'), '١١) مرجع العملية على نسخته', ag.slice(0, 0));
+  N.ok(ag.includes('كود الوكيل: AG-7'), '١١ب) وكود الوكيل في حقل مستقل جنبه');
   N.ok(!ag.includes('BOL-S-v1') && !ag.includes('BOL-C-v1'), '١٢) مش حاملة كود نسخة تانية');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
