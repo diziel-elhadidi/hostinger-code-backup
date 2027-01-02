@@ -179,7 +179,8 @@ window.DZ_ORDERFLOW = async function (main) {
           : h('p', { class: 'muted' }, 'الطابور فاضي.'));
     }
     const rows = q.rows.map((r) => h('tr', {},
-      h('td', {}, h('a', { href: '#/offers/' + encodeURIComponent(r.code) }, r.code)),
+      h('td', {}, h('a', { href: '#/offers/' + encodeURIComponent(r.code) }, r.code),
+        (r.origin && r.origin.key !== 'ops') ? h('span', { class: 'badge', style: 'background:#EEF1F8;color:#5A6B7F;margin-inline-start:6px' }, r.origin.label) : null),
       h('td', {}, r.client_name || r.client || '—'),
       h('td', {}, r.route || '—'),
       h('td', {}, r.status || '—'),
