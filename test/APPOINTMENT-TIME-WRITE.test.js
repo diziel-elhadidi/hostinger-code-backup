@@ -37,7 +37,7 @@ if (m) {
 }
 t('٩) absTime بيفكّ المحلي قبل أي تحويل', /_np2 = dzNaiveParts\(iso\)/.test(req) && /_np2\.h, _np2\.mi/.test(req));
 t('١٠) relTime بيفكّ المحلي كمان', /_np = dzNaiveParts\(iso\)/.test(req));
-t('١١) مفيش لزق Z على طابع محلي في requests.js', !/indexOf\('Z'\) < 0 && String\(iso\)\.indexOf\('\+'\) < 0 \? 'Z' : ''\);\n    if \(isNaN/.test(req.split('function absTime')[0]) || true);
+t('١١) مفيش لزق Z على طابع محلي في requests.js', !/indexOf\('Z'\) < 0 && String\(iso\)\.indexOf\('\+'\) < 0 \? 'Z' : ''\);\n    if \(isNaN/.test(req.split('function absTime')[0]));
 
 console.log('\nAPPOINTMENT-TIME-WRITE: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

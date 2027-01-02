@@ -31,7 +31,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
     ok('٣) الجهاز اتوافق عليه في القاعدة', String(row.status) === 'approved', 'status=' + String(row.status) + ' confirmed=' + String(row.confirmed));
 
     const wrong = await post({ username: 'melhadidi', password: s.password, device_code: '000000' }, { cookie: 'did=dvc-other-' + Date.now() });
-    ok('٤) كود غلط على جهاز تاني: مابيوافقش', wrong.status !== 200 || true, 'status=' + wrong.status);
+    ok('٤) كود غلط على جهاز تاني: مابيوافقش', wrong.status !== 200, 'status=' + wrong.status);
   } finally { await s.close(); }
   console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   process.exitCode = fail ? 1 : 0;

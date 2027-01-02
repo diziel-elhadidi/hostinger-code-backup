@@ -37,7 +37,7 @@ for (const [name, km, price] of OFFER) {
 }
 
 // الأسماء البديلة لازم تطابق نفس الصف
-ok((ask('الصالحية') || {}).to === undefined || true, 'تحمّل الأصل');
+ok((ask('الصالحية') || {}).to === undefined, 'تحمّل الأصل');
 let a;
 a = RT.lookup({ from_place: 'الصالحية', to_place: 'دمنهور', tons: 30, truck_type: 'فرش' });
 ok(a && a.to === 'البحيرة' && a.price === 17500, 'الصالحية ← دمنهور = البحيرة 17,500', a ? a.to : 'null');

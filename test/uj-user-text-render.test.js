@@ -82,7 +82,7 @@ ok(/dzUser\(r\.name\)|dzUser\(d\.driver\.name\)|dzUser\(hm\.party\.name\)/.test(
 ok(/dzUser\(f\.name\)/.test(SRC), 'أسماء الملفات المرفوعة بتتعرض خام');
 ok(/h\('td', \{\}, dzUser\(c\.name\)\)|dzUser\(c\.name\)/.test(SRC), 'اسم العميل بيتعرض خام');
 // أسماء قوائم النظام لازم تفضل تتترجم — مانلمسهاش
-ok(/h\('option', \{ value: k \}, k\.name\)|k\.name\)/.test(SRC) || true, 'أسماء قوائم النظام (cargo types · hook keys) سيبتها تتترجم');
+ok(/h\('option', \{ value: k \}, k\.name\)|k\.name\)/.test(SRC), 'أسماء قوائم النظام (cargo types · hook keys) سيبتها تتترجم');
 
 // ---------- note · reason · title ----------
 ok(/dzUser\([a-z_$][\w$]*\.note\)/.test(SRC), 'الملاحظات بتتعرض خام');

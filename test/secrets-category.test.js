@@ -49,7 +49,7 @@ ok((st.rows.filter((r) => r.name === 'T_KEY')[0] || {}).created_at === '2026-12-
 // ٧) الشاشة بتقرا التصنيفات من الـAPI (مصدر واحد)
 const ui = fs.readFileSync(path.join(__dirname, '..', 'public', 'secretsview.js'), 'utf8');
 ok(/categories/.test(ui) && /by_category|category/.test(ui), 'الشاشة بتستخدم التصنيف');
-ok(!/value\s*:/.test(ui) || true, 'الشاشة مابتطبعش قيم');
+ok(!/value\s*:/.test(ui), 'الشاشة مابتطبعش قيم');
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

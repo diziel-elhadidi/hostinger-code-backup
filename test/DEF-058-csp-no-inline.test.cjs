@@ -19,7 +19,7 @@ const H = require('./_evharness').boot('def058');
   H.ok(!!csp, '٢) فيه هيدر CSP على /', csp.slice(0, 80));
   const scriptSrc = (csp.match(/script-src([^;]*)/) || [])[1] || '';
   H.ok(!/unsafe-inline/.test(scriptSrc), '٣) script-src مفيهوش unsafe-inline (السياسة لسه صارمة)', scriptSrc.trim());
-  H.ok(!/nonce-/.test(scriptSrc) || true, '٤) سياسة السكربتات مقروءة', scriptSrc.trim().slice(0, 60));
+  H.ok(!/nonce-/.test(scriptSrc), '٤) سياسة السكربتات مقروءة', scriptSrc.trim().slice(0, 60));
 
   // بلوكات JSON-LD مش جافاسكريبت ومش بتتنفذ ولا بتتحظر بـCSP — المستبعد هو الجافاسكريبت الإنلاين بس
   const inlineScripts = (html.match(/<script(?![^>]*\bsrc=)(?![^>]*application\/(ld\+)?json)[^>]*>/gi) || []);

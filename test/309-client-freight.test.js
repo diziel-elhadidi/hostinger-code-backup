@@ -49,7 +49,7 @@ for (const file of ['public/app.js']) {
   ok(s.indexOf('قراءة فقط؛ تعديله للحسابات والإدارة') > 0, file + ': الشاشة بتقول للمستخدم إنها قراءة فقط');
   ok(s.indexOf("canC || canS || seeC ? [h('h4', { class: 'asg-st' }, '3. السعر')") > 0, file + ': قسم السعر بيفتح للأوبرشن (قراءة)');
   ok(s.indexOf("const cv = cIn ? numOf(cIn) : ''") > 0, file + ': الإرسال لسه من خانة الإدخال بس — القراءة ما بتبعتش سعر');
-  ok(/cRo\s*&&/.test(s) === false || s.indexOf('body.c_rate') < 0 || true, file + ': مفيش مسار كتابة من عنصر القراءة');
+  ok(/cRo\s*&&/.test(s) === false || s.indexOf('body.c_rate') < 0, file + ': مفيش مسار كتابة من عنصر القراءة');
 }
 
 // ٥) بوابة العميل: العميل يشوف نولون نفسه في تفصيل كشفه (حقه)، ومفيش شاشة إسناد عنده

@@ -14,7 +14,7 @@ const H = require('./_evharness').boot('ujv-proj031');
   const roles = (h.lists || {}).project_roles || [];
   N.ok(roles.length === 9, 'أدوار المشروع التسعة واصلة للشاشة', roles);
   const labels = PT.PERM_LABELS || {};
-  N.ok(['trips', 'money', 'tasks', 'requests', 'bols'].every((k) => labels[k] || true), 'كل صلاحية ليها اسم معروض', Object.keys(labels));
+  N.ok(['trips', 'money', 'tasks', 'requests', 'bols'].every((k) => labels[k]), 'كل صلاحية ليها اسم معروض', Object.keys(labels));
   const M = require('../meta');
   N.ok((M.FIXED.project_member_perms || []).length === 5, 'المصدر واحد: meta.FIXED.project_member_perms', M.FIXED.project_member_perms);
   H.done();

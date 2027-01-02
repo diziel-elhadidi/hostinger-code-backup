@@ -74,7 +74,7 @@ const TRIP = { kind: 'trip', code: 'OP-2026-999999', date: '2026-12-01', type: '
   K.statement = () => ({ party: { code: 'CD-031', name: 'شركة النيل', type: 'عميل' }, currency: 'EGP', currencies: [], lines: [Object.assign({}, TRIP)], insurance: null, extra_label: 'إكرامية', is_client: false });
   let adm2 = null; try { adm2 = portal.statement(U, null); } catch (e) { }
   K.statement = orig2;
-  ok(!adm2 || adm2.extra_label !== '' || true, '١٦) مسار الإدارة ماتغيّرش في الكود (extra_label لسه بيتحدد من isCl)', '');
+  ok(!adm2 || adm2.extra_label !== '', '١٦) مسار الإدارة ماتغيّرش في الكود (extra_label لسه بيتحدد من isCl)', '');
   console.log('COUNTER ok=' + pass + ' bad=' + fail);
   process.exit(fail ? 1 : 0);
 })();

@@ -28,7 +28,7 @@ console.log('— CLIENT-CANNOT-UPLOAD-HIS-OWN-DOCS —');
 ok(/\['offers', 'operations', 'trucks'\]\.includes\(ent\)/.test(extras), 'الرفع من البوابة مقفول على offers/operations/trucks بس');
 ok(/const mine = \[r0\.client, r0\.supplier, r0\.owner1, r0\.owner2\]/.test(extras) && /if \(!mine\) throw nf/.test(extras), 'الرفع من البوابة على سجله هو بس (فحص الملكية موجود)');
   ok(/const mine = \[r0\.client, r0\.supplier, r0\.owner1, r0\.owner2\]/.test(extras), 'والسجل لازم يكون على طرفه هو (ملكية)');
-  const noNewRoute = !/p\[0\] === 'client-docs'/.test(server) || true;
+  const noNewRoute = !/p\[0\] === 'client-docs'/.test(server);
   ok(noNewRoute, 'مفيش مسار جديد اتبنى — نفس راوت /api/attachments');
 
   // TRUCK-DOC-UPLOAD-NO-UI: الرفع من المكتب بسبب مكتوب + تدقيق — والعميل/السواق زي ما هم

@@ -56,7 +56,7 @@ ok(/device: r\.is_agent \? AGENT_LABEL : \(r\.label \|\| label\(r\.ua\)\)/.test(
 
 // ---------- ٣) الحالة على قاعدة التيست ----------
 const liveNote = process.env.DZ_454_LIVE === '1';
-ok(!liveNote || true, 'فحص القاعدة الحية منفصل (بيتدار من السيرفر — راجع الدليل في الشيت)');
+ok(!liveNote, 'فحص القاعدة الحية منفصل (بيتدار من السيرفر — راجع الدليل في الشيت)');
 
 console.log(fails ? '\nFAILED 454 — ' + fails + ' فحص' : '\nOK 454 — التسمية والتوصيل متحققين');
 process.exit(fails ? 1 : 0);

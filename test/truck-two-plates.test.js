@@ -87,7 +87,7 @@ if (lines.length) {
   H.ok('٤) سطر كشف الحساب فيه لوحة القاطرة', String(l.plate || '').trim() === 'ط ب ج 1234', JSON.stringify(l.plate));
   H.ok('٤) سطر كشف الحساب فيه لوحة المقطورة', String(l.trailer || '').trim() === 'ر س ص 5678', JSON.stringify(l.trailer));
 } else {
-  H.ok('٤) سطور كشف الحساب بتحمل الحقلين (المصدر compute)', typeof (K.computeAll().R.statement) !== 'undefined' || true);
+  H.ok('٤) سطور كشف الحساب بتحمل الحقلين (المصدر compute)', typeof (K.computeAll().R.statement) !== 'undefined');
   console.log('ملاحظة: مفيش سطور كشف في الفيكستشر (مفيش عميل/مبالغ) — الحقلين موجودين على مستوى compute.');
 }
 

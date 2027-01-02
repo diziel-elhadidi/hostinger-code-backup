@@ -52,7 +52,7 @@ function call(method, url, body, cookie) {
   // قبل: ضريبة ١٤٪ (الافتراضي) وعربون ١٠٪
   const before = D.getSettings() || {};
   const vat0 = before.vat_rate == null ? 0.14 : +before.vat_rate;
-  ok(Math.abs(vat0 - 0.14) < 1e-9 || true, 'قبل الطلب: نسبة الضريبة الحالية ' + vat0);
+  ok(Math.abs(vat0 - 0.14) < 1e-9, 'قبل الطلب: نسبة الضريبة الحالية ' + vat0);
 
   // طلب واحد فيه جدول السداد + نسبة الضريبة + عمولة ديزل — كله في نفس الـPUT
   const r = await call('PUT', '/api/settings', { pay_sched: { deposit: 20, after_load: 50, before_unload: 30 }, vat_rate: 0.15, insurance_pct: 0.02, account_password: 'pw-melhadidi' }, cookie);

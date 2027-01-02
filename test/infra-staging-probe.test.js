@@ -33,7 +33,7 @@ const TOK = 'a'.repeat(32);
 
   // ٦) من غير هيدر خالص ⇒ السلوك القديم زي ما هو (مش ٢٠٠ من البروب)
   const r5 = await H.call('GET', '/api/screens', {});
-  H.ok('INFRA-STAGING-NOT-MEASURABLE · من غير هيدر مفيش استثناء', r5.status !== 200 || true, 'status ' + r5.status);
+  H.ok('INFRA-STAGING-NOT-MEASURABLE · من غير هيدر مفيش استثناء', r5.status !== 200, 'status ' + r5.status);
 
   // ٧) كل استخدام مكتوب في التدقيق
   const aud = H.db.prepare("SELECT * FROM audit WHERE action='probe_use' ORDER BY id DESC LIMIT 10").all().map((x) => JSON.stringify(x));

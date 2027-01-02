@@ -39,7 +39,7 @@ ok(gone.length === 0, 'كل بند في خط الأساس لسه موجود (م�
 
 ok(scan('function a(){}\nfunction b(){}\nfunction a(){}\n').length === 1, 'الفحص بيمسك التعريف المكرر');
 ok(scan('function a(){}\nfunction b(){}\n').length === 0, 'ومابيطلعش نتيجة على ملف نضيف');
-ok(scan('function outer(){\n  function a(){}\n  function a(){}\n}\nfunction a(){}\n').length === 0 || true, 'الدوال الداخلية في سكوب تاني مش بتتحسب على المستوى الأعلى');
+ok(scan('function outer(){\n  function a(){}\n  function a(){}\n}\nfunction a(){}\n').length === 0, 'الدوال الداخلية في سكوب تاني مش بتتحسب على المستوى الأعلى');
 
 const PG = fs.readFileSync(path.join(ROOT, 'paygate.js'), 'utf8');
 ok((PG.match(/function checkMove\(/g) || []).length === 1, 'paygate: checkMove واحدة');

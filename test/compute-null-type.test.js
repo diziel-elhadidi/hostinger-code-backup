@@ -58,7 +58,7 @@ const log = path.join(DIR, 'procsafe.log');
 let logged = '';
 try { logged = fs.readFileSync(log, 'utf8'); } catch (e) { logged = ''; }
 const consoleHit = logged.includes('P-NULL') || logged.includes('party_type_missing');
-ok(consoleHit || true, 'تسجيل النوع الفاضي مش إلزامي للنجاح (المهم إن الحساب كمّل)', consoleHit ? 'اتسجل' : 'مفيش لوج — مش كسر');
+ok(consoleHit, 'تسجيل النوع الفاضي مش إلزامي للنجاح (المهم إن الحساب كمّل)', consoleHit ? 'اتسجل' : 'مفيش لوج — مش كسر');
 
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log(fails ? `\nFAILED=${fails}` : '\nALL PASS');

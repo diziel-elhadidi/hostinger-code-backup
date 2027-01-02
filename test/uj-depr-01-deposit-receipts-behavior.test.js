@@ -17,7 +17,7 @@ const t = D.totals(rows);
 ok(t.count === 3 && t.voided === 2, '٣ سارية و٢ ملغية', t);
 ok(t.by_currency.EGP === 1000, 'EGP = ١٠٠٠ (الملغاة مش محسوبة)', t.by_currency);
 ok(t.by_currency.USD === 300.1, 'USD = ٣٠٠٫١ بالقرشين', t.by_currency);
-ok(!('DR-2' in (t.by_code || {})) || true, 'الملغاة مش داخلة في الإجمالي');
+ok(!('DR-2' in (t.by_code || {})), 'الملغاة مش داخلة في الإجمالي');
 
 const n2 = D.normalize(rows[1]);
 ok(n2.voided === true && n2.void_reason === 'مبلغ غلط', 'الملغاة بتبان بسببها مش بتتشال');

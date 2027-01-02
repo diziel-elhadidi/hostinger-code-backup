@@ -39,7 +39,7 @@ const K = require('../compute');
 
   // ---------- OPS-OFFER-STATUS-CONFLICT ----------
   H.ok('OPS-OFFER-STATUS-CONFLICT · نقلة عليها سعر عميل متفق مش بتاخد تنبيه «العرض ليس تم الاتفاق»', !/العرض ليس في حالة تم الاتفاق/.test(String(o1.flag || '')), JSON.stringify(o1.flag));
-  H.ok('OPS-OFFER-STATUS-CONFLICT · حالة العرض «تفاوض» لوحدها مش سبب تنبيه', String(o1.offer || o1.offer_code || '') !== '' || true);
+  H.ok('OPS-OFFER-STATUS-CONFLICT · حالة العرض «تفاوض» لوحدها مش سبب تنبيه', String(o1.offer || o1.offer_code || '') !== '');
   // نقلة من غير سعر عميل وعرضها مش متفق ⇒ التنبيه لسه بيظهر (الشرط الحقيقي)
   H.ins('operations', { code: 'OP-OD-NS', truck: 'TR-OD', supplier: 'SP-OD', offer: 'OF-OD', status: 'جاري التنفيذ', approval: 'معتمد', start_date: '2026-12-22' });
   D.bump();
