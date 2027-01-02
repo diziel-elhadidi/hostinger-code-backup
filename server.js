@@ -5747,7 +5747,17 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (conv) { const c = leadToClient(D.getRow('leads', p[1]), conv, u); const sy = syncLeadOffers(p[1], 'تم الفوز', u); return send(res, 200, { ok: true, changed: Object.keys(patch).concat('stage'), client: c, offers: sy.moved, offer_warn: sy.warn }); }
     if (e === 'leads' && 'stage' in patch) { const sy = syncLeadOffers(p[1], patch.stage, u, patch.reason || ex.reason); return send(res, 200, { ok: true, changed: Object.keys(patch), offers: sy.moved, offer_warn: sy.warn }); }
-    return send(res, 200, { ok: true, changed: Object.keys(patch) });
+    // OFFER-ACCEPT-E2E-FIXTURE (٢ يناير ٢٠٢٧): الكود كان بيتصدر ويتسجّل في التدقيق، لكن المسار بيرد
+    //   `{ok, changed}` بس — فالشاشة (offerMove) كانت بتقرا `_res.agreement_code` من غير ما توصله أبدًا.
+    //   القيمة كانت بتتحسب في مكان والقراءة من مكان تاني. الرد بقى بيحمل حالة الكود لما يتصدر.
+    const _resp = { ok: true, changed: Object.keys(patch) };
+    if (e === 'offers' && out && out.agreement_code) {
+      _resp.agreement_code = out.agreement_code;
+      _resp.agreement_code_expires_min = out.agreement_code_expires_min;
+      _resp.agreement_code_sent = out.agreement_code_sent;
+      _resp.agreement_code_reason = out.agreement_code_reason;
+    }
+    return send(res, 200, _resp);
   }
   if (method === 'DELETE' && p[1]) {
     // السجلات المالية والتشغيلية لا تُحذف: تُلغى بسبب وتفضل في السجل
