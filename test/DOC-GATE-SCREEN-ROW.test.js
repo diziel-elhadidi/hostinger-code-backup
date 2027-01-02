@@ -30,7 +30,7 @@ const ADMIN = sess('admin'), EXEC = sess('executive'), SALES = sess('sales', { e
 
 setTimeout(() => { console.log('✗ x DOC-GATE-SCREEN-ROW: HARD TIMEOUT'); process.exit(3); }, 150000);
 
-const KIND_CR = 'السجل التجاري', KIND_TAX = 'البطاقة الضريبية';
+const KIND_CR = 'السجل التجاري', KIND_TAX = 'البطاقة الضريبية', KIND_NID = 'بطاقة الرقم القومي';
 // كل نداء بياخد رقماً قومياً وتليفوناً جديداً — نفس الرقم بيترفض «مسجّل بالفعل»
 let _seq = 0;
 const _phone = () => '0100000' + String(6600 + (++_seq)).slice(-4);
@@ -117,6 +117,21 @@ const setDoc = (client, kind, review) => {
       shots.rejected = st.json;
       const r3 = (st.json.docs.rows || []).filter((x) => x.kind === KIND_CR)[0];
       ok(!!r3 && r3.state === 'مرفوض' && r3.code === 'rejected', '٧) مستند مرفوض ⇒ سطر «مرفوض»', st.json.docs.rows);
+      // DOC-GATE-EXACT-KIND: نوعه هو بس اللي يأثر على حالته
+      const _nidRow = (st.json.docs.rows || []).filter((x) => x.kind === KIND_NID)[0];
+      ok(!_nidRow, '٧ب) سجل تجاري مرفوض مايأثرش على «بطاقة الرقم القومي» (المطابقة بالنوع مش بالاحتواء)', st.json.docs.rows);
+      setDoc(A.client, KIND_NID, 'مرفوض');
+      const stNid = await stageOf(A.offer);
+      const _nid2 = (stNid.json.docs.rows || []).filter((x) => x.kind === KIND_NID)[0];
+      ok(!!_nid2 && _nid2.state === 'مرفوض', '٧ج) بطاقة قومي مرفوعة ومرفوضة ⇒ «مرفوض»', stNid.json.docs.rows);
+      setDoc(A.client, KIND_NID, 'معتمد');
+      D.db.prepare("DELETE FROM attachments WHERE entity='parties' AND ref_code=? AND kind=?").run(A.client, KIND_NID);
+      try { D.bump(); } catch (e) { }
+      const stNoNid = await stageOf(A.offer);
+      const _nid3 = (stNoNid.json.docs.rows || []).filter((x) => x.kind === KIND_NID)[0];
+      ok(!!_nid3 && _nid3.state === 'ناقص', '٧د) بطاقة قومي مش مرفوعة خالص ⇒ «ناقص» مش «مرفوض»', stNoNid.json.docs.rows);
+      H.ins('attachments', { entity: 'parties', ref_code: A.client, kind: KIND_NID, name: 'nid.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد', created_at: now });
+      try { D.bump(); } catch (e) { }
 
       // اعتماد الكل ⇒ مفيش سطور
       setDoc(A.client, KIND_CR, 'معتمد');
@@ -187,7 +202,7 @@ const setDoc = (client, kind, review) => {
       const _word = _b0 ? String(_b0.textContent || '').trim() : '';
       ok(!!_word && String(_r0.textContent || '').split(_word).length - 1 === 1, '٢٣) كلمة الحالة مكررتش في السطر (مرة واحدة بس)', _r0 && _r0.textContent);
       const _rowLine = _r0 && _r0.firstElementChild;
-      ok(!!_rowLine && /justify-content:\s*space-between/.test(String(_rowLine.getAttribute('style') || '')), '٢٤) الاسم في الأول والشارة في الطرف على سطر واحد', _rowLine && _rowLine.getAttribute('style'));
+      ok(!!_rowLine && /justify-content:\s*flex-start/.test(String(_rowLine.getAttribute('style') || '')), '٢٤) الاسم والشارة جنب بعض على سطر واحد (الشارة مش على طرف الصندوق)', _rowLine && _rowLine.getAttribute('style'));
       const _lastRow = rows[rows.length - 1];
       ok(rows.length > 1 && /border-bottom:\s*1px/.test(String(rows[0].getAttribute('style') || '')) && /border-bottom:\s*0/.test(String(_lastRow.getAttribute('style') || '')), '٢٥) فاصل بين الصفوف ومفيش فاصل بعد آخر صف', rows.length);
       ok(/padding:\s*2px 10px/.test(String(R.box.querySelector('.dz-docrows').getAttribute('style') || '')), '٢٦) الصفوف جوه صندوق بمسافة من الحد', R.box.querySelector('.dz-docrows').getAttribute('style'));

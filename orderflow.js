@@ -83,7 +83,11 @@ function docsInfo(code) {
   let rows = [];
   try { rows = D.db.prepare("SELECT id,kind,COALESCE(review,'') review,review_by,review_at,review_note FROM attachments WHERE entity='parties' AND ref_code=?").all(client); } catch (e) { rows = []; }
   const need = Array.isArray(d.need) ? d.need : [];
-  const rejected = need.filter((n) => rows.some((x) => aliases(n).some((a) => _ck(a) === _ck(x.kind)) && String(x.review) === 'مرفوض'));
+  // DOC-GATE-EXACT-KIND (٢ يناير ٢٠٢٧، أمر main): «مرفوض» بيتحدد بمطابقة **نوع المستند نفسه** بعد التطبيع
+  //   (canonKind) — مش بقايمة أسماء مشتركة. قبل كده «السجل التجاري» المرفوض كان بيخلي **بطاقة الرقم القومي**
+  //   تظهر «مرفوض» وهي عمرها ما اترفعت، فالموظف يدور على مستند مش موجود.
+  //   القاعدة: نوعه هو بس اللي يأثر على حالته · مش مرفوع ⇒ «ناقص» مش «مرفوض».
+  const rejected = need.filter((n) => rows.some((x) => _ck(x.kind) === _ck(n) && String(x.review) === 'مرفوض'));
   const last = rows.slice().sort((a, b) => String(b.review_at || '').localeCompare(String(a.review_at || '')))[0] || null;
   let state = DOCS_PASSED;
   if (!d.kind) state = DOCS_MISSING;
@@ -103,18 +107,31 @@ function docsInfo(code) {
 //   المصدر هو نفسه اللي بيحرس الزرار (docsInfo ⇒ pricingBlocker) — مفيش شرط تاني للشاشة.
 //   كل صف بيحمل code للترجمة على الشاشة، والقيم المخزّنة (اسم المستند وحالته) بتتبعت زي ما هي.
 const DOC_ROW_CODES = { type: 'type', missing: 'missing', rejected: 'rejected', waiting: 'waiting' };
-function docRowsFrom(d) {
-  d = d || {};
-  const rows = [];
-  if (!d.kind) rows.push({ kind: 'نوع الحساب', state: DOCS_MISSING, code: DOC_ROW_CODES.type, note: d.why || null });
-  for (const kind of (d.need || [])) {
-    if ((d.missing || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_MISSING, code: DOC_ROW_CODES.missing, note: null });
-    else if ((d.rejected || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_REJECTED, code: DOC_ROW_CODES.rejected, note: d.rejected_note || null });
-    else if ((d.unapproved || []).indexOf(kind) >= 0) rows.push({ kind: kind, state: DOCS_WAIT, code: DOC_ROW_CODES.waiting, note: null });
-  }
-  return rows;
+// صفوف المرفقات لطرف واحد — المصدر الوحيد لحالة كل مستند
+function attachRowsOf(code) {
+  try {
+    const r = rowOf(code);
+    if (!r) return [];
+    return D.db.prepare("SELECT kind,COALESCE(review,'') review FROM attachments WHERE entity='parties' AND ref_code=?").all(String(r.client || ''));
+  } catch (e) { return []; }
 }
-function docRows(code) { return docRowsFrom(docsInfo(code)); }
+const _canon = (x) => { try { return require('./attachkinds').canonKind(x, null) || String(x || ''); } catch (e) { return String(x || ''); } };
+function docRowsFrom(d, rows) {
+  d = d || {}; rows = Array.isArray(rows) ? rows : [];
+  const out = [];
+  if (!d.kind) out.push({ kind: 'نوع الحساب', state: DOCS_MISSING, code: DOC_ROW_CODES.type, note: d.why || null });
+  for (const kind of (d.need || [])) {
+    const mine = rows.filter((x) => _canon(x.kind) === _canon(kind));   // نوعه هو بس — مش قايمة أسماء مشتركة
+    const approved = mine.some((x) => String(x.review) === 'معتمد');
+    if (approved) continue;                                            // مستند معتمد ⇒ مفيش سطر
+    const rejected = mine.some((x) => String(x.review) === 'مرفوض');
+    if (rejected) out.push({ kind: kind, state: DOCS_REJECTED, code: DOC_ROW_CODES.rejected, note: d.rejected_note || null });
+    else if (mine.length) out.push({ kind: kind, state: DOCS_WAIT, code: DOC_ROW_CODES.waiting, note: null });
+    else out.push({ kind: kind, state: DOCS_MISSING, code: DOC_ROW_CODES.missing, note: null });   // مش مرفوع خالص ⇒ ناقص
+  }
+  return out;
+}
+function docRows(code) { return docRowsFrom(docsInfo(code), attachRowsOf(code)); }
 
 function salesName(code) {
   const c = String(code || ''); if (!c) return '';
@@ -127,7 +144,7 @@ function stageOf(code) {
   if (!r) return { code: String(code || ''), stage: 'missing', why: 'الطلب غير موجود' };
   const st = String(r.status || '').trim();
   const appr = String(r.approval || '').trim();
-  const _dInfo = docsInfo(code); const docs = Object.assign({}, _dInfo, { rows: docRowsFrom(_dInfo) });   // نفس المصدر + صفوف الشاشة
+  const _dInfo = docsInfo(code); const docs = Object.assign({}, _dInfo, { rows: docRowsFrom(_dInfo, attachRowsOf(code)) });   // نفس المصدر + صفوف الشاشة
   const priced = Number(r.price) > 0 || Number(r.unit_price) > 0;
   let stage;
   if (appr === 'مرفوض' || st === 'مرفوض' || st === 'ملغي' || st === 'تم الاتفاق') stage = 'closed';
@@ -477,4 +494,4 @@ async function route(ctx) {
   throw nf('مسار غير موجود');
 }
 
-module.exports = { docRows, docRowsFrom, checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
+module.exports = { docRows, docRowsFrom, attachRowsOf, checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
