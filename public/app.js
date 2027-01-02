@@ -11908,9 +11908,22 @@ function fleetClassify(kind, o, ctx) {   // دالة صافية: kind = trucks |
 async function pageFleet(main) {
   const ui = S.ui.fleet || (S.ui.fleet = { kind: 'trucks', cat: '', sup: '', q: '' });
   const errs = [];   // p54h46: أي طلب بيفشل بيظهر، مش بيرجع قايمة فاضية في صمت
-  const get = async (k) => { try { return await api(k); } catch (e) { errs.push(e); return []; } };
+  // FLEET-PAGE-SWALLOWS-FETCH-ERRORS (٢ يناير ٢٠٢٧): الفشل كان بيطلع صفحة خطأ عامة من غير اسم القسم
+  //   ولا الكود، فالمستخدم مش عارف إيه اللي وقع. القاعدة: الفشل يبان باسم القسم + الكود، ومايتحولش لصفر.
+  const FL = { trucks: 'الشاحنات', trailers: 'المقطورات', drivers: 'السائقين', operations: 'العمليات', incidents: 'الحوادث والنزاعات' };
+  const get = async (k) => { try { return await api(k); } catch (e) { try { e.dzKey = k; } catch (_) { } errs.push(e); return []; } };
   const [trucks, trailers, drivers, ops, incidents] = await Promise.all(['trucks', 'trailers', 'drivers', 'operations', 'incidents'].map(get));
-  if (errs.length) { pageErr(main, errs[0], () => pageFleet(main)); return; }
+  if (errs.length) {
+    const seen = {}, parts = [];
+    for (const e of errs) { const k = e.dzKey || ''; if (seen[k]) continue; seen[k] = 1; const cd = e.status || (e.data && (e.data.code || e.data.error_code)) || e.code || ''; parts.push((FL[k] || k) + (cd ? ' (' + cd + ')' : '')); }
+    // الجدول مايتعرضش ناقص: التصنيف محتاج الخمس قوايم مع بعض — عرض ناقص بيقول «جاهز للشغل» وهو مش عارف.
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'جاهزية الأسطول')),
+      h('div', { class: 'panel', role: 'alert', 'data-fleet-err': '1' },
+        h('p', { class: 'err' }, 'تعذّر تحميل: ' + parts.join(' · ')),
+        h('p', { class: 'muted' }, 'مفيش أرقام معروضة — الجدول مايتعرضش ناقص عشان مايبانش إن الأسطول فاضي.'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { main.replaceChildren(h('div', { class: 'panel dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, 'نجرّب مرة أخرى…'))); pageFleet(main); } }, 'إعادة المحاولة')));
+    return;
+  }
   const data = { trucks, trailers, drivers }, ctx = { ops, incidents }, box = h('div', {});
   const KN = { trucks: 'الشاحنات', trailers: 'المقطورات', drivers: 'السائقين' }, label = (k, o) => k === 'drivers' ? o.name : k === 'trucks' ? o.head_plate : o.plate, sup = (k, o) => k === 'drivers' ? o.last_supplier_name : o.supplier_name;
   function draw() {
