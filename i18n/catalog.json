@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2181,
-   "ui": 96947,
+   "ui": 96949,
    "enum": 1
   },
   "counts": {
-   "total": 22147,
+   "total": 22149,
    "error": 2399,
    "ui": 18684,
    "enum": 183
@@ -110252,6 +110252,14 @@
   "ui.96946": {
    "ar": "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.",
    "en": "». Record the previous stage first, or check the trip status with the office."
+  },
+  "ui.96947": {
+   "ar": "تحصيل يدوي بانتظار الاعتماد",
+   "en": "Manual collection awaiting approval"
+  },
+  "ui.96948": {
+   "ar": "— بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.",
+   "en": "— awaiting accounts approval. It does not count against the client limit until approved."
   }
  }
 }

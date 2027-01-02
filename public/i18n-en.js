@@ -21732,5 +21732,7 @@ window.I18N_EN={
   "النسخة الداخلية من دليل الصلاحيات للإدارة فقط":"The internal copy of the permissions guide is for management only",
   "» بتتسجّل بعد ما تكون حالة النقلة «":"» is recorded after the trip status «",
   "»، وحالتها دلوقتي «":"», and its status now is «",
-  "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.":"». Record the previous stage first, or check the trip status with the office."
+  "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.":"». Record the previous stage first, or check the trip status with the office.",
+  "تحصيل يدوي بانتظار الاعتماد":"Manual collection awaiting approval",
+  "— بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.":"— awaiting accounts approval. It does not count against the client limit until approved."
 };
