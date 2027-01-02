@@ -502,6 +502,7 @@ function create(opts) {
       let code;
       if (insertOffer) code = insertOffer(row, by);
       else { const D = require('./db'); code = D.insert('offers', row, by); }
+      try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'contractplans.js:stampRole' }); } catch (e2) {} }
       db.prepare('INSERT INTO contract_plan_orders (plan_id,version,offer,qty,qty_unit,price,cur,state,at,by,trip_date) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
         .run(r.id, Number(r.version) || 1, String(code), each, unit, price, r.cur || 'EGP', ORDER_STATES.NEW, at, by || null, tripDay);
       orders.push({ offer: String(code), qty: each, qty_unit: unit, price });

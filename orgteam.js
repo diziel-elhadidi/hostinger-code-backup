@@ -292,8 +292,23 @@ function stampRequester(code, x, partyCode, u) {
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'orgteam.js:stampRequester' }); } catch (e2) {} return { ok: false, role: null }; }
 }
 
+
+// UJ-ORDER-20 (٢ يناير ٢٠٢٧): مسارات الإنشاء اللي مش بوابة (المكتب · التشغيل · العقود · المناقصات)
+// مبتعرفش الدور من الحساب — بتقوله بنفسها. نفس العمودين، ونفس المكان الواحد.
+function stampRole(code, role, partyCode) {
+  try {
+    const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name));
+    if (!cols.has('requester_role')) D.db.exec('ALTER TABLE offers ADD COLUMN requester_role TEXT');
+    if (!cols.has('requester_party')) D.db.exec('ALTER TABLE offers ADD COLUMN requester_party TEXT');
+    const r = String(role || 'ops');
+    // مابيغيّرش دور مسجّل: اللي اتكتب الأول هو الصح
+    D.db.prepare("UPDATE offers SET requester_role=?, requester_party=COALESCE(?, requester_party) WHERE code=? AND (requester_role IS NULL OR requester_role='')").run(r, partyCode == null ? null : String(partyCode), String(code));
+    return { ok: true, role: r };
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'orgteam.js:stampRole' }); } catch (e2) {} return { ok: false, role: null }; }
+}
+
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, removeMember, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { stampRole, logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, removeMember, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
 

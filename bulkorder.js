@@ -96,6 +96,7 @@ function commit(input, ctx) {
         pieces: r.data.pieces, notes: r.data.notes || ('طلب مجمع — سطر ' + r.row), status: 'جديد',
         created_at: D.now(),
       }, c.user || 'portal');
+      try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'bulkorder.js:stampRole' }); } catch (e2) {} }
       made.push({ row: r.row, code: String(code) });
     } catch (e) { rejected.push({ row: r.row, errors: ['فشل الحفظ: ' + String(e && e.message || e).slice(0, 120)] }); }
   }

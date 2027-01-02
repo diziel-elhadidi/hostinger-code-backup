@@ -256,6 +256,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       require('./createguard').guard(k.party, { username: 'api:' + k.name }, b || {}, { value: 0, where: 'public-api.shipments' });   // CREATE-GUARD-PATHS: قبل أي كتابة
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
       const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      try { require('./orgteam').stampRole(offerCode, 'client', k.party); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'public-api.js:stampRole' }); } catch (e2) {} }
       // 2026-12-21 (تدقيق): حجز الائتمان على طلبات API — الوضع off افتراضي، فمفيش أي تغيير في السلوك لحد ما يتفتح.
       { const _chm = require('./warngate').mode('credithold');
         if (_chm !== 'off') {

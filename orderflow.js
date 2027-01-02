@@ -378,7 +378,7 @@ function offerRows() { try { return D.db.prepare('SELECT * FROM offers ORDER BY 
 // المصدر الحقيقي: offers.requester_role + requester_party (orgteam.js:stampRequester، من ٢٠ ديسمبر).
 // الصفوف القديمة اللي requester_role فيها NULL بتُشتق من offers.source — والـNULL الباقي بيتعلّم
 // صريح (from:'default') عشان ماينزلش على «تشغيل» بالسكوت.
-const ORIGIN_ROLES = { agent: 'وكيل', owner: 'مالك', client: 'عميل' };
+const ORIGIN_ROLES = { agent: 'وكيل', owner: 'مالك', client: 'عميل', ops: 'تشغيل' };
 const OFFICE_SOURCES = ['موظف', 'executive', 'admin', 'مكتب', 'system'];
 function originOf(r) {
   const role = String((r && r.requester_role) || '').trim();

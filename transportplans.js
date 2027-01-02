@@ -432,6 +432,7 @@ function create(opts) {
     else {
       const D = require('./db');
       code = D.insert('offers', row, by);
+      try { require('./orgteam').stampRole(code, 'ops'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:stampRole' }); } catch (e2) {} }
     }
     const at = now();
     db.prepare('INSERT INTO transport_plan_uses (plan_id,offer,price,cur,at,by) VALUES (?,?,?,?,?,?)').run(r.id, String(code), r.est_price, r.est_cur || 'EGP', at, by || null);

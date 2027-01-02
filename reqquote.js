@@ -147,6 +147,7 @@ function serve(p, method, c) {
       status: 'جديد', source: 'تطبيق',
       notes: 'من عرض سعر #' + row.id + ' — سعر معروض ' + row.price + ' ' + (row.price_cur || 'EGP')
     }, u.username);
+    try { require('./orgteam').stampRole(offer, 'client', code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'reqquote.js:stampRole' }); } catch (e2) {} }
     D.db.prepare('UPDATE client_contracts SET decided_at=? WHERE id=?').run(D.now(), row.id);
     D.audit(u.username, 'quote_req_order', 'client_contracts', String(row.id), { offer });
     return send(c.res, 200, { ok: true, code: offer, quotes: listOf(code) }), true;
