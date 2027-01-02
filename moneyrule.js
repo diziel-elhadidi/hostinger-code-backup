@@ -129,6 +129,21 @@ function build(ownerPrice, opts) {
   //   لو فيه مبلغ متسجل (أكتر أو أقل) هو اللي بيتحسب. المالك ما بيتأثرش، وديزل = الباقي.
   const _agentRec = (o.agentAmount != null && Number.isFinite(+o.agentAmount) && +o.agentAmount >= 0) ? r2(+o.agentAmount) : null;
   const extras = r2(Math.max(0, +o.extras || 0));
+  // INSURANCE-PREMIUM-PER-TRIP (قرار محمد ٢٨ ديسمبر ٢٠٢٦، تنفيذ ٢ يناير ٢٠٢٧): قسط التأمين المتسجل
+  //   على النقلة (operations.ins_price) بيحل محل نسبة الـ١٣٪ — مش بيتضاف عليها.
+  //   قسط سالب أو مش رقم ⇒ رفض ٤٠٠ برسالة واضحة (مفيش تأمين مجاني بالغلط). مفيش قسط ⇒ النسبة زي ما هي.
+  let _prem = null;
+  if (o.ins_premium != null && String(o.ins_premium).trim() !== '') {
+    const _pv = Number(o.ins_premium);
+    if (!Number.isFinite(_pv) || _pv < 0) {
+      return { ok: false, code: 'BAD_INS_PREMIUM', status: 400,
+        message: 'قسط التأمين المتسجل على النقلة لازم رقم موجب (أو صفر) — القيمة الحالية: «' + String(o.ins_premium) + '».' };
+    }
+    _prem = r2(_pv);
+  }
+  // مين اللي بيدفع التأمين: 'diesel' (قرار محمد ٢ يناير — CLIENT103: ديزل = الباقي بعد المالك والتأمين)
+  //   أو 'owner' (قرار محمد ٢٨ ديسمبر: «بيتخصم من العربية»). الافتراضي diesel لحد ما القرار يتأكد.
+  const _insFrom = (String(o.insFrom || '').trim() === 'owner') ? 'owner' : 'diesel';
 
   // التأمين: نسبة من B، أو مبلغ ثابت بالجنيه، أو صفر **معلن** بمفتاح صريح.
   let insuranceReserve;
@@ -163,8 +178,11 @@ function build(ownerPrice, opts) {
     const _T = r2(B + admin);
     const ownerShare = r2(B * c.owner);              // المالك = ٨٠٪ × الناولون
     const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(ownerShare * c.agent)) : 0;
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(_T * c.ins_reserve));
-    const dieselTotal = r2(_T - ownerShare - _insAmt - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
+    const _insAmt = _prem != null ? _prem : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(_T * c.ins_reserve)));
+    // INSURANCE-FROM (٢ يناير ٢٠٢٧): diesel = الباقي بعد المالك والتأمين والوكيل (الحالي) ·
+    //   owner = التأمين بيتخصم من نصيب العربية (قرار ٢٨ ديسمبر) — ديزل مابيتأثرش.
+    const ownerNet = _insFrom === 'owner' ? r2(ownerShare - _insAmt) : ownerShare;
+    const dieselTotal = r2(_T - ownerShare - (_insFrom === 'owner' ? 0 : _insAmt) - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
     const commissionNet = r2(dieselTotal - admin);
     // INSURANCE-ANY-AMOUNT (قرار محمد ٢ يناير ٢٠٢٧): «تحاسب التأمين مهما كان المبلغ» — مفيش سقف ومفيش
     //   رفض بسبب كبر التأمين. الرفض الوحيد إن العميل مابيغطيش المالك + التأمين + الوكيل (نصيب ديزل ≤ ٠).
@@ -172,9 +190,9 @@ function build(ownerPrice, opts) {
     // AGENT/INSURANCE-ARE-COSTS (قرار محمد ٢ يناير ٢٠٢٧): مفيش رفض بسبب نصيب ديزل — «تحذير مش رفض».
     //   الوكيل والتأمين تكاليف، وديزل الباقي؛ ممكن يطلع سالب وبيتسجل تحذير والفاتورة بتكمل.
     const preVat = r2(_T + extras);
-    const _sum = r2(r2(ownerShare + _insAmt) + dieselTotal + agent);
+    const _sum = r2(r2((_insFrom === 'owner' ? ownerNet : ownerShare) + _insAmt) + dieselTotal + agent);
     return { ok: true, closes: _sum === r2(_T), model: 'm436', pct_basis: 'm436',
-      truck: ownerShare, owner: ownerShare, base_b: B, diff: r2(_T - ownerShare), client_price: _T, rule_client: _sum, deviation: r2(_T - _sum),
+      truck: ownerNet, owner: ownerNet, owner_gross: ownerShare, insurance_from: _insFrom, insurance_premium: _prem, base_b: B, diff: r2(_T - ownerShare), client_price: _T, rule_client: _sum, deviation: r2(_T - _sum),
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal,
       extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),

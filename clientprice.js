@@ -228,7 +228,11 @@ function buildPrice(input, ctx) {
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
-  const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
+  // INSURANCE-PREMIUM-PER-TRIP (قرار محمد ٢٨ ديسمبر، تنفيذ ٢ يناير ٢٠٢٧): القسط المتسجل على النقلة
+  //   (ins_price) بيحل محل نسبة التأمين في القاعدة. قسط سالب أو مش رقم ⇒ ٤٠٠ بدل حساب صامت.
+  const _insPrem = (i && i.insurance != null && String(i.insurance).trim() !== '') ? i.insurance : null;
+  const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings, ins_premium: _insPrem });
+  if (_mr && _mr.ok === false && _mr.status === 400) { const e = new Error(_mr.message); e.status = 400; e.code = _mr.code; throw e; }
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
   let beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)

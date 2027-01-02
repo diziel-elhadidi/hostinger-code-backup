@@ -435,7 +435,8 @@ function buildSnapshot(trip, extra) {
   //   داخلي فقط — ولا رقم من دول بيتطبع على نسخة العميل ولا الناقل ولا الوكيل.
   const MR = require('./moneyrule');
   const _mrHasAgent = !!(truck && truck.agent && String(truck.agent).trim());
-  const _mr = C == null ? { ok: false } : MR.build(C, { hasAgent: _mrHasAgent });
+  // INSURANCE-PREMIUM-PER-TRIP (٢ يناير ٢٠٢٧): القسط المتسجل على النقلة بيحل محل نسبة التأمين.
+  const _mr = C == null ? { ok: false } : MR.build(C, { hasAgent: _mrHasAgent, ins_premium: (trip.ins_price != null && String(trip.ins_price).trim() !== '') ? trip.ins_price : null });
   const nawlon = _mr.ok ? _mr.client_price : null;   // سعر العميل بالقاعدة (داخلي فقط)
   const admin3 = _mr.ok ? _mr.admin : null;          // الإداري بالقاعدة (داخلي فقط)
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
