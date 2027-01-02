@@ -129,6 +129,21 @@ function allows(u, def, action) {
   return !!k && require('./perms').can(u, k, cap);
 }
 
+// DEF-185 (٢ يناير ٢٠٢٧ — أمر محمد النهائي): نطاق «آخر التعديلات» في اللوحة = سجل التدقيق.
+//   نفس شرط راوت /api/audit بالحرف: الإدارة والمراجع المستقل بس. المصدر واحد للكود والتيست.
+function seesAuditFeed(u) { try { return matches(u, ['admin', 'reviewer']); } catch (e) { return false; } }
+// DEF-185: قسم المهمة (قايمة task_depts في meta) لكل دور — بيحدد نطاق «مهام الفريق» في /api/home.
+//   الإدارة والتنفيذي = 'all' (نطاق الشركة). أي دور تاني = قسمه بس. دور مالوش قسم = null (مفيش قايمة فريق).
+const TASK_DEPT = { sales: 'المبيعات والعملاء', operations: 'التشغيل', accountant: 'المالية والتحصيل', data: 'الأسطول', privacy_officer: 'حماية البيانات' };
+function teamScope(u) {
+  try {
+    if (!u) return null;
+    const v = view(u); if (!v) return null;
+    if (matches(v, ['admin', 'executive'])) return 'all';
+    return TASK_DEPT[clean(v.role)] || null;
+  } catch (e) { return null; }
+}
+
 function matches(u, list) {
   const l = Array.isArray(list) ? list.map(clean) : [];
   if (!l.length) return false;
@@ -147,4 +162,4 @@ function matches(u, list) {
   return false;
 }
 
-module.exports = { gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, isOpsMgr, roleIn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown, matches };
+module.exports = { gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, isOpsMgr, roleIn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown, matches, seesAuditFeed, TASK_DEPT, teamScope };

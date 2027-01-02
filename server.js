@@ -336,6 +336,15 @@ function requireRole(u, ...roles) {
 }
 // حارس الستاف: نفس شرط صفحة /dashboard بالحرف — أي دور خارج EXT_ROLES_CK.
 function requireStaff(u) { requireRole(u); if (EXT_ROLES_CK.includes(String(u.role))) throw new HttpErr(403, 'مش من صلاحياتك.', { code: 'FORBIDDEN_ROLE' }); return u; }
+// DEF-185 (٢ يناير ٢٠٢٧ — أمر محمد النهائي): بوابة اللوحة من مصدر الأدوار الحقيقي (roles.js)، مش قايمة مكتوبة بإيد هنا.
+//   requireStaff بتطرد أدوار البوابة (portal/driver/agent) بس؛ أي دور غير معروف (applicant مثلًا) بيعدّي منها
+//   لأنها قايمة «ممنوع» مش قايمة «مسموح». هنا: الدور لازم يكون معروف في roles.js وكمان مش دور بوابة.
+function requireDashboard(u) {
+  requireStaff(u);
+  const _v = RL.view(u) || {};
+  if (RL.isUnknown(u) || RL.EXT.includes(RL.clean(_v.role))) throw new HttpErr(403, 'مش من صلاحياتك.', { code: 'FORBIDDEN_ROLE' });
+  return u;
+}
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
@@ -3349,13 +3358,14 @@ async function apiInner(req, res, url) {
     if (method === 'GET') { const r = D.db.prepare("SELECT v FROM settings WHERE k='mapplan'").get(); let v = null; try { v = r ? JSON.parse(r.v) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3106' }); v = null; } return send(res, 200, v || { empty: true }); }
     if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة يجب أن يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
   }
-  if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع requireStaff(u);   // DEF-185: نفس حمولة الداشبورد — نفس الحارس
+  if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
+    requireDashboard(u);   // DEF-185 (٢ يناير ٢٠٢٧): الحماية على الـAPI مش على الصفحة — نفس حمولة الداشبورد ونفس الحارس. (النداء القديم كان مدفون جوه تعليق السطر ده، فالراوت كان مفتوح لأي جلسة.)
     const out = { dashboard: dashboardFor(u, url) };
     // 2026-12-15 (طلب محمد): عدّاد تغطية بيانات الأسطول — بيتحدّث لوحده
     try { out.fleet_coverage = require('./axleload').coverage(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3112' }); out.fleet_coverage = null; }
     try { out.activities = D.db.prepare("SELECT * FROM activities WHERE remind_to=? AND done=0 AND remind_at IS NOT NULL ORDER BY remind_at LIMIT 100").all(u.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3085' }); out.activities = []; }
     // 2026-12-13: «آخر التعديلات» الحقيقية + مهامي/مهام الفريق + مشاكل الرحلات — نفس النداء الواحد للوحة
-    try { out.recent_changes = D.db.prepare("SELECT id, at, user, executor, action, entity, code, task_ref, detail FROM audit WHERE action IN ('field_diff','admin_exception','guard_off_write') ORDER BY id DESC LIMIT 15").all().map(function (r) {
+    if (RL.seesAuditFeed(u)) try { out.recent_changes = D.db.prepare("SELECT id, at, user, executor, action, entity, code, task_ref, detail FROM audit WHERE action IN ('field_diff','admin_exception','guard_off_write') ORDER BY id DESC LIMIT 15").all().map(function (r) {
       var dd = {}; try { dd = JSON.parse(String(r.detail || '{}')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3116' }); dd = {}; }
       var fl = Array.isArray(dd.fields) ? dd.fields : []; var f0 = fl[0] || null;
       return { id: r.id, at: r.at, user: r.user, actor: String(r.executor || 'human') === 'agent' ? 'agent' : 'human', action: r.action, entity: r.entity, code: r.code, task_ref: r.task_ref,
@@ -3364,8 +3374,16 @@ async function apiInner(req, res, url) {
     try { var myA = [String(u.employee || ''), u.role === 'admin' ? 'الأدمن' : (u.role === 'operations' ? 'العمليات' : '')].filter(Boolean); if (!myA.length) myA = ['__none__'];
       var stT = D.db.prepare('SELECT code,title,assignee,due,status,priority FROM tasks WHERE status != ? AND (assignee IN (' + myA.map(function () { return '?'; }).join(',') + ') OR created_by = ?) ORDER BY (due IS NULL), due LIMIT 20');
       out.my_tasks = stT.all.apply(stT, ['منفذ'].concat(myA, [String(u.username || '')])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3095' }); out.my_tasks = []; }
-    try { out.team_tasks = { by_assignee: D.db.prepare("SELECT assignee, COUNT(*) n, SUM(CASE WHEN due IS NOT NULL AND substr(due,1,10) < date('now') THEN 1 ELSE 0 END) late FROM tasks WHERE status != 'منفذ' GROUP BY assignee ORDER BY n DESC LIMIT 12").all(),
-      late: D.db.prepare("SELECT code,title,assignee,due,status FROM tasks WHERE status != 'منفذ' AND due IS NOT NULL AND substr(due,1,10) < date('now') ORDER BY due LIMIT 8").all() }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3097' }); out.team_tasks = { by_assignee: [], late: [] }; }
+    // DEF-185 (٢ يناير ٢٠٢٧ — أمر محمد): مهام الفريق بنطاق، مش كل الشركة لكل موظف.
+    //   الإدارة والتنفيذي = نطاق الشركة. أي دور تاني = قسمه بس (RL.teamScope). دور مالوش قسم = مفيش قايمة فريق.
+    const _ttScope = RL.teamScope(u);
+    if (_ttScope) { try {
+      const _ttWhere = "status != 'منفذ'" + (_ttScope === 'all' ? '' : ' AND dept = ?');
+      const _ttBy = D.db.prepare("SELECT assignee, COUNT(*) n, SUM(CASE WHEN due IS NOT NULL AND substr(due,1,10) < date('now') THEN 1 ELSE 0 END) late FROM tasks WHERE " + _ttWhere + " GROUP BY assignee ORDER BY n DESC LIMIT 12");
+      const _ttLate = D.db.prepare("SELECT code,title,assignee,due,status FROM tasks WHERE " + _ttWhere + " AND due IS NOT NULL AND substr(due,1,10) < date('now') ORDER BY due LIMIT 8");
+      out.team_tasks = { by_assignee: _ttScope === 'all' ? _ttBy.all() : _ttBy.all(String(_ttScope)),
+        late: _ttScope === 'all' ? _ttLate.all() : _ttLate.all(String(_ttScope)) }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3097' }); out.team_tasks = { by_assignee: [], late: [] }; }
+    }
     try { var Kq = require('./compute'); var Rq = (Kq.computeAll && Kq.computeAll()) || {};
       var Lq = ((Rq.R && Rq.R.leads) || Rq.leads || []).filter(function (l) { return l.data_quality === 'محتاجة تصحيح' || l.data_quality === 'ناقصة'; }).slice(0, 5);
       var cr = (out.dashboard && out.dashboard.crm) || {};
@@ -3421,7 +3439,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     const receivable = accounts.reduce((s2, a) => s2 + a.debit, 0);
     return send(res, 200, { as_of: to, currency: M.BASE_CUR || 'EGP', accounts, receivable, count: accounts.length });
   }
-  if (p[0] === 'dashboard') { requireStaff(u); return send(res, 200, dashboardFor(u, url)); }   // DEF-185: نفس شرط /dashboard (سطر 6061) — كان مفتوح لأي جلسة
+  if (p[0] === 'dashboard') { requireDashboard(u); return send(res, 200, dashboardFor(u, url)); }   // DEF-185: نفس بوابة /api/home — قايمة مسموح من roles.js، مش قايمة ممنوع (كانت مفتوحة لأي جلسة)
   // ---- عدّادات القائمة الجانبية في طلب واحد: السيرفر يعد من السجلات التي يراها المستخدم، بدل أن يحمّل المتصفح كل القوائم مع كل تنقل ----
   if (p[0] === 'taskcheck' && method === 'GET') {   // شاشة التحقق: إثبات الاعتماد + مخالفات الإغلاق بدون دليل + المتأخرات
     const today = K.todayISO();
