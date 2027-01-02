@@ -3821,7 +3821,24 @@ async function offerMove(r, to) {
     const _wTxt = _warns.length ? ('\n\n⚠ ' + _warns.map((x) => x.text + (x.details ? ' — ' + x.details : '')).join('\n⚠ ') + '\n\nالتحذير معلومة — تقدر تكمّل الاتفاق.') : '';
     if (!await askConfirm(`تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.` + _wTxt)) return false; }
   if (OFFER_LOST.includes(to)) { const why = await askText(to === 'مرفوض' ? 'سبب رفض العميل للعرض (بيتسجل عشان نعرف بنخسر ليه):' : 'سبب إلغاء العرض:', r.reason || '', { required: true }); if (why === null) return false; if (!why.trim()) throw new Error('يجب كتابة السبب'); body.reason = why.trim(); }
-  await api('offers/' + encodeURIComponent(r.code), { method: 'PUT', body }); return { status: to === 'تم الاتفاق' ? 'أمر شغل (تم الاتفاق)' : to };
+  const _res = await api('offers/' + encodeURIComponent(r.code), { method: 'PUT', body });
+  // OFFER-ACCEPT-CODE-SILENT (٢ يناير ٢٠٢٧، أمر main): الكود بيصدر دايمًا. لو الإيميل ما اتبعتش، الموظف بيشوف
+  //   الكود ويبعته بنفسه — القبول مايقفش على إعداد إرسال مش متأكد منه.
+  if (to === 'تم الاتفاق' && _res && _res.agreement_code && _res.agreement_code_sent === false) {
+    const _cd = String(_res.agreement_code);
+    const _why = _res.agreement_code_reason === 'mail_not_configured' ? 'البريد مش متظبط على السيرفر'
+      : _res.agreement_code_reason === 'no_client_email' ? 'العميل مش مسجّل إيميل على حسابه'
+        : _res.agreement_code_reason === 'no_client' ? 'العرض ملوش عميل مربوط'
+          : 'الإرسال فشل';
+    const _mins = _res.agreement_code_expires_min || 10;
+    const _msg = `كود الموافقة على الاتفاق للعرض ${r.code}: ${_cd}\nصالح ${_mins} دقايق ويُستخدم مرة واحدة.\nابعته للعميل بنفسك — الإيميل ما اتبعتش (${_why}).`;
+    modal('كود الموافقة ما اتبعتش', h('div', {},
+      h('p', { class: 'err' }, 'كود الموافقة ما اتبعتش — ' + _why + '.'),
+      h('p', {}, 'الكود: ', h('b', { dir: 'ltr', style: 'font-size:22px;letter-spacing:2px' }, _cd)),
+      h('p', { class: 'muted' }, 'صالح ' + _mins + ' دقايق · يُستخدم مرة واحدة · ابعته للعميل بنفسك عشان يقدر يأكّد الاتفاق.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => copyText(_msg) }, 'نسخ الكود والرسالة'))));
+  }
+  return { status: to === 'تم الاتفاق' ? 'أمر شغل (تم الاتفاق)' : to };
 }
 // مؤشرات فوق لوحة العروض: كل كارت بيفلتر اللوحة بضغطة
 function offerInsights(rows, ui, draw) {

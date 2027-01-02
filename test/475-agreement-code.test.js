@@ -37,12 +37,16 @@ ok(/INSERT OR REPLACE INTO agreement_confirmations/.test(ac), 'التأكيد ا
 ok(!/require\(['"]\.\/(pflow|stages)['"]\)/.test(ac), 'الموديول ميستدعيش منطق منع/بدء الرحلة (pflow أو stages) — تسجيل في سجل التأكيدات بس (audit)، من غير قفل أو منع');
 
 // ربط التوليد بلحظة «تم الاتفاق» بس، وإرسال غير مانع (fire-and-forget) جوه معاملة الحفظ
-ok(/async function sendAgreementCode\(offerCode, clientCode, price\)/.test(srv), 'دالة sendAgreementCode موجودة في server.js');
+// OFFER-ACCEPT-CODE-SILENT (٢ يناير ٢٠٢٧): الدالة القديمة `sendAgreementCode` كانت بترجع صامت لو البريد مش
+// متظبط، والكود ماكانش بيتصدر أصلًا. الفحص القديم كان بيقيس **شكل** الدالة القديمة — بنقيس هنا العقد الجديد
+// بدل الشكل القديم (السلوك نفسه متغطي سلوكيًا في test/OFFER-ACCEPT-CODE-SILENT.test.js).
+ok(/function issueAgreementCode\(offerCode, price\)/.test(srv), 'issueAgreementCode موجودة (إصدار الكود في كل الأحوال — مش معلّق على البريد)');
+ok(/async function sendAgreementCodeMail\(offerCode, clientCode, code, price, expiresInMin\)/.test(srv), 'sendAgreementCodeMail منفصلة — الإرسال محاولة مش شرط للإصدار');
+ok(/function mailReady\(clientCode\)/.test(srv), 'mailReady بتحدد حالة الإرسال بالتزامن قبل الرد');
 ok(/if \(agreedNow\) \{ const prevAfter4 = after;/.test(srv), 'الإرسال متربط بلحظة agreedNow (تم الاتفاق) بس، جوه سلسلة after() الحالية');
-ok(/sendAgreementCode\(code, clientCode, finalPrice\)\.catch\(\(\) => \{\}\)/.test(srv), 'النداء fire-and-forget (مش await) عشان ميأخرش ولا يوقف حفظ العرض جوه المعاملة');
-ok(/require\('\.\/agreementcode'\), ML = require\('\.\/mail'\)/.test(srv), 'sendAgreementCode بيستخدم agreementcode.js وmail.js الموجودين');
-ok(/role='portal' AND active=1 AND party=\?/.test(srv.slice(srv.indexOf('async function sendAgreementCode'), srv.indexOf('async function sendAgreementCode') + 1200)), 'الإيميل بيتبعت لحسابات البوابة الفعالة بتاعة عميل العرض بس (party=clientCode)');
-ok(/try \{[\s\S]{0,50}const AC = require/.test(srv) || /async function sendAgreementCode[\s\S]{0,40}\{\s*try \{/.test(srv), 'sendAgreementCode متلفوفة بـ try/catch عشان ميبوظش حفظ العرض لو الإرسال فشل');
+ok(/sendAgreementCodeMail\(code, clientCode, _ag && _ag\.code[^;]*\.catch\(\(\) =>/.test(srv), 'النداء fire-and-forget (مش await) عشان ميأخرش ولا يوقف حفظ العرض جوه المعاملة');
+ok(/role='portal' AND active=1 AND party=\?/.test(srv.slice(srv.indexOf('function mailReady'), srv.indexOf('function mailReady') + 1200)), 'الإيميل بيتبعت لحسابات البوابة الفعالة بتاعة عميل العرض بس');
+ok(/return \{ sent: false, reason: st\.reason \}/.test(srv) && /return \{ sent: true, reason: null \}/.test(srv), 'كل مسارات الإرسال بترجع نتيجة صريحة (sent + reason) — مفيش رجوع صامت');
 
 // مسار البوابة: العميل بيأكد الكود، بس على عرضه هو (محصور بـ party.code)
 ok(/p\[1\] === 'requests' && p\[2\] && p\[3\] === 'agreement-code' && !p\[4\] && kind === 'client'/.test(portal), 'مسار /api/portal/requests/:code/agreement-code موجود ومحصور على العميل');
