@@ -211,6 +211,9 @@ function create(input, u) {
   }
   if (!out) throw err(500, 'تعذر حفظ الإيصال — رقم الإيصال اتصادم ٥ مرات');
   D.audit(WHO(u), 'payment_receipt_create', 'payment_receipts', out, { client, amount, method, status: st0 });
+  // قرار محمد ٢١١ (٢ يناير ٢٠٢٧): إشعار المبيعات والحسابات والأدمن **أول ما التحصيل يتسجل**.
+  //   الاعتماد هو اللي بيحوّله لرصيد دائن في الدفتر (approve() تحت) — يعني الحساب في الحد بعد الاعتماد بس.
+  try { require('./notify').receiptPending(out, { status: st0, amount: amount, client_id: client, client_name: clientName(client) }, u); } catch (e) { }
   // ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL): الصف بيتكتب بـis_test=1 في بيئة التيست، وفلتر العلامات بيخفي
   //   صفوف is_test من القراءة — فـview() مكانتش بتلاقي الصف اللي لسه اتكتب وcreate() كانت ترجّع null
   //   (الملف فيه الصف فعلًا: قِسته باتصال خام = ١). القراءة بعد الكتابة لازم تشوف كتابتها ⇒ withTest.
