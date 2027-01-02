@@ -3,14 +3,37 @@ on:
   schedule:
     - cron: '20 1 * * *'
   workflow_dispatch:
+    inputs:
+      base_url:
+        description: "عنوان السيرفر (اختياري — للتجربة اليدوية بدل السر)"
+        required: false
+        default: ""
 jobs:
   archive:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # ٢ يناير ٢٠٢٧: الوركفلو كان بيفشل من ٢٦ ديسمبر (٧ تشغيلات) برسالة curl مبهمة
+      #   «URL rejected: No host part in the URL» — السبب إن السرين DZ_BACKUP_URL و DZ_BACKUP_TOKEN
+      #   فاضيين/مش موجودين في الريبو، فالـcurl بياخد BASE فاضي. الفحص ده بيمنع السبب الغامض
+      #   ويقول اسم السر الناقص صريح بدل رسالة curl.
+      - name: التأكد إن السرين موجودين
+        env:
+          BASE: ${{ inputs.base_url || secrets.DZ_BACKUP_URL }}
+          TOKEN: ${{ secrets.DZ_BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "${BASE:-}" ]  || missing="$missing DZ_BACKUP_URL"
+          [ -n "${TOKEN:-}" ] || missing="$missing DZ_BACKUP_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::أسرار الريبو الناقصة:$missing — ضيفها في Settings → Secrets and variables → Actions. الوركفلو مش هيشتغل من غيرها."
+            exit 1
+          fi
+          echo "secrets_present=1 base_host=$(printf %s "$BASE" | sed -E "s#^https?://([^/]+).*#\1#")"
       - name: build archive on server
         env:
-          BASE: ${{ secrets.DZ_BACKUP_URL }}
+          BASE: ${{ inputs.base_url || secrets.DZ_BACKUP_URL }}
           TOKEN: ${{ secrets.DZ_BACKUP_TOKEN }}
         run: |
           set -euo pipefail
@@ -20,7 +43,7 @@ jobs:
           grep -q '"ok":true' /tmp/build.json
       - name: download archive and verify sha256
         env:
-          BASE: ${{ secrets.DZ_BACKUP_URL }}
+          BASE: ${{ inputs.base_url || secrets.DZ_BACKUP_URL }}
           TOKEN: ${{ secrets.DZ_BACKUP_TOKEN }}
         run: |
           set -euo pipefail
