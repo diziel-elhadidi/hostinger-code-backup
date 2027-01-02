@@ -12329,8 +12329,19 @@ function pricePanel(row) {
           h('div', { class: 'muted' }, 'مفيش تسعير قبل التوزيع — ده ترتيب شغل مش بوابة مستندات. وزّعه من طابور توزيع المبيعات، وبعدها السعر هيتحدد من هنا.'));
       } else if (ds && ds !== 'معتمد') {
         blockedBy = 'docs'; block.style.display = 'block';
+        // DOC-GATE-SCREEN-ROW (٢ يناير ٢٠٢٧): كل مستند ناقص/مرفوض/مستني **سطر باسمه وحالته والمطلوب منه**
+        //   قبل الضغط — مش رسالة عامة بعد المحاولة. الصفوف جاية من نفس الكود اللي بيحرس الزرار
+        //   (orderflow.stageOf ⇒ docsInfo ⇒ pricingBlocker) — الشاشة بتعرض، مش بتشرط.
+        const _rows = (st.docs && Array.isArray(st.docs.rows)) ? st.docs.rows : [];
+        const _act = (x) => String((x && x.code) || '') === 'type' ? tr('سجّل نوع العميل على ملفه (فرد أو شركة)')
+          : String((x && x.code) || '') === 'rejected' ? tr('مرفوض — راجع سبب الرفض وارفع بديل')
+            : String((x && x.code) || '') === 'waiting' ? tr('مرفوع ومستني اعتماد — اعتمده من طابور مراجعة الوثائق')
+              : tr('ناقص — ارفعه على ملف العميل');
         block.replaceChildren(h('b', { style: 'color:var(--warn-fg,#a15c00)' }, 'حاجز مستندات — الطلب نفسه ماشي عادي'),
-          h('div', { class: 'muted' }, trf('السعر النهائي مش هيتحدد قبل ما وثائق العميل تتعتمد ({w}). ده مش رفض للطلب — بس السعر بيستنى الاعتماد.', { w: String((st.docs && (st.docs.why || ds)) || ds) })),
+          _rows.length ? h('div', { class: 'dz-docrows', style: 'margin-top:4px' }, _rows.map((x) => h('div', { class: 'dz-docrow', style: 'padding:3px 0;border-bottom:1px solid var(--line,#eee)' },
+            h('b', {}, String((x && x.kind) || '')), h('span', { class: 'muted' }, ' · ' + String((x && x.state) || '')),
+            h('div', { class: 'muted', style: 'font-size:12px' }, _act(x) + ((x && x.note) ? ' — ' + String(x.note) : '')))))
+            : h('div', { class: 'muted' }, trf('السعر النهائي مش هيتحدد قبل ما وثائق العميل تتعتمد ({w}). ده مش رفض للطلب — بس السعر بيستنى الاعتماد.', { w: String((st.docs && (st.docs.why || ds)) || ds) })),
           h('a', { href: '#/clientdocs', class: 'btn ghost sm', style: 'margin-top:4px;display:inline-block' }, 'افتح مستندات العملاء'));
       } else { blockedBy = null; block.style.display = 'none'; }
     } catch (e) { /* القراءة فشلت: الشاشة تفضل شغالة والسيرفر هو الحكم */ }
