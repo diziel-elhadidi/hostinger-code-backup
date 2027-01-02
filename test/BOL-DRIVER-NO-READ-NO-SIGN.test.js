@@ -28,7 +28,12 @@ try {
   let html = '';
   try { html = B.printHtml(full, 'driver', { gate: false }) || ''; } catch (e) { html = ''; }
   N.ok(html.length > 500, '٦) نسخة السائق بتتطبع فعلًا', 'طول المخرج: ' + html.length);
-  N.ok(html.includes('DZL-2026-'), '٧) رقم البوليصة ظاهر على نسخة السائق');
+  // BOL-DRIVER-NO-READ-NO-SIGN (٢ يناير ٢٠٢٧): الفحص كان بيدوّر على «DZL-2026-» حرفيًا — والسنة اتغيّرت
+  //   فبقى أحمر والرقم مطبوع عادي (DZL-2027-000001). بقى بيقارن برقم البوليصة نفسه + شكله، وضابط سالب
+  //   ببوليصة تانية: رقمها مش بيظهر على النسخة دي.
+  N.ok(/^DZL-\d{4}-\d{6}$/.test(String(full.bol_no || '')) && html.includes(full.bol_no), '٧) رقم البوليصة ظاهر على نسخة السائق', String(full.bol_no));
+  const bol2 = B.issue({ opCode: 'OP-DRV-2', snapshot: { route: { from_place: 'القاهرة', to_place: 'أسوان' }, cargo: { desc: 'خشب', tons: 10 }, truck: { plate: 'XYZ-9' }, money: { client_total: 111 } }, isTest: true }, 'm');
+  N.ok(!html.includes(String(bol2.bol_no || '')) && !!bol2.bol_no, '٧ب) ضابط سالب: رقم بوليصة تانية مش بيظهر على النسخة', String(bol2.bol_no));
   N.ok(!html.includes('98765') && !html.includes('98,765'), '٨) إجمالي العميل مش ظاهر على نسخة السائق');
   N.ok(html.includes('نسخة السائق') || html.includes('السائق'), '٩) النسخة معلّمة إنها نسخة السائق');
 

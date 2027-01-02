@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 96217,
+   "ui": 96270,
    "enum": 1
   },
   "counts": {
-   "total": 21414,
+   "total": 21467,
    "error": 2123,
    "ui": 18311,
    "enum": 181
@@ -106665,6 +106665,218 @@
    "ar": "تنبيه محاسب",
    "en": "Accountant alert",
    "src": "ui"
+  },
+  "ui.96217": {
+   "ar": "احسب سعر رحلتك — ديزل",
+   "en": "Estimate your trip — Diziel"
+  },
+  "ui.96218": {
+   "ar": "احسب سعر رحلتك",
+   "en": "Estimate your trip"
+  },
+  "ui.96219": {
+   "ar": "اختار المركبة والبضاعة والطريق — والتقدير يظهر فورًا. الأرقام استرشادية ومش عرض سعر ملزم.",
+   "en": "Pick the vehicle, the cargo and the route — the estimate shows instantly. Figures are indicative, not a binding offer."
+  },
+  "ui.96220": {
+   "ar": "وصف المركبة",
+   "en": "Vehicle description"
+  },
+  "ui.96221": {
+   "ar": "البضاعة *",
+   "en": "Cargo *"
+  },
+  "ui.96222": {
+   "ar": "وزن الشحنة (طن) *",
+   "en": "Shipment weight (tons) *"
+  },
+  "ui.96223": {
+   "ar": "مصروف الطريق",
+   "en": "Road cost"
+  },
+  "ui.96224": {
+   "ar": "من (التحميل) *",
+   "en": "From (loading) *"
+  },
+  "ui.96225": {
+   "ar": "إلى (التفريغ) *",
+   "en": "To (unloading) *"
+  },
+  "ui.96226": {
+   "ar": "التقدير",
+   "en": "Estimate"
+  },
+  "ui.96227": {
+   "ar": "المركبة",
+   "en": "Vehicle"
+  },
+  "ui.96228": {
+   "ar": "تم حفظ جدول الدول",
+   "en": "Country table saved"
+  },
+  "ui.96229": {
+   "ar": "البوليصة زي ما هتتطبع: ٤ نسخ، وبنود الاتفاق والشروط في آخرها.",
+   "en": "The waybill as it will print: 4 copies, with the agreement terms at the end."
+  },
+  "ui.96230": {
+   "ar": "طريقة حساب الدولة {v1}",
+   "en": "Calculation method for {v1}"
+  },
+  "ui.96231": {
+   "ar": "بالمسافة (زي مصر)",
+   "en": "By distance (like Egypt)"
+  },
+  "ui.96232": {
+   "ar": "نطاق من الجدول",
+   "en": "Range from the table"
+  },
+  "ui.96233": {
+   "ar": "أعلى سعر",
+   "en": "Highest price"
+  },
+  "ui.96234": {
+   "ar": "حذف النطاق",
+   "en": "Delete the range"
+  },
+  "ui.96235": {
+   "ar": "كود الدولة {v1}",
+   "en": "Country code {v1}"
+  },
+  "ui.96236": {
+   "ar": "الاسم عربي",
+   "en": "Name in Arabic"
+  },
+  "ui.96237": {
+   "ar": "اسم الدولة عربي {v1}",
+   "en": "Country name in Arabic {v1}"
+  },
+  "ui.96238": {
+   "ar": "الاسم إنجليزي",
+   "en": "Name in English"
+  },
+  "ui.96239": {
+   "ar": "اسم الدولة إنجليزي {v1}",
+   "en": "Country name in English {v1}"
+  },
+  "ui.96240": {
+   "ar": "عملة الدولة {v1}",
+   "en": "Country currency {v1}"
+  },
+  "ui.96241": {
+   "ar": "من (أقل سعر)",
+   "en": "From (lowest price)"
+  },
+  "ui.96242": {
+   "ar": "إلى (أعلى سعر)",
+   "en": "To (highest price)"
+  },
+  "ui.96243": {
+   "ar": "نطاق",
+   "en": "Range"
+  },
+  "ui.96244": {
+   "ar": "حذف الدولة",
+   "en": "Delete the country"
+  },
+  "ui.96245": {
+   "ar": "طول {v1}",
+   "en": "Length of {v1}"
+  },
+  "ui.96246": {
+   "ar": "دول ونطاقات سعر",
+   "en": "Countries and price ranges"
+  },
+  "ui.96247": {
+   "ar": "لكل دولة: الاسم عربي وإنجليزي، العملة، ونطاق سعر (من–إلى) لكل نوع مركبة. مصر بالمسافة زي دلوقتي، وأي دولة تانية النطاق بييجي من هنا مباشرة.",
+   "en": "Per country: the name in Arabic and English, the currency, and a price range (from–to) for each vehicle type. Egypt is calculated by distance as it is now; any other country takes its range straight from here."
+  },
+  "ui.96248": {
+   "ar": "دولة",
+   "en": "Country"
+  },
+  "ui.96249": {
+   "ar": "حفظ جدول الدول",
+   "en": "Save the country table"
+  },
+  "ui.96250": {
+   "ar": "أطوال المركبات",
+   "en": "Vehicle lengths"
+  },
+  "ui.96251": {
+   "ar": "طول كل نوع مركبة بالمتر. عمود الطول في بيانات العربيات فاضي، فالطول بيتقرا من هنا.",
+   "en": "The length of each vehicle type in metres. The length column in the truck data is empty, so the length is read from here."
+  },
+  "ui.96252": {
+   "ar": "جدول الدول: لازم قايمة دول",
+   "en": "Country table: a list of countries is required"
+  },
+  "ui.96253": {
+   "ar": "جدول الدول: ٦٠ دولة بحد أقصى",
+   "en": "Country table: 60 countries maximum"
+  },
+  "ui.96254": {
+   "ar": "الدولة ${n}: كود الدولة حرفين أو تلاتة إنجليزي (زي EG)",
+   "en": "Country ${n}: the country code must be two or three English letters (for example EG)"
+  },
+  "ui.96255": {
+   "ar": "الدولة ${n}: الاسم العربي مطلوب",
+   "en": "Country ${n}: the Arabic name is required"
+  },
+  "ui.96256": {
+   "ar": "الدولة ${n}: الاسم الإنجليزي مطلوب",
+   "en": "Country ${n}: the English name is required"
+  },
+  "ui.96257": {
+   "ar": "الدولة ${n}: العملة كود إنجليزي (زي EGP)",
+   "en": "Country ${n}: the currency must be an English code (for example EGP)"
+  },
+  "ui.96258": {
+   "ar": "الدولة ${n}: نوع المركبة لازم واحد من: ${TRUCKS.join(' · ')}",
+   "en": "Country ${n}: the vehicle type must be one of: ${TRUCKS.join(' · ')}"
+  },
+  "ui.96259": {
+   "ar": "الدولة ${n}: نوع المركبة «${tt}» مكرر",
+   "en": "Country ${n}: the vehicle type \"${tt}\" is duplicated"
+  },
+  "ui.96260": {
+   "ar": "الدولة ${n} (${tt}): أقل سعر لازم رقم موجب",
+   "en": "Country ${n} (${tt}): the lowest price must be a positive number"
+  },
+  "ui.96261": {
+   "ar": "الدولة ${n} (${tt}): أعلى سعر لازم رقم موجب",
+   "en": "Country ${n} (${tt}): the highest price must be a positive number"
+  },
+  "ui.96262": {
+   "ar": "الدولة ${n} (${tt}): أعلى سعر أقل من أقل سعر",
+   "en": "Country ${n} (${tt}): the highest price is lower than the lowest price"
+  },
+  "ui.96263": {
+   "ar": "الآجل مقفول للعميل",
+   "en": "Credit is closed for this client"
+  },
+  "ui.96264": {
+   "ar": "اكتب كود الرحلة في code — أو استخدم POST /api/driver/ops/<code>/accept",
+   "en": "Put the trip code in code — or use POST /api/driver/ops/<code>/accept"
+  },
+  "ui.96265": {
+   "ar": "قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة كفاية. من زرار «صورة التحميل» أو من صور مرحلة التحميل في الرحلة.",
+   "en": "Before you record loading: photograph the shipment while it is being loaded — one photo is enough. From the \"loading photo\" button or from the loading-stage photos in the trip."
+  },
+  "ui.96266": {
+   "ar": "مصروف الطريق (على العميل)",
+   "en": "Road cost (on the client)"
+  },
+  "ui.96267": {
+   "ar": "مصروف الطريق (شامل السعر)",
+   "en": "Road cost (included in the price)"
+  },
+  "ui.96268": {
+   "ar": "لا تحميل بدون صورة: ارفع صورة الشحنة أثناء التحميل (زرار «صورة التحميل» أو صور مرحلة التحميل) ثم سجّل المرحلة.",
+   "en": "No loading without a photo: upload a photo of the shipment during loading (the \"loading photo\" button or the loading-stage photos), then record the stage."
+  },
+  "ui.96269": {
+   "ar": "مستندات العربية والسواق والعميل مرفوعة ومعتمدة",
+   "en": "The truck, driver and client documents are uploaded and approved"
   }
  }
 }
