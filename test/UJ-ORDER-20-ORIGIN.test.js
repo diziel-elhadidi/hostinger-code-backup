@@ -50,5 +50,13 @@ ok(/r\.origin\.label/.test(ui), 'نص الشارة = label (وكيل/مالك/ع
 ok((ui.match(/dz-origin/g) || []).length === 0, 'مفيش كلاس/تصميم جديد — badge الموجود');
 ok(!/orderBy|sort\(/.test(ui.slice(ui.indexOf("h('td', {}, r.route"), ui.indexOf("h('td', {}, r.route") + 40)), 'مفيش إعادة ترتيب للأعمدة');
 
+console.log('\n=== ٦) الفلتر (٦٣ تيست / ٥٥ برود صفوف NULL ⇒ الـfallback هو المسار الأساسي)');
+ok(/originPick\[q\.key\]/.test(ui), 'الفلتر حالة لكل طابور');
+ok(/r\.origin && r\.origin\.key\) \|\| 'unknown'/.test(ui), 'الفلتر بيفلتر على origin مش على العمود الخام');
+ok(/\['unknown', 'غير محدد'\]/.test(ui), '«غير محدد» قيمة في الفلتر نفسه');
+ok(/\['agent', 'وكيل'\]/.test(ui) && /\['owner', 'مالك'\]/.test(ui) && /\['client', 'عميل'\]/.test(ui), 'وكيل · مالك · عميل في الفلتر');
+ok(/shown\.length \+ ' \/ ' \+ q\.count/.test(ui), 'العدّاد بيعرض المعروض/الإجمالي');
+ok(/pick \? 'مفيش طلبات بالمصدر ده\.'/.test(ui), 'فلتر فاضي ⇒ رسالة واضحة');
+
 console.log('\n' + (FAILS.length ? '✗ فشل ' + FAILS.length + ' / نجح ' + PASS : '✓ كله نجح — ' + PASS + ' فحص'));
 process.exit(FAILS.length ? 1 : 0);
