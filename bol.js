@@ -208,6 +208,12 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const _sql = `INSERT INTO bols(bol_no,seal_no,verify_code,op_code,wo_code,version,status,snapshot,lawyer_draft,issued_by,issued_at,is_test${_cols.map((k) => ',' + k).join('')}) VALUES(?,?,?,?,?,1,'valid',?,?,?,?,?${_cols.map(() => ',?').join('')})`;
   const r = db.prepare(_sql).run(bolNo, sealNo, vc, opCode, woCode || null, JSON.stringify(snapshot), (termsReview().approved ? 0 : 1), username, now(), isTest ? 1 : 0, ..._cols.map((k) => _vals[k]));
   const id = Number(r.lastInsertRowid);
+  // BOL-NO-NOT-STORED (٢ يناير ٢٠٢٧، قرار main): الإصدار كان بيكتب في bols بس، فالنقلة مالهاش أي أثر
+  //   للبوليصة — الراوت اللي بيقرا بالكود مابيلاقيش حاجة (٤٠٤) والتوقيع مستحيل. المصدر الوحيد للرقم
+  //   هو bols (مفيش عمود جديد)، والنقلة بتاخد علامة الإصدار في نفس المعاملة.
+  //   ملاحظة: client_bol_no **مالوش علاقة** — ده رقم بوليصة العميل اللي بيدخله هو، ومابنكتبوش هنا.
+  try { db.prepare('UPDATE operations SET waybill_status=? WHERE code=?').run('صادرة', String(opCode || '')); }
+  catch (e) { throw new Error('البوليصة اتسجلت بس علامة الإصدار على النقلة فشلت — مش هنسيبها نص-مسجلة: ' + ((e && e.message) || e)); }
   db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,1,?,?,?,?)')
     .run(id, 'إصدار v1', username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة v1 تتحفظ
   // DBOL-SHIPMENT-NUMBER (٢٩ ديسمبر ٢٠٢٦): رقم شحنة موحّد مستقل عن النقلة/العقد/الفاتورة،
@@ -230,6 +236,8 @@ function get(id) {
 }
 
 const getByNo = (bolNo) => { const r = db.prepare('SELECT id FROM bols WHERE bol_no=?').get(bolNo); return r ? get(r.id) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+// BOL-SIGN-BY-OP: آخر بوليصة سارية على النقلة (بالكود) — للقراءة والتوقيع لما اللي قدامه كود النقلة بس
+const getByOp = (opCode) => { const c = String(opCode || '').trim(); if (!c) return null; try { const r = db.prepare("SELECT id FROM bols WHERE op_code=? AND COALESCE(status,'valid')='valid' ORDER BY id DESC LIMIT 1").get(c); return r ? get(r.id) : null; } catch (e) { return null; } };
 const listByOp = (opCode) => db.prepare("SELECT id,bol_no,version,status,issued_at FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status<>'canceled' ORDER BY id DESC").all(opCode);   // EX-000032: البوليصة الملغية لا تمنع إصدار واحدة جديدة
 
 // إصدار جديد بعد تعديل: القديم superseded والجديد valid بنفس رقم البوليصة؟ لا — قرار النموذج: الإصدار الجديد رقم v جديد على نفس البوليصة.
@@ -1725,7 +1733,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   }
   if (method === 'POST' && p[1] && p[2] === 'sign') {   // قرار محمد 2026-12-12: توقيع المندوب (وأي دور) حركة اختيارية جوه التطبيق — بتتسجل في أي وقت بعد الإصدار، ومش بوابة على الإصدار ولا على الطباعة
     if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة بس');
-    const row = getByNo(decodeURIComponent(p[1]));
+    const _key = decodeURIComponent(p[1]);
+    const row = getByNo(_key) || getByOp(_key);   // BOL-SIGN-BY-OP: بيقبل رقم البوليصة أو كود النقلة
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
     if (row.status !== 'valid') return send(res, 409, { error: 'BOL_NOT_VALID', status: row.status }), true;
@@ -1752,7 +1761,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   }
   if (method === 'GET' && p[1] && p[2] === 'print') {
     const copy = p[3] || 'client';
-    const row = getByNo(decodeURIComponent(p[1]));
+    const _key = decodeURIComponent(p[1]);
+    const row = getByNo(_key) || getByOp(_key);   // BOL-SIGN-BY-OP: بيقبل رقم البوليصة أو كود النقلة
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
     // 2026-12-15 (قرار main): بوليصة ملغاة لا تُطبع — مسار الطباعة لم يكن يفحص الحالة أصلًا
@@ -1787,7 +1797,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return true;
   }
   if (method === 'GET' && p[1] && p[2] === 'gate') {
-    const row = getByNo(decodeURIComponent(p[1]));
+    const _key = decodeURIComponent(p[1]);
+    const row = getByNo(_key) || getByOp(_key);   // BOL-SIGN-BY-OP: بيقبل رقم البوليصة أو كود النقلة
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
     const st = {};
@@ -1799,7 +1810,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return true;
   }
   if (method === 'GET' && p[1]) {
-    const row = getByNo(decodeURIComponent(p[1]));
+    const _key = decodeURIComponent(p[1]);
+    const row = getByNo(_key) || getByOp(_key);   // BOL-SIGN-BY-OP: بيقبل رقم البوليصة أو كود النقلة
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
     try { row.decisions = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1761' }); row.decisions = []; }
