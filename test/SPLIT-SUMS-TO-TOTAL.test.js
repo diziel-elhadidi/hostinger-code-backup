@@ -49,7 +49,7 @@ for (const B of cases) {
     'الحالة المرجعية ١٠٠٬٠٠٠: عربية ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · إداري ٣٬٠٠٠',
     JSON.stringify(s && { owner: s.owner, ins: s.insurance_reserve, admin: s.admin }));
   ok(!!s && r2(r2(s.owner) + r2(s.diesel)) === 103000, 'والمالك + ديزل = ١٠٣٬٠٠٠ (اللي العميل بيدفعه)', s && r2(s.owner + s.diesel));
-  ok(!!s && r2(s.agent) === 1600 && r2(s.diesel) === 8400, 'الوكيل ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠ · ديزل ٨٬٤٠٠ — التوزيع المنفّذ', s && JSON.stringify({ agent: s.agent, diesel: s.diesel }));
+  ok(!!s && r2(s.agent) === 2000 && r2(s.diesel) === 23000, 'الوكيل ٢٪ × B (١٠٠٬٠٠٠) = ٢٬٠٠٠ · ديزل ٢٣٬٠٠٠ — قرار ٢ يناير ٢٠٢٧', s && JSON.stringify({ agent: s.agent, diesel: s.diesel }));
 }
 
 
