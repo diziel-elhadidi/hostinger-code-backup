@@ -4960,7 +4960,7 @@ const SETTINGS_NOT_SAVED = [];
     if (from) rows = rows.filter(r => String(r.start_date || '').slice(0, 10) >= from);
     if (to) rows = rows.filter(r => String(r.start_date || '').slice(0, 10) <= to);
     if (q) rows = rows.filter(r => [r.code, r.offer, r.client, r.driver, r.truck, r.from_place, r.to_place, r.cargo].some(v => String(v || '').toLowerCase().includes(q)));
-    const cols = [['code', 'كود النقلة'], ['offer', 'الطلب'], ['start_date', 'تاريخ البدء'], ['client', 'العميل'], ['from_place', 'من'], ['to_place', 'إلى'], ['cargo', 'البضاعة'], ['tons', 'الوزن (طن)'], ['truck', 'الشاحنة'], ['driver', 'السائق'], ['status', 'الحالة'], ['c_cur', 'عملة العميل'], ['c_rate', 'سعر العميل'], ['s_cur', 'عملة المورد'], ['s_rate', 'سعر المورد'], ['delivery_date', 'تاريخ التسليم']];
+    const cols = [['code', 'كود النقلة'], ['offer', 'الطلب'], ['start_date', 'تاريخ البدء'], ['client', 'العميل'], ['from_place', 'من'], ['to_place', 'إلى'], ['cargo', 'البضاعة'], ['tons', 'الوزن (طن)'], ['truck', 'الشاحنة'], ['driver', 'السائق'], ['status', 'الحالة'], ['c_cur', 'عملة العميل'], ['c_rate', 'سعر العميل'], ['s_cur', 'عملة المورد'], ['s_rate', 'النولون (سعر النقلة قبل نصيب ديزل)'], ['delivery_date', 'تاريخ التسليم']];
     const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = '\uFEFF' + [cols.map(x => cell(x[1])).join(',')].concat(rows.map(r => cols.map(x => cell(r[x[0]])).join(','))).join('\r\n');
     D.audit(u.username, 'export_csv', 'operations', '', { rows: rows.length, status: st || null, from: from || null, to: to || null, q: q || null });

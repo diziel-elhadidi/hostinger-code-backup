@@ -4021,6 +4021,7 @@ window.I18N_EN={
   "منشور":"published",
   "اتركها فارغة لتُؤخذ النسبة العامة من الإعدادات. سعر العميل = سعر المورد + هذه العمولة.":"Leave empty to use the general rate from settings. Client price = supplier price + this commission.",
   "سعر المورد":"Supplier price",
+  "النولون (سعر النقلة قبل نصيب ديزل)":"Base freight (trip price before diesel share)",
   "عمولة ديزل":"Diziel commission",
   "عمولة ديزل %":"Diziel commission %",
   "عمولة ديزل {} جنيه للشاحنة":"Diziel commission EGP {} per truck",

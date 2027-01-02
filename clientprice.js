@@ -29,7 +29,7 @@ const COMPONENTS = ['supplier_price', 'road', 'detention', 'extras', 'loading_fe
 const BEARER_COMPONENTS = ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
 const BEARERS = ['client', 'owner', 'dizel'];
 const LABELS = {
-  supplier_price: 'سعر المورد', road: 'مصاريف الطريق', detention: 'العطلات', extras: 'إضافات أخرى (بياتات/تحويلة)',
+  supplier_price: 'النولون (سعر النقلة قبل نصيب ديزل)', road: 'مصاريف الطريق', detention: 'العطلات', extras: 'إضافات أخرى (بياتات/تحويلة)',
   loading_fee: 'مصاريف تحميل', unloading_fee: 'مصاريف تفريغ',
   loading_detention: 'عطلة تحميل', unloading_detention: 'عطلة تفريغ',
   commission: 'مصاريف إدارية', insurance: 'التأمين', admin: 'المصاريف الإدارية', vat: 'الضرائب',
