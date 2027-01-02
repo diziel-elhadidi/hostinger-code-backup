@@ -175,7 +175,9 @@ function arrival(op) {
 function custodyRows(op) {
   const code = String(op || '').trim().toUpperCase();
   try {
-    return D.db.prepare("SELECT * FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' ORDER BY id").all(code);
+    // قاعدة مفيهاش D.noTest (ستَب اختبار/نسخة قديمة) ⇒ منكسرش القراءة عشانها
+    const _nt = typeof D.noTest === 'function' ? D.noTest('custody') : '';
+    return D.db.prepare("SELECT * FROM custody WHERE 1=1" + _nt + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' ORDER BY id").all(code);
   } catch (e) { throw new Error('custodyflow: قراءة صفوف العهدة فشلت — مش هرجّع فاضي تبان «مفيش عهدة»: ' + ((e && e.message) || e)); }
 }
 
@@ -553,7 +555,7 @@ function clientIp(req) { try { return require('./netip').clientIp(req); } catch 
 module.exports = {
   DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES, DECISION,
   ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf, paperRequest, requestPaper,
-  recordDriverAck, recordClientAck, recordDelegation, voidAck,
+  recordDriverAck, recordClientAck, recordDelegation, voidAck, writeAck,
   gate, summary, route, custodyGate,
 };
 try { ensure(); } catch (e) { console.error('custodyflow ensure: ' + (e && e.message)); }

@@ -162,6 +162,19 @@ function driverAck({ op, user, note, photo_id, ip, text_version, text_hash }) {
   if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالاستلام.');
   const prev = ackOf(o, 'driver'); if (prev && prev.at) throw err(409, 'إقرار الاستلام مسجّل بالفعل في ' + prev.at + '.');
   const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !(dc && String(o.driver || '') === dc), delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, driver_code: dc || null, op: String(o.code || ''), text_version: _tx.version, text_hash: _tx.hash, at_source: 'server', ip: ip || null };
+  // DRIVER-CUSTODY-ACK-MISSING (٢ يناير ٢٠٢٧): مصدرين لنفس الحقيقة. البوابة في driver.js بتشترط
+  //   `bothOk` (بيقرا العمود) **و** `custodyflow.gate` (بيقرا جدول custody_acks). الإقرار من هنا كان
+  //   بيكتب العمود بس ⇒ السواق يعدّي الشرط الأول ويقف على التاني برسالة «أكّد استلام العهدة الأول» وهو مقتنع
+  //   إنه أقر. الحل توحيد المصدر: صف custody_acks الأول (اللي البوابة بتقراه)، وبعده العمود.
+  //   الاتجاه التاني (`recordDriverAck`) بيعمل نفس التزامن — مفيش تجاوز جديد ومفيش توسيع بوابة.
+  try { require('./custodyflow').writeAck(o.code, 'driver', { mode: 'electronic', signer_kind: 'driver', signer_name: rec.by_name || rec.by || null, signer_role: 'سائق', at: rec.at, by_user: rec.by || null, ip: rec.ip || null, note: rec.note || null }); }
+  catch (e) {
+    // قاعدة عليها الجدول = فشل كتابة حقيقي ⇒ منسيبش الإقرار نص-مسجل. قاعدة قديمة/اختبار مفيهاش الجدول ⇒
+    // العمود بيتكتب زي الأول والفشل بيتسجل في auditfail بدل ما يضيّع الإقرار.
+    const _hasTable = (() => { try { D.db.prepare('SELECT 1 FROM custody_acks LIMIT 1').get(); D.db.prepare('SELECT 1 FROM custody LIMIT 1').get(); return true; } catch (x) { return false; } })();
+    if (_hasTable) throw err(500, 'الإقرار مااتسجلش في سجل العهدة اللي بوابة التحرك بتقراه — مش هسجله نص-مسجل: ' + ((e && e.message) || e));
+    try { require('./auditfail').write({ action: 'custody_ack_mirror_skipped', entity: 'operations', entity_id: String(o.code || ''), detail: { err: String((e && e.message) || e) } }, e); } catch (x) {}
+  }
   save(o, { custody_driver_ack: JSON.stringify(rec) }, 'custody_driver_ack', 'إقرار السواق باستلام العهدة' + (rec.delegate ? ' (بالتفويض: ' + rec.delegate_name + ')' : ''), user, ip);
   return Object.assign({ ok: true }, state(opRow(o.code)));
 }
