@@ -198,7 +198,10 @@ const setDoc = (client, kind, review) => {
       // الشكل: الحالة مرة واحدة كشارة بلون · فاصل بين الصفوف · الاسم يمين والشارة في الطرف
       const _r0 = rows[0], _b0 = _r0 && _r0.querySelector('.dz-badge');
       ok(!!_b0, '٢١) الحالة شارة (dz-badge) جنب الاسم مش كلمة في النص', _r0 && _r0.textContent);
-      ok(!!_b0 && /background:/.test(String(_b0.getAttribute('style') || '')), '٢٢) الشارة بلون (خلفية ملونة)', _b0 && _b0.getAttribute('style'));
+      const _allBadges = Array.from(R.box.querySelectorAll('.dz-badge')).map((b) => String(b.getAttribute('style') || ''));
+      ok(_allBadges.length >= 2 && _allBadges.every((x) => /background:\s*transparent/.test(x)), '٢١ب) كل الشارات بنفس المعالجة (خلفية فاتحة + خط بلونه) — اللون بس هو اللي يفرّق', _allBadges.join(' | ').slice(0, 200));
+      const _bs = String((_b0 && _b0.getAttribute('style')) || '');
+      ok(/border:\s*1px solid/.test(_bs) && /color:/.test(_bs), '٢٢) الشارة بلون (حد + خط بلون الحالة) — نفس الشكل للتلاتة', _bs);
       const _word = _b0 ? String(_b0.textContent || '').trim() : '';
       ok(!!_word && String(_r0.textContent || '').split(_word).length - 1 === 1, '٢٣) كلمة الحالة مكررتش في السطر (مرة واحدة بس)', _r0 && _r0.textContent);
       const _rowLine = _r0 && _r0.firstElementChild;
