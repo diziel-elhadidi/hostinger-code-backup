@@ -136,12 +136,18 @@ function _stampOnBehalf(code, u, who, note) {
   return { ok: true, op: o.code, client_ok: APPROVED, client_ok_by: by + ' (بدل العميل)', client_ok_at: at, note: n };
 }
 // (١) أدمن ديزل
+// ROLE-LEAD-MATCH (٢ يناير ٢٠٢٧): المقارنة على الدور **المطبَّع** مش على الاسم الخام.
+//   roles.view بيطبّع ops_mgr ⇒ operations، فأي مقارنة بـ'ops_mgr' أو على الخام بترفض
+//   مدير التشغيل من مسار هو مسموح له فيه (نفس عيلة ROLE-LEAD-NAME-MISMATCH).
+function _roleNorm(u) {
+  try { const v = require('./roles').view(u); return String((v && v.role) || (u && u.role) || ''); } catch (e) { return String((u && u.role) || ''); }
+}
 function staffOnBehalf(code, u, note) {
   // أدمن ديزل: صاحب القرار — يوافق من غير سبب.
   if (isDzAdmin(u)) return _stampOnBehalf(code, u, 'أدمن ديزل', note);
   // STAGE-8-CLIENT-OK-OPS (٣٠ ديسمبر، أمر محمد): مكتب التشغيل يقدر يسجّل موافقة العميل بالنيابة
   // بسبب مكتوب إجباري + سطر تدقيق — من غير ما يبقى مسار تاني بيكتب نفس الأعمدة.
-  if (String((u && u.role) || '') !== 'operations') { const e = new Error('الموافقة بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
+  if (_roleNorm(u) !== 'operations') { const e = new Error('الموافقة بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
   const why = String(note || '').trim();
   if (why.length < 5) { const e = new Error('سبب الموافقة بالنيابة مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
   const out = _stampOnBehalf(code, u, 'مكتب التشغيل — بسبب مكتوب', why);
@@ -179,7 +185,7 @@ function _stampReject(code, u, who, note) {
 }
 function rejectOnBehalf(code, u, note) {
   if (isDzAdmin(u)) return _stampReject(code, u, 'أدمن ديزل', note);
-  if (String((u && u.role) || '') !== 'operations') { const e = new Error('رفض العربية بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
+  if (_roleNorm(u) !== 'operations') { const e = new Error('رفض العربية بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
   const why = String(note || '').trim();
   if (why.length < 5) { const e = new Error('سبب الرفض بالنيابة مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
   return _stampReject(code, u, 'مكتب التشغيل — بسبب مكتوب', why);
