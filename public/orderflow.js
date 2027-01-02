@@ -29,6 +29,7 @@ window.DZ_ORDERFLOW = async function (main) {
   const pane = h('div', {});
   box.append(tabsBox, pane);
 
+  const originPick = {};   // UJ-ORDER-20: فلتر مصدر الطلب لكل طابور — بيقرا origin مش العمود الخام
   const reload = async () => {
     let d = null;
     try { d = await api('orderflow/queues'); } catch (e) { pane.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
@@ -178,7 +179,14 @@ window.DZ_ORDERFLOW = async function (main) {
               h('tbody', {}, rows))
           : h('p', { class: 'muted' }, 'الطابور فاضي.'));
     }
-    const rows = q.rows.map((r) => h('tr', {},
+    // UJ-ORDER-20: الفلتر على originOf (requester_role ← source ← غير محدد)، مش على عمود فاضي
+    const pick = originPick[q.key] || '';
+    const shown = pick ? q.rows.filter((r) => String((r.origin && r.origin.key) || 'unknown') === pick) : q.rows;
+    const originSel = h('select', {
+      style: 'max-width:170px;margin:0 0 8px', onchange: (e) => { originPick[q.key] = e.target.value; drawTabs(); }
+    }, [['', 'كل المصادر'], ['agent', 'وكيل'], ['owner', 'مالك'], ['client', 'عميل'], ['ops', 'تشغيل'], ['unknown', 'غير محدد']]
+      .map(([v, t]) => h('option', { value: v, selected: v === pick ? true : null }, t)));
+    const rows = shown.map((r) => h('tr', {},
       h('td', {}, h('a', { href: '#/offers/' + encodeURIComponent(r.code) }, r.code),
         (r.origin && r.origin.key !== 'ops') ? h('span', { class: 'badge', style: 'background:#EEF1F8;color:#5A6B7F;margin-inline-start:6px' }, r.origin.label) : null),
       h('td', {}, r.client_name || r.client || '—'),
@@ -188,12 +196,13 @@ window.DZ_ORDERFLOW = async function (main) {
       h('td', {}, r.sales_name || '—'),
       h('td', {}, rowActions(r, q))));
     return h('div', { class: 'card' },
-      h('h3', { style: 'margin:0 0 8px' }, q.title + ' (' + q.count + ')'),
-      q.rows.length
+      h('h3', { style: 'margin:0 0 8px' }, q.title + ' (' + (pick ? shown.length + ' / ' + q.count : q.count) + ')'),
+      originSel,
+      shown.length
         ? h('table', { class: 'tbl' },
             h('thead', {}, h('tr', {}, ['الطلب', 'العميل', 'المسار', 'الحالة', 'الوثائق', 'مسؤول المبيعات', 'إجراء'].map((x) => h('th', {}, x)))),
             h('tbody', {}, rows))
-        : h('p', { class: 'muted' }, 'الطابور فاضي.'));
+        : h('p', { class: 'muted' }, pick ? 'مفيش طلبات بالمصدر ده.' : 'الطابور فاضي.'));
   }
 
   function partyPane(mine) {
