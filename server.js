@@ -6098,6 +6098,11 @@ function serveStatic(req, res, url) {
     return res.end();
   }
   const webapp = /^\/app\/(client-web|client|partner|staff|staff-next|driver)(\/|$)/.exec(pth); if (webapp && pth === '/app/' + webapp[1]) { res.writeHead(302, { Location: pth + '/' }); return res.end(); }
+  // DEF-082 (٢ يناير ٢٠٢٧): ملفات JS يتيمة — مش محمّلة من أي صفحة ولا مشار لها من أي كود،
+  //   وكلها كانت بتتخدم ٢٠٠ على برود (سطح هجوم + كود ميت). بتتقفل من الخدمة هنا؛ الملفات نفسها
+  //   سايبها مكانها لأن اختبارات بتقراها من الديسك (intl-book · livemap-trips).
+  const ORPHAN_JS = new Set(['/dz-avatar.js', '/followups.js', '/livemap-trips.js', '/sw-boot.js', '/track-client.js']);
+  if (ORPHAN_JS.has(pth)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('Not found'); }
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
   // (سياسة كاملة ٢٦٢/١٧٣ سطر فيها قسم ٩ "مدة الاحتفاظ" منفَّذ في retention.js — بند 490). مفيش "جاري التجهيز للنشر" في الشجرة.
