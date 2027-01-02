@@ -79,11 +79,29 @@ function close(op, byRole, byUser, docId, note) {
   ensure();
   const st = state(op.code);
   if (st.closed_at && st.closed_by && !String(st.closed_by).startsWith(byRole)) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at };
-  if (!st.proof_doc_id) return { ok: false, need_pod: true };
+  // TRIP-NEVER-CLOSES-ON-OFFICE-POD (٢ يناير ٢٠٢٧): البوابة (portal.js:3333/3355) كانت بتبعت pod_doc_id
+  //   والدالة بتتجاهله خالص وبتشترط proof_doc_id، واللي بيتكتب من pflow.pod أو linkProof بس. يعني POD
+  //   مرفوع من المكتب = مرفق موجود ومحدش شايفه ⇒ النقلة عمرها ما تتقفل، والفاتورة بترفض بـINVOICE_TRIP_NOT_CLOSED
+  //   (invoices.js:841 بتشترط closed_at). الإصلاح: لو proof_doc_id فاضي والمستند اللي جاي موجود ومربوط
+  //   **بنفس النقلة**، نتبنّاه ونقفل. مسار pflow.pod وlinkProof زي ما هما، والقرار:
+  //   مستند مش على النقلة دي = مرفوض (مش بنقفل نقلة بمرفق نقلة تانية).
+  let adopt = null;
+  if (!st.proof_doc_id && docId != null && String(docId).trim() !== '') {
+    const n = Number(docId);
+    if (Number.isInteger(n) && n > 0) {
+      try { adopt = D.db.prepare("SELECT id FROM attachments WHERE id=? AND entity='operations' AND ref_code=?").get(n, op.code) || null; } catch (e) { adopt = null; }
+    }
+  }
+  if (!st.proof_doc_id && !adopt) return { ok: false, need_pod: true };
   const now = iso();
+  const _doc = st.proof_doc_id || adopt.id;
+  if (adopt) {
+    D.db.prepare('UPDATE operations SET proof_doc_id=?, proof_by_role=?, proof_at=?, proof_source=? WHERE code=?').run(adopt.id, byRole, now, 'close-adopted-pod', op.code);
+    try { D.audit(byUser, 'pod_adopted_on_close', 'operations', op.code, { doc: adopt.id, role: byRole }); } catch (e) {}
+  }
   D.db.prepare('UPDATE operations SET closed_by=?, closed_at=COALESCE(closed_at,?), dispute_deadline=COALESCE(dispute_deadline,?) WHERE code=?').run(byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
-  event(op.code, 'close', byRole, byUser, docId || st.proof_doc_id, note, 'partner-web');
-  return { ok: true, status: op.status };
+  event(op.code, 'close', byRole, byUser, _doc, note, 'partner-web');
+  return { ok: true, status: op.status, proof_doc_id: _doc, adopted: !!adopt };
 }
 
 module.exports = { ensure, state, accept, pod, close, event, listFor };
