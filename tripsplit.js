@@ -124,9 +124,16 @@ function hasFirstPayment(operation, dbh) {
       throw e;
     }
   };
-  if (has('SELECT COUNT(*) c FROM deposit_receipts WHERE operation=?', op)) return true;
-  if (has('SELECT COUNT(*) c FROM bol_payments WHERE operation=?', op)) return true;
-  if (has('SELECT COUNT(*) c FROM invoice_payments p JOIN invoices i ON i.invoice_no=p.invoice_no WHERE i.op_code=?', op)) return true;
+  // DEPOSIT-LOCKS-SUPPLIER-PRICE (٢ يناير ٢٠٢٧): القفل كان بيعدّ **أي صف** — حتى الملغي.
+  //   فدفعة اتلغت (والقيد بتاعها اتقفل) كانت بتسيب النقلة مقفولة للأبد: مفيش تعديل سعر ⇒ مفيش بوليصة.
+  //   القاعدة نفسها ما اتغيّرتش (أول دفعة سارية = قفل)، اللي اتغيّر إن الملغي مابقاش دفعة.
+  const hasCol = (tbl, col) => { try { return DBH.prepare('PRAGMA table_info(' + tbl + ')').all().some((c) => String(c.name) === col); } catch (e) { return false; } };
+  if (has("SELECT COUNT(*) c FROM deposit_receipts WHERE operation=? AND COALESCE(void_at,'')='' AND COALESCE(status,'')<>'ملغاة'", op)) return true;
+  if (has("SELECT COUNT(*) c FROM bol_payments WHERE operation=? AND COALESCE(voided_at,'')=''", op)) return true;
+  // invoice_payments.voided_at بيتضاف في فرع التخصيص؛ لو العمود مش موجود (قاعدة قديمة) بنرجع للعدّ الكامل = قفل آمن.
+  if (hasCol('invoice_payments', 'voided_at')
+    ? has('SELECT COUNT(*) c FROM invoice_payments p JOIN invoices i ON i.invoice_no=p.invoice_no WHERE i.op_code=? AND p.voided_at IS NULL', op)
+    : has('SELECT COUNT(*) c FROM invoice_payments p JOIN invoices i ON i.invoice_no=p.invoice_no WHERE i.op_code=?', op)) return true;
   return false;
 }
 
