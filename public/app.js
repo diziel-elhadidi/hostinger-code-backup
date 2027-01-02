@@ -16374,7 +16374,13 @@ async function portalTrucks() {
   // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صاحب العربية يسجّل عربيته بنفسه من غير منحة «الأسطول».
   //   المنحة فضلت شرط للعضو (member) ولأي إضافة تانية — ونفس القاعدة مطبقة على السيرفر (portal.js).
   const canAdd = !!(L && hm.perms && (hm.perms.fleet || ((hm.kind === 'owner' || hm.kind === 'supplier') && hm.perms.owner === true && hm.perms.member !== true)));
-  const add = canAdd ? h('button', { class: 'btn', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')) : null;
+  // OWNER-ADD-TRUCK-HIDDEN (٢ يناير ٢٠٢٧، أمر main): الزرار كان بيختفي لما مفيش صلاحية ⇒ رفض صامت في أول خطوة.
+  //   القاعدة: أي عنصر المستخدم مش مسموح له بيه يظهر **معطّل + سبب**، مش يختفي.
+  const addWhy = 'حسابك مش مسموح له يضيف عربيات — محتاج منحة إدارة الأسطول من مسؤول الحساب';
+  const add = canAdd ? h('button', { class: 'btn', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية'))
+    : h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
+      h('button', { class: 'btn', type: 'button', disabled: true, 'aria-disabled': 'true', title: addWhy, style: 'opacity:.55;cursor:not-allowed' }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')),
+      h('small', { class: 'muted' }, addWhy));
   const head = ['الكود', 'لوحة الرأس', 'المقطورة', 'النوع', 'الحالة', 'الاعتماد', 'التراخيص', 'أقرب انتهاء', ''].map(x => h('th', {}, x));
   const reqBox = (hm.kind === 'owner') ? ownerTruckRequestsBox() : null;   // UI-165: اقتراحات الوكلاء للمالك
   const rows = T.map(t => h('tr', { style: 'cursor:pointer', rowlink: () => truckFile(t.code) },
