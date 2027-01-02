@@ -165,7 +165,12 @@ function build(ownerPrice, opts) {
     //   المالك = ٨٠٪ × الناولون · الوكيل = ٢٪ × نصيب المالك · **التأمين = ١٣٪ × سعر العميل** ·
     //   وديزل = الباقي. مثال محمد: ناولون ١٠٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠ · مالك ٨٠٬٠٠٠ · وكيل ١٬٦٠٠ ·
     //   تأمين ١٣٬٣٩٠ · ديزل ٨٬٠١٠. قبل كده كان التأمين ١٣٪ × B = ١٣٬٠٠٠ وديزل ٨٬٤٠٠ (فرق ٣٩٠).
-    const admin = r2(B * c.admin);
+    // ADMIN-ON-CLIENT-TOTAL (قرار محمد ٢ يناير ٢٠٢٧ — 345234926): الإداري ٣٪ على إجمالي سعر العميل
+    //   (الناولون + الإضافات) مش على الناولون لوحده. ناولون ١٠٬٠٠٠ + إضافة ١٬٠٠٠ ⇒ إداري ٣٣٠ (كان ٣٠٠).
+    // TRIP-DISCOUNT (قرار محمد ٢ يناير ٢٠٢٧ — 345258508): الخصم حقل على النقلة، بيتحدد عند تأكيد الحسابات
+    //   بصلاحية أدمن/حسابات، والإداري ٣٪ بيتحسب **بعده** (على اللي العميل بيدفعه فعلاً).
+    const _disc = r2(Math.max(0, +o.discount || 0));
+    const admin = r2(r2(B + extras - _disc) * c.admin);
     const _T = r2(B + admin);
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس (مفيش تأمين عليه)،
     //   والوكيل بند تكلفة ٢٪ × الناولون (أو المبلغ المتسجل). مثال محمد بالحرف:
@@ -328,7 +333,12 @@ function split(clientPrice, ownerPrice, opts) {
     //   المالك = سعره (٨٠٪ × الناولون) · الوكيل = ٢٪ × نصيب المالك · التأمين = ١٣٪ × **سعر العميل** ·
     //   ديزل = الباقي. أي فصال بينزل على ديزل، والمالك والوكيل والتأمين ما بينزلوش.
     const _ownerExp = r2(Math.max(0, +o.ownerExpenses || 0));
-    const admin = r2(B * c.admin);
+    // ADMIN-ON-CLIENT-TOTAL (قرار محمد ٢ يناير ٢٠٢٧ — 345234926): الإداري ٣٪ على إجمالي سعر العميل
+    //   (الناولون + الإضافات) مش على الناولون لوحده. ناولون ١٠٬٠٠٠ + إضافة ١٬٠٠٠ ⇒ إداري ٣٣٠ (كان ٣٠٠).
+    // TRIP-DISCOUNT (قرار محمد ٢ يناير ٢٠٢٧ — 345258508): الخصم حقل على النقلة، بيتحدد عند تأكيد الحسابات
+    //   بصلاحية أدمن/حسابات، والإداري ٣٪ بيتحسب **بعده** (على اللي العميل بيدفعه فعلاً).
+    const _disc = r2(Math.max(0, +o.discount || 0));
+    const admin = r2(r2(B + extras - _disc) * c.admin);
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس، والتأمين بعيد عنه خالص.
     // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × الناولون
     const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
@@ -337,10 +347,10 @@ function split(clientPrice, ownerPrice, opts) {
     // M436-DIESEL-POOLS (قرار محمد ٣:٥٥م): المالك ٨٠٪ ثابت · ديزل الباقي ٢٣٪ · الوكيل والتأمين من ديزل.
     const owner = r2(B * c.owner);
     const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
-    const dieselTotal = r2(T - owner);                          // ديزل = الباقي (فيه الإداري)
+    const dieselTotal = r2(r2(T - _disc) - owner);              // ديزل = الباقي بعد الخصم (فيه الإداري)
     const dieselNetAfter = r2(r2(dieselTotal - agent) - _insAmt);   // صافي ديزل بعد الوكيل والتأمين
     const commissionNet = r2(dieselNetAfter - admin);
-    const preVat = r2(T + extras + _ownerExp);
+    const preVat = r2(r2(T + extras - _disc) + _ownerExp);       // اللي العميل بيدفعه بعد الخصم
     if (owner < 0) {
       return { ok: false, code: 'OWNER_NEGATIVE', client_price: T, base_b: B, pct_basis: 'm436',
         insurance_reserve: _insAmt, agent, admin, diesel: dieselTotal, commission_net: commissionNet,
