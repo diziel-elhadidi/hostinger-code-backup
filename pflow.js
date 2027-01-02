@@ -104,4 +104,33 @@ function close(op, byRole, byUser, docId, note) {
   return { ok: true, status: op.status, proof_doc_id: _doc, adopted: !!adopt };
 }
 
-module.exports = { ensure, state, accept, pod, close, event, listFor };
+// BACKFILL-CLOSED-AT (٢ يناير ٢٠٢٧، قرار main): الإقفال حالة مش حدث لحظة.
+// النقلات اللي اتسلمت **قبل** إصلاح INVOICE-NEEDS-CLOSED-AT عندها closed_at فاضي للأبد، فمستحيل
+// تتفوتر. الدالة دي بتتادى قبل شرط الفاتورة: لو النقلة مسلمة وفيه POD على النقلة ⇒ تقفلها وتكمّل.
+// الشرط ما اتخفّفش: مسلمة من غير POD ⇒ مفيش إقفال (بترجع null) والفاتورة تفضل مرفوضة.
+const POD_KINDS = ['إثبات تسليم (POD)', 'pod', 'pod_partner', 'إثبات تسليم'];
+function podDocOf(opCode) {
+  try { const r = D.db.prepare("SELECT id FROM attachments WHERE entity='operations' AND ref_code=? AND kind IN ('" + POD_KINDS.join("','") + "') ORDER BY id DESC LIMIT 1").get(String(opCode || '')); return r ? r.id : null; } catch (e) { return null; }
+}
+function ensureClosed(opCode, byUser) {
+  const code = String(opCode || '').trim();
+  if (!code) return null;
+  const row = (() => { try { return D.db.prepare('SELECT code, status, closed_at FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  if (!row) return null;
+  if (row.closed_at) return { ok: true, already: true, closed_at: row.closed_at };
+  if (String(row.status || '') !== 'تم التسليم') return null;
+  const doc = podDocOf(code);
+  if (!doc) return null;                     // مسلمة بلا POD ⇒ تفضل مفتوحة (قاعدة محمد)
+  try { return close({ code: code }, 'operations', byUser || 'system', doc, 'إقفال تلقائي — إثبات تسليم موجود'); }
+  catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'pflow.ensureClosed' }); } catch (x) {} return null; }
+}
+// عدّاد للإصلاح الجماعي — قراءة بس، مابيغيّرش حاجة
+function backfillCount() {
+  try {
+    const rows = D.db.prepare("SELECT code FROM operations WHERE COALESCE(status,'')='تم التسليم' AND COALESCE(closed_at,'')=''").all();
+    let withPod = 0; for (const r of rows) if (podDocOf(r.code)) withPod++;
+    return { delivered_open: rows.length, with_pod: withPod, without_pod: rows.length - withPod };
+  } catch (e) { return { delivered_open: 0, with_pod: 0, without_pod: 0, error: String((e && e.message) || e) }; }
+}
+module.exports = { ensure, state, accept, pod, close, event, listFor, ensureClosed, backfillCount, podDocOf };
+
