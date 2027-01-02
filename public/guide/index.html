@@ -77,8 +77,38 @@ main{padding:14px 14px 96px}
 .empty{color:var(--mut);font-size:14px;border:1px dashed var(--line2);border-radius:var(--r-card);padding:26px;text-align:center}
 .embed header{position:static}
 @media(min-width:900px){main{padding:18px 26px 96px}.sheet{justify-content:center;align-items:center}.sheet-in{max-width:760px;border-radius:var(--r-card);max-height:86vh}}
+
+/* GUIDE-SITE-NAV (٢ يناير ٢٠٢٧): شريط الموقع داخل صفحة الدليل + زرار رجوع.
+   القيم من الشريط الشغال على diziel.com (display:flex · gap:4px · padding:0 14px · 15px/500 · #cbd9de). */
+.dz-sitebar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#1B2A31;color:#cbd9de;border-bottom:1px solid rgba(203,217,222,.18)}
+.dz-sitebar .dz-brand{color:#fff;font-weight:800;text-decoration:none;font-size:17px;letter-spacing:.2px}
+.dz-nav{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.dz-nav a{color:#cbd9de;text-decoration:none;font-size:15px;font-weight:500;padding:6px 14px;border-radius:999px;white-space:nowrap}
+.dz-nav a:hover{background:rgba(203,217,222,.14);color:#fff}
+.dz-nav a[aria-current="page"]{background:rgba(203,217,222,.2);color:#fff;font-weight:700}
+.dz-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 14px;border-radius:999px;background:#1B2A31;color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.dz-back:hover{background:#25414c}
+@media (max-width:640px){.dz-sitebar{padding:8px 12px}.dz-nav a{padding:5px 10px;font-size:13px}}
 </style></head><body>
+<!-- GUIDE-SITE-NAV (٢ يناير ٢٠٢٧ — محمد عبر main): صفحة الدليل كانت مفتوحة من غير شريط تنقل،
+     فالمستخدم يدخلها ومش لاقي طريق يرجع للموقع. الشريط هنا **نفس شريط الموقع بالحرف**
+     (نفس اللينكات والترتيب والكلاسات — مأخوذ من الموقع الشغال، مش مكتوب من عندنا)،
+     وبيتعرض بلغة الصفحة. -->
+<div class="dz-sitebar">
+  <a class="dz-brand" href="https://diziel.com/ar/#/ar">ديزل</a>
+  <nav class="dz-nav" aria-label="التنقل">
+    <a href="https://diziel.com/ar/#/ar">الرئيسية</a>
+    <a href="https://diziel.com/ar/#/ar/services">الخدمات</a>
+    <a href="https://diziel.com/ar/#/ar/estimate">احسب السعر</a>
+    <a href="https://diziel.com/ar/#/ar/partners">الشركاء</a>
+    <a href="https://diziel.com/ar/#/ar/track">تتبّع شحنة</a>
+    <a href="https://diziel.com/ar/#/ar/apps">التطبيقات</a>
+    <a href="https://diziel.com/ar/#/ar/about">من نحن</a>
+    <a href="/guide/" aria-current="page">دليل الاستخدام</a>
+  </nav>
+</div>
 <header>
+  <a class="dz-back" href="https://diziel.com/ar/#/ar">&#8594; رجوع للموقع</a>
   <h1>دليل ديزل — كل زرار في مكانه</h1>
   <div class="fixed-line"><b>أرقام ثابتة:</b><span>استخدم الرقم في أي مراجعة أو مكالمة.</span></div>
   <input id="q" class="q" placeholder="دوّر على زرار أو شاشة… (مثال: عهدة، فاتورة، تتبع)">
