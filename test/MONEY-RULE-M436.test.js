@@ -20,7 +20,7 @@ const cfg = { owner: 0.80, admin: 0.03, diesel: 0.08, agent: 0.02, ins_reserve: 
 const S = {};
 
 // ---- ١) أرقام محمد بالحرف من سعر المالك ----
-const b = MR.build(80000, { cfg, settings: S, hasAgent: true });
+const b = MR.build(100000, { cfg, settings: S, hasAgent: true });
 ok(b.ok && r2(b.client_price) === 103000, '١) العميل يدفع ١٠٣٬٠٠٠ (B ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠)', b.client_price);
 ok(r2(b.owner) === 80000, '١) المالك ٨٠٬٠٠٠', b.owner);
 ok(r2(b.insurance_reserve) === 13000, '١) التأمين ١٣٬٠٠٠ (١٣٪ × B)', b.insurance_reserve);
@@ -31,7 +31,7 @@ ok(r2(r2(r2(b.owner + b.insurance_reserve) + b.diesel) + b.agent) === 103000, '�
 ok(r2(b.pre_vat) === 103000, '١) «قبل الضريبة» = ١٠٣٬٠٠٠ — مفيش أي حاجة فوقها', b.pre_vat);
 
 // ---- ٢) نفس الأرقام من مسار التقسيم (سعر متفق عليه) ----
-const s = MR.split(103000, 80000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
+const s = MR.split(103000, 100000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
 ok(s.ok && r2(s.owner) === 80000 && r2(s.insurance_reserve) === 13000 && r2(s.agent) === 1600 && r2(s.diesel) === 8400,
   '٢) split بيدي نفس الأرقام (مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · وكيل ١٬٦٠٠ · ديزل ٨٬٤٠٠)', { o: s.owner, i: s.insurance_reserve, a: s.agent, d: s.diesel });
 ok(r2(s.pre_vat) === 103000, '٢) وقبل الضريبة ١٠٣٬٠٠٠ زي build', s.pre_vat);
@@ -42,7 +42,7 @@ ok(r2(b.client_price) === r2(s.client_price) && r2(b.owner) === r2(s.owner) && r
   '٣) build وsplit متطابقين بالقرش على نفس النقلة');
 
 // ---- ٤) الفصال: ديزل بتفضل بنسبتها والمالك بياخد الفرق ----
-const d = MR.split(98000, 80000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
+const d = MR.split(98000, 100000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
 ok(d.ok === true, '٤) نقلة مفصولة لـ٩٨٬٠٠٠ بتعدّي', d.code || d.ok);
 ok(r2(d.diesel) === 8000, '٤) ديزل نزلت بنسبتها من الخصم: ٨٬٤٠٠ − ٨٪ × ٥٬٠٠٠ = ٨٬٠٠٠', d.diesel);
 ok(r2(d.insurance_reserve) === 13000 && r2(d.agent) === 1600, '٤) التأمين والوكيل زي ما هما', { i: d.insurance_reserve, a: d.agent });
@@ -50,7 +50,7 @@ ok(r2(d.owner) === 75400, '٤) المالك نزل من ٨٠٬٠٠٠ لـ٧٥٬�
 ok(r2(r2(r2(d.owner + d.insurance_reserve) + d.diesel) + d.agent) === 98000, '٤) المجموع لسه بيقفل على المدفوع ٩٨٬٠٠٠');
 
 // ---- ٥) تحت التكلفة: نصيب المالك سالب ⇒ رفض مكتوب ----
-const neg = MR.split(15000, 80000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
+const neg = MR.split(15000, 100000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
 ok(neg.ok === false && neg.code === 'OWNER_NEGATIVE', '٥) الرفض الوحيد OWNER_NEGATIVE لما نصيب المالك يطلع سالب', neg.code);
 ok(!!(neg.message && neg.message.indexOf('تحت التكلفة') >= 0), '٥) والرسالة بتقول إنه اتفاق تحت التكلفة', neg.message);
 
