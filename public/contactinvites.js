@@ -22,12 +22,15 @@
       name: 'الاسم (اختياري)',
       kind: 'نوع الحساب',
       kind_hint: 'المدعو هيتسجل بالنوع ده، ومش هيقدر يغيّره وقت التسجيل.',
+      party: 'نوع الطرف',
+      party_hint: 'بيتسجل مع الدعوة وبيروح للحساب وقت التسجيل.',
       send: 'اعمل دعوة',
       copy: 'انسخ اللينك',
       share: 'شارك',
       done: 'الدعوة جاهزة',
       msg: 'انضم لديزل من اللينك ده:',
       msgKind: 'انضم لديزل كـ«{v}» من اللينك ده:',
+      msgKindParty: 'انضم لديزل كـ«{v} — {p}» من اللينك ده:',
       bad_phone: 'رقم غير صالح',
       failed: 'مقدرناش نعمل الدعوة — حاول مرة أخرى'
     },
@@ -39,12 +42,15 @@
       name: 'Name (optional)',
       kind: 'Account type',
       kind_hint: 'They register with this type and cannot change it at signup.',
+      party: 'Party type',
+      party_hint: 'Saved with the invite and carried to the account at signup.',
       send: 'Create invite',
       copy: 'Copy link',
       share: 'Share',
       done: 'Invite ready',
       msg: 'Join Diziel with this link:',
       msgKind: 'Join Diziel as a {v}:',
+      msgKindParty: 'Join Diziel as a {v} ({p}):',
       bad_phone: 'Invalid number',
       failed: 'Could not create the invite — try again'
     }
@@ -55,6 +61,16 @@
   // نفس أسماء السيرفر (invites.js KINDS_AR) — اسم واحد للنوع في كل الشاشات
   var KIND_AR = { client: 'عميل', driver: 'سائق', supplier: 'مورد', agent: 'وكيل' };
   var KIND_EN = { client: 'Client', driver: 'Driver', supplier: 'Supplier', agent: 'Agent' };
+  // INVITE-PARTY: نوع الطرف في دعوة المورد — نفس قايمة السيرفر (invites.js PARTY).
+  var PARTY = [
+    { key: 'owner', ar: 'مالك فرد', en: 'Individual owner' },
+    { key: 'agent', ar: 'وكيل', en: 'Agent' },
+    { key: 'provider', ar: 'مزوّد خدمة', en: 'Service provider' },
+    { key: 'other', ar: 'تاني', en: 'Other' }
+  ];
+  var PARTY_BY_KEY = PARTY.reduce(function (m, x) { m[x.key] = x; return m; }, {});
+  function partyOf(v) { return PARTY_BY_KEY[v] ? String(v) : null; }
+  function partyLabel(v, lang) { var x = PARTY_BY_KEY[v]; return x ? (/^en/i.test(String(lang || '')) ? x.en : x.ar) : ''; }
   function kindOf(v) { return KIND_AR[v] ? String(v) : 'client'; }
   function kindLabel(kind, lang) {
     var L = /^en/i.test(String(lang || '')) ? 'en' : 'ar';
@@ -89,7 +105,14 @@
       .catch(function () { return null; });
   }
 
-  function bodyFor(c) { var r = fromContact(c); return { phone: r.phone, name: r.name || undefined, kind: kindOf(c && c.kind) }; }
+  function bodyFor(c) {
+    var r = fromContact(c);
+    var k = kindOf(c && c.kind);
+    var out = { phone: r.phone, name: r.name || undefined, kind: k };
+    var p = partyOf(c && c.party);
+    if (k === 'supplier' && p) out.party = p;   // نوع الطرف للمورد بس
+    return out;
+  }
 
   function linkOf(invite, origin) {
     var code = (invite && (invite.code || invite.c)) || '';
@@ -99,7 +122,11 @@
 
   function shareText(invite, lang, origin) {
     var k = (invite && (invite.kind || (invite.invite && invite.invite.kind))) || 'client';
-    return t(lang, 'msgKind').replace('{v}', kindLabel(k, lang)) + ' ' + linkOf(invite, origin);
+    var p = partyLabel(invite && invite.party, lang);
+    var line = (k === 'supplier' && p)
+      ? t(lang, 'msgKindParty').replace('{v}', kindLabel(k, lang)).replace('{p}', p)
+      : t(lang, 'msgKind').replace('{v}', kindLabel(k, lang));
+    return line + ' ' + linkOf(invite, origin);
   }
 
   // send: بيعمل الدعوة فعلًا. fetchImpl بيتحط من الاختبار
@@ -132,5 +159,6 @@
 
   return { t: t, phoneOf: phoneOf, phoneOk: phoneOk, fromContact: fromContact, canPick: canPick,
     pickContact: pickContact, bodyFor: bodyFor, linkOf: linkOf, shareText: shareText, send: send,
-    kindOf: kindOf, kindLabel: kindLabel, KINDS: KINDS, KIND_AR: KIND_AR, KIND_EN: KIND_EN, STRINGS: T };
+    kindOf: kindOf, kindLabel: kindLabel, KINDS: KINDS, KIND_AR: KIND_AR, KIND_EN: KIND_EN,
+    partyOf: partyOf, partyLabel: partyLabel, PARTY: PARTY, STRINGS: T };
 });

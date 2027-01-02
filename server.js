@@ -2170,8 +2170,8 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
     const b = await readBody(req) || {};
     const IV = require('./invites');
-    let out; try { out = IV.contactInvite({ phone: b.phone, name: b.name, kind: b.kind }, u); } catch (e) { throw bad(e.message); }
-    D.audit(u.username, 'invite_contact', 'settings', String(out.code), { phone: String(out.phone || '').slice(0, 20), reused: !!out.reused });
+    let out; try { out = IV.contactInvite({ phone: b.phone, name: b.name, kind: b.kind, party: b.party }, u); } catch (e) { throw bad(e.message); }   // INVITE-PARTY: نوع الطرف (مالك فرد/وكيل/مزوّد خدمة/تاني) لدعوة المورد
+    D.audit(u.username, 'invite_contact', 'settings', String(out.code), { phone: String(out.phone || '').slice(0, 20), kind: out.kind || undefined, party: out.party || undefined, reused: !!out.reused });
     return send(res, 200, out), true;
   }
   if (p[0] === 'invite-links' && !p[1] && method === 'GET') {
@@ -2371,7 +2371,8 @@ async function apiInner(req, res, url) {
       return send(res, _raw ? 410 : 404, { error: _raw ? 'كود الدعوة انتهت صلاحيته. اطلب كود جديد من اللي بعتلك الدعوة.' : 'كود الدعوة غير صحيح أو أُلغي.', expired: !!_raw }), true;
     }
     const cc = IV.campaign(L.campaign_id); const S = D.getSettings();
-    return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
+    // INVITE-PARTY: نوع الطرف (مالك فرد · وكيل · مزوّد خدمة · تاني) بيظهر للمدعو قبل التسجيل، والقايمة من السيرفر.
+    return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, party: L.party_type || null, party_ar: IV.partyLabel(L.party_type), parties: IV.PARTY, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
   if (p[0] === 'deleted-rows' && method === 'GET' && (getUser(req) || {}).role === 'admin') {   // 2026-12-19 (عيب): u هنا كانت بتقع في TDZ لأن const u معرّفة في نفس الدالة بعد السطر ده   // 2026-12-15: لقطات الحذف — عرض

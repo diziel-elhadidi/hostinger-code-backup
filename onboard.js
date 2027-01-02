@@ -222,6 +222,8 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     // بقى: التسجيل بيمشي، والحساب بيتعلّم terms_need=1، وبوابته في server.js بتطلب الموافقة قبل أي خطوة.
     const _termsOk = (b.accept_terms === true);
     let INV = null; if (b.invite) { INV = require('./invites').byCode(b.invite); if (!INV) throw bad('كود الدعوة غير صحيح أو أُلغي.'); }   // 2026-12-08: حملات الدعوة — النوع بيتحدد من الكود ومش من الفورم
+    // INVITE-PARTY: نوع الطرف في دعوة المورد بيتنقل للحساب — وفئة المورد بتتحدد منه، مش من الفورم.
+    const _invParty = (INV && INV.party_type) ? require('./invites').partyOf(INV.party_type) : null;
     const kind = String(INV ? INV.kind : b.kind || ''); if (!KINDS[kind]) throw bad('اختر نوع الحساب');
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
     const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01XXXXXXXXX');
@@ -242,7 +244,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
-    const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
+    let scls = clip(b.supplier_class, 10);
+    if (kind === 'supplier' && _invParty) scls = require('./invites').partySupplierClass(_invParty);   // INVITE-PARTY: مالك فرد ← فرد · مزوّد خدمة ← خدمة · وكيل/تاني ← عام
+    if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
     const pspec = clip(b.provider_specialty, 20); if (kind === 'supplier' && scls === 'خدمة' && !PROVIDER_SPECIALTIES.includes(pspec)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)');   // بند ٦٤٩
     const ccls = clip(b.client_class, 10); if (kind === 'client' && ccls !== 'فرد' && ccls !== 'شركة') throw bad('اختار نوع العميل: فرد أو شركة');
     // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): الرقم القومي إجباري لكل شخص طبيعي — قاعدة محمد (persons.js، قرار ٢٠٢٦-١٢-١٠).
@@ -287,6 +291,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, marketing_ok=?, marketing_at=? WHERE id=?').run('الموقع', clip(req.headers.referer, 200) || null, Object.keys(utm).length ? JSON.stringify(utm) : null, b.marketing === true ? 1 : 0, b.marketing === true ? D.now() : null, sid);
       try { const _c = require('./campaignattr'); const _v = _c.codeOf(utm.campaign || b.campaign); if (_v && _c.exists(_v)) D.db.prepare('UPDATE signups SET campaign=? WHERE id=?').run(_v, sid); } catch (e) { require('./procsafe').note('swallowed_write:campaign_tag', e, { where: 'onboard.js:signup' }); }   // UJ-ADS-4: نفس المصدر — كود حملة موجود بس
       D.audit(phone, 'signup_request', 'signups', String(sid), { kind, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined, source: b.source || undefined });
+      if (_invParty) { try { D.db.prepare('UPDATE signups SET party_type=? WHERE id=?').run(_invParty, sid); } catch (e) { require('./procsafe').note('swallowed_write:invite_party', e, { where: 'onboard.js:noPw' }); } }   // INVITE-PARTY
       if (INV) { try { require('./invites').markSignup(INV.code, { sid, uid: 0, phone }); } catch (e) {} }
       return send(res, 200, { ok: true, pending: true, id: sid, name, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined }), true;
     }
@@ -297,6 +302,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (_termsOk) recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
     else { try { D.db.prepare('UPDATE users SET terms_need=1 WHERE id=?').run(uid); } catch (e) { require('./procsafe').note('terms_need_flag', e); } }
     trackSignup(uid, b, req);
+    if (_invParty) { try { const _sg = signupOf(uid) || {}; if (_sg.id) D.db.prepare('UPDATE signups SET party_type=? WHERE id=?').run(_invParty, _sg.id); } catch (e) { require('./procsafe').note('swallowed_write:invite_party', e, { where: 'onboard.js:signup' }); } }   // INVITE-PARTY: النوع بيتسجل مع الحساب وقت التسجيل
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     if (email) D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
     if (!email) {   // مفيش إيميل ⇒ مفيش كود تحقق بريد. الحساب بيتعمل «بانتظار الموافقة» زي أي تسجيل، والدخول بعد الاعتماد.

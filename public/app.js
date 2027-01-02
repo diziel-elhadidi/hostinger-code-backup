@@ -19601,9 +19601,19 @@ function inviteContactDialog(prefill) {
   // INVITE-TYPE (٢ يناير ٢٠٢٧): الدعوة بنوع حساب. النوع بيتحفظ مع كود الدعوة على السيرفر،
   //   والتسجيل بياخده من الكود مش من الفورم (onboard.js) — فالمدعو مايقدرش يغيّره.
   let kind = CI.kindOf(pre.kind);
+  // INVITE-PARTY: نوع الطرف يظهر لما النوع «مورد» بس — إضافة على الفورم، والنوع نفسه محفوظ مع الدعوة.
+  let party = CI.partyOf(pre.party);
+  const partyBtns = (CI.PARTY || []).map((x) => h('button', { type: 'button', class: 'btn sm ' + (x.key === party ? 'gold' : 'ghost'), 'data-party': x.key, onclick: () => {
+    party = x.key;
+    for (const b of partyBtns) b.className = 'btn sm ' + (b.getAttribute('data-party') === party ? 'gold' : 'ghost');
+  } }, CI.partyLabel(x.key, L)));
+  const partyRow = h('div', { class: 'field', style: kind === 'supplier' ? '' : 'display:none' },
+    h('label', {}, CI.t(L, 'party')), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, partyBtns),
+    h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, CI.t(L, 'party_hint')));
   const kindBtns = (CI.KINDS || ['client']).map((k) => h('button', { type: 'button', class: 'btn sm ' + (k === kind ? 'gold' : 'ghost'), 'data-kind': k, onclick: () => {
     kind = k;
     for (const x of kindBtns) x.className = 'btn sm ' + (x.getAttribute('data-kind') === kind ? 'gold' : 'ghost');
+    partyRow.style.display = (kind === 'supplier') ? '' : 'none';
   } }, CI.kindLabel(k, L)));
   const err = h('div', { class: 'err' });
   const out = h('div', {});
@@ -19614,7 +19624,7 @@ function inviteContactDialog(prefill) {
   const go = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
     err.textContent = ''; go.disabled = true;
     try {
-      const inv = await CI.send({ phone: phone.value, name: nameIn.value, kind }, { lang: L });
+      const inv = await CI.send({ phone: phone.value, name: nameIn.value, kind, party: kind === 'supplier' ? party : null }, { lang: L });
       const link = CI.linkOf(inv, location.origin);
       const txt = CI.shareText(inv, L, location.origin);
       out.textContent = '';
@@ -19629,6 +19639,7 @@ function inviteContactDialog(prefill) {
   } }, CI.t(L, 'send'));
   modal(CI.t(L, 'title'), h('div', {}, pick,
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'kind')), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, kindBtns), h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, CI.t(L, 'kind_hint'))),
+    partyRow,
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'manual')), phone),
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'name')), nameIn),
     err, out, h('div', { style: 'margin-top:10px' }, go)), [], 520);

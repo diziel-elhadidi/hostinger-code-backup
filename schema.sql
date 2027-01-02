@@ -1340,7 +1340,7 @@ CREATE TABLE IF NOT EXISTS intl_rates(id INTEGER PRIMARY KEY AUTOINCREMENT,
     effective_date TEXT NOT NULL, superseded_by INTEGER,
     source TEXT, note TEXT, created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "amount_min" REAL, "amount_max" REAL, "detention_per_day_amount" REAL, "detention_per_day_currency" TEXT);
 CREATE TABLE IF NOT EXISTS invite_campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, kind TEXT, count INTEGER, created_by TEXT, created_at TEXT);
-CREATE TABLE IF NOT EXISTS invite_links (code TEXT PRIMARY KEY, campaign_id INTEGER, kind TEXT, created_at TEXT, signup_id INTEGER, user_id INTEGER, phone TEXT, signup_at TEXT, recipient TEXT);
+CREATE TABLE IF NOT EXISTS invite_links (code TEXT PRIMARY KEY, campaign_id INTEGER, kind TEXT, created_at TEXT, signup_id INTEGER, user_id INTEGER, phone TEXT, signup_at TEXT, recipient TEXT, party_type TEXT);   -- INVITE-PARTY
 CREATE TABLE IF NOT EXISTS invite_sends (id INTEGER PRIMARY KEY AUTOINCREMENT, link_code TEXT, campaign_id INTEGER, day TEXT, marked_by TEXT, marked_at TEXT);
 CREATE TABLE IF NOT EXISTS invoice_counters (
   scope TEXT PRIMARY KEY,
@@ -2628,7 +2628,8 @@ CREATE TABLE IF NOT EXISTS signups (
   "no_account" INTEGER,
   "campaign" TEXT,
   "national_id" TEXT,
-  "provider_specialty" TEXT
+  "provider_specialty" TEXT,
+  "party_type" TEXT
 );
 CREATE TABLE IF NOT EXISTS site_events (day TEXT NOT NULL, ev TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, ev));
 CREATE TABLE IF NOT EXISTS sso_used(jti TEXT PRIMARY KEY, at INTEGER);
