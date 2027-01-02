@@ -1071,9 +1071,10 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
     // TRIP-AGREED-PRICE-NOT-COPIED-FROM-OFFER (أمر main ١ يناير ٢٠٢٧): النقلة بتاخد السعر المتفق عليه من العرض.
     if (!existing && of_ && Number(of_.price) > 0 && !(Number(full.c_rate) > 0) && !(Number(full.agreed_price) > 0)) {
+      // OP-CREATE-500 (٢ يناير ٢٠٢٧): كان بيكتب price وprice_source كمان — عمودين مش موجودين على
+      // operations، فـD.insert كان بيرفض الصف كله وكل نقلة من عرض «تم الاتفاق» تفشل. السعر بيتخزن
+      // في عمود واحد موجود (agreed_price) كنسخة وقت الإنشاء.
       out.agreed_price = full.agreed_price = Number(of_.price);
-      out.price = full.price = Number(of_.price);
-      out.price_source = full.price_source = 'offer';
     }
     if (!existing && of_) { // UJ-PAY-01-3 (2026-12-22): إعداد «إيقاف الخدمة عند التأخر» كان مكتوب في collect.js ومش متنادي من أي مسار،
     // فمالوش أثر. الحارس بيتنادى هنا عند فتح عملية جديدة للعميل: block = يرمي 400 بالسبب، warn = يسجل في التدقيق، off = مفيش فحص.
