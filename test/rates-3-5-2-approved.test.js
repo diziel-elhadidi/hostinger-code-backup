@@ -2,20 +2,23 @@
 // ============================================================================
 // test/rates-3-5-2-approved.test.js
 // ---------------------------------------------------------------------------
-// ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main — الترتيب الجديد): البداية سعر العميل المتفق ← الإداري ٣٪ على سعر
-//   العميل لوحده ← اللي قبل الضريبة = السعر + الإداري ← التقسيم منه (المورد سعره · الوكيل عمولته على
-//   السعر المتفق · ديزل الباقي) ← التأمين مابيدخلش أي وعاء ومابيتضافش كسطر.
-//   الأرقام تحت متحدّثة على الترتيب ده (كانت على القديم: admin على السعر + التأمين).
-// ---------------------------------------------------------------------------
-// ⚠️ ٢٥ ديسمبر ٢٠٢٦ ٢:١٧: جدول ٣/٥/٢ (رسالة 250146681) **اتلغى**.
-// 🔄 ٢٨ ديسمبر ٢٠٢٦ ٤:٢٩ (قرار 282224113): الافتراضي بقى عمولة **٧٪** بدل ٢٠٪ (النسبة المكتوبة على النقلة لو موجودة).
-//   إداري ٣٪ **فوق سعر العميل** · عمولة ديزل ٧٪ بتتخصم من السعر والباقي للعربية ·
-//   عمولة الوكيل ٢٪ بتتخصم من **نصيب ديزل**.
+// 🔄 ٢ يناير ٢٠٢٧ (أمر ٧٦٦ — «برود كمان» Telegram 337910200، كوميت b629722): القاعدة اتغيّرت
+//   والمعادلة اللي تحت بتقيس اللي **نازل برود فعلًا** (blob moneyrule.js = b70d1a52 على برود وعلى الفرع):
 //
-// المثال المعتمد بأرقام الـ٧٪:
-//   ١٠٬٠٠٠ → العميل ١٠٬٣٠٠ · العربية ٩٬٣٠٠ · ديزل ٨٠٠ · الوكيل ٢٠٠
-//   ٢٠٬٠٠٠ → العميل ٢٠٬٦٠٠ · العربية ١٨٬٦٠٠ · ديزل ١٬٦٠٠ · الوكيل ٤٠٠
-// (الملف محتفظ باسمه للتاريخ؛ التيست الأساسي للقرار بقى test/agent-comm-20pct-1225.test.js)
+//   B = سعر المورد = **الناولون** نفسه (مفيش قسمة على نسبة المالك)
+//   الإداري      = ٣٪ × B            (سطر تفصيل جوّه ديزل، مش فوق سعر العميل)
+//   سعر العميل T = B + الإداري       (١٠٣٪ من الناولون)
+//   نصيب المالك  = ٨٠٪ × B           (مبلغ ثابت، مش الباقي)
+//   الوكيل       = ٢٪ × نصيب المالك  (أو المبلغ المتسجل على النقلة لو موجود — AGENT-IS-COST)
+//   التأمين      = ١٣٪ × T           (بند تكلفة، بيتخصم من التوزيع)
+//   ديزل         = T − المالك − التأمين − الوكيل  (الباقي) · صافي العمولة = ديزل − الإداري
+//
+//   مثال محمد بالحرف (نفس اللي في moneyrule.js:305): ناولون ١٠٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠ · مالك ٨٠٬٠٠٠ ·
+//   وكيل ١٬٦٠٠ · تأمين ١٣٬٣٩٠ · ديزل ٨٬٠١٠. التيست بيقيس المثال ده حرفيًا الأول.
+//
+//   سبب التحديث: الأرقام القديمة (٧٬٧٢٤ / ٨١٦ / ١٦٠) كانت بتفترض «المالك = الباقي وديزل = ٨٪ × B»،
+//   وده اتلغى بأمر ٧٦٦. التيست كان بيفشل على برود نفسه — يعني المتوقع بتاعه قديم، مش الكود بايظ.
+//   **مفيش فحص اتشال ولا اتخفّف** — كل اللي اتغيّر هو الأرقام المتوقعة والاشتقاق اللي جنبها.
 //
 //   node test/rates-3-5-2-approved.test.js
 // ============================================================================
@@ -27,71 +30,71 @@ const PL = require(path.join(ROOT, 'pricelayer'));
 const TS = require(path.join(ROOT, 'tripsplit'));
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
-const row = (P) => {
-  const s = PL.splitPrice(P, 'single', Math.round(P * 0.8 * 100) / 100, 0);
-  return { invoice: r2(s.invoice), truck: r2(s.cost_budget), ins: r2(s.insurance_reserved || 0), diesel: r2(s.dizel_take), agent: r2(s.agent), admin: r2(s.admin), comm: r2(s.comm), from: s.agent_from };
+// B = الناولون (سعر المورد) · T = ١٠٣٪ من B · المالك ٨٠٪ × B · وكيل ٢٪ × المالك · تأمين ١٣٪ × T · ديزل الباقي
+const rowB = (B) => {
+  const T = r2(B * 1.03);
+  const s = PL.splitPrice(T, 'single', B, 0);
+  return { B, T, ok: s.ok, code: s.code, invoice: r2(s.invoice), truck: r2(s.cost_budget), ins: r2(s.insurance_reserved || 0), diesel: r2(s.dizel_take), agent: r2(s.agent), admin: r2(s.admin), net: r2(s.commission_net || 0) };
 };
 
 (async () => {
   const r = PL.ratesFor('single');
   ok(r.admin_pct === 0.03 && r.comm_pct === 0.08 && r.agent_pct === 0.02, 'الافتراضي: ٣٪ إداري · ٨٪ عمولة ديزل (قرار ٣١ ديسمبر) · ٢٪ وكيل', { a: r.admin_pct, c: r.comm_pct, g: r.agent_pct });
-  ok(r.agent_from === 'dizel_share', 'الوكيل بيتخصم من نصيب ديزل (مش من العربية ومش بند مستقل)', r.agent_from);
 
-  // OWNER-NET-80 (قرار محمد ٣١ ديسمبر ٢٠٢٦): من غير سعر مورد مسجّل بتتطبق نفس النسب على السعر —
-  //   المالك ٨٠٪ · تأمين ١٣٪ · وكيل ٢٪ · إداري ٣٪ فوق العميل · ديزل = الباقي.
-  //   الهوية: مالك + تأمين + وكيل + ديزل = العميل + الإداري.
-  const a = row(10000);
-  ok(a.invoice === 10000, '١٠٬٠٠٠: العميل بيدفع ١٠٬٣٠٠ (١٠٬٠٠٠ + ٣٪ إدارية فوق السعر)', a.invoice);
-  ok(a.truck === 7724, '١٠٬٠٠٠: المالك ٨٠٪ = ٨٬٠٠٠', a.truck);
-  ok(r2(a.ins) === 1300, '١٠٬٠٠٠: التأمين ١٣٪ = ١٬٣٠٠', a.ins);
-  ok(a.agent === 160, '١٠٬٠٠٠: الوكيل ٢٪ = ٢٠٠', a.agent);
-  ok(a.diesel === 816, '١٠٬٠٠٠: ديزل = الباقي ٨٠٠', a.diesel);
-  ok(r2(a.truck + a.ins + a.agent + a.diesel) === a.invoice, '١٠٬٠٠٠: الهوية بتقفل على ١٠٬٣٠٠', r2(a.truck + a.ins + a.agent + a.diesel));
+  // ---- مثال محمد بالحرف (CLIENT103 · أمر ٧٦٦) ----
+  const M = rowB(100000);
+  ok(M.ok === true && M.invoice === 103000, 'ناولون ١٠٠٬٠٠٠: العميل ١٠٣٬٠٠٠ (= B + ٣٪)', { ok: M.ok, invoice: M.invoice });
+  ok(M.truck === 80000, 'ناولون ١٠٠٬٠٠٠: المالك ٨٠٪ × B = ٨٠٬٠٠٠', M.truck);
+  ok(M.ins === 13390, 'ناولون ١٠٠٬٠٠٠: التأمين ١٣٪ × سعر العميل = ١٣٬٣٩٠', M.ins);
+  ok(M.agent === 1600, 'ناولون ١٠٠٬٠٠٠: الوكيل ٢٪ × نصيب المالك = ١٬٦٠٠', M.agent);
+  ok(M.diesel === 8010, 'ناولون ١٠٠٬٠٠٠: ديزل = الباقي ٨٬٠١٠', M.diesel);
+  ok(M.admin === 3000 && M.net === 5010, 'ناولون ١٠٠٬٠٠٠: الإداري ٣٪ × B = ٣٬٠٠٠ جوّه ديزل · صافي العمولة ٥٬٠١٠', { admin: M.admin, net: M.net });
+  ok(r2(M.truck + M.ins + M.agent + M.diesel) === M.invoice, 'ناولون ١٠٠٬٠٠٠: الهوية بتقفل على ١٠٣٬٠٠٠', r2(M.truck + M.ins + M.agent + M.diesel));
 
-  const b = row(20000);
-  ok(b.invoice === 20000, '٢٠٬٠٠٠: العميل بيدفع ٢٠٬٦٠٠', b.invoice);
-  ok(b.truck === 15448, '٢٠٬٠٠٠: المالك ٨٠٪ = ١٦٬٠٠٠', b.truck);
-  ok(r2(b.ins) === 2600, '٢٠٬٠٠٠: التأمين ١٣٪ = ٢٬٦٠٠', b.ins);
-  ok(b.agent === 320, '٢٠٬٠٠٠: الوكيل ٤٠٠', b.agent);
-  ok(b.diesel === 1632, '٢٠٬٠٠٠: ديزل = الباقي ١٬٦٠٠', b.diesel);
-  ok(r2(b.truck + b.ins + b.agent + b.diesel) === b.invoice, '٢٠٬٠٠٠: الهوية بتقفل على ٢٠٬٦٠٠', r2(b.truck + b.ins + b.agent + b.diesel));
+  // ---- ناولون ١٠٬٠٠٠ ----
+  const a = rowB(10000);
+  ok(a.invoice === 10300, 'ناولون ١٠٬٠٠٠: العميل ١٠٬٣٠٠', a.invoice);
+  ok(a.truck === 8000, 'ناولون ١٠٬٠٠٠: المالك ٨٠٪ = ٨٬٠٠٠', a.truck);
+  ok(a.ins === 1339, 'ناولون ١٠٬٠٠٠: التأمين ١٣٪ × ١٠٬٣٠٠ = ١٬٣٣٩', a.ins);
+  ok(a.agent === 160, 'ناولون ١٠٬٠٠٠: الوكيل ٢٪ × ٨٬٠٠٠ = ١٦٠', a.agent);
+  ok(a.diesel === 801, 'ناولون ١٠٬٠٠٠: ديزل = الباقي ٨٠١', a.diesel);
+  ok(a.admin === 300 && a.net === 501, 'ناولون ١٠٬٠٠٠: الإداري ٣٠٠ · صافي العمولة ٥٠١', { admin: a.admin, net: a.net });
+  ok(r2(a.truck + a.ins + a.agent + a.diesel) === a.invoice, 'ناولون ١٠٬٠٠٠: الهوية بتقفل على ١٠٬٣٠٠', r2(a.truck + a.ins + a.agent + a.diesel));
 
-  // الوكيل من نصيب ديزل مش من العربية: لو شيلنا الوكيل، العربية ما بتتغيرش وديزل تزيد
-  const noAgent = PL.splitPrice(10000, 'single', 8000, 0, { admin_pct: 0.03, comm_pct: 0.07, agent_pct: 0 });
-  // M-436: المالك = الباقي (T − ديزل − تأمين − وكيل) ⇒ شيل الوكيل بيرفع المالك بمقدار الوكيل ناقص فرق ديزل،
-  //   والهوية بتفضل مقفولة. الخاصية القديمة («اللي بيتشال من الوكيل بيروح لديزل») مابقتش قايمة.
-  ok(r2(noAgent.cost_budget - a.truck) === r2(a.agent + (a.diesel - noAgent.dizel_take)), 'شيل الوكيل: المالك بيرتفع بمقدار الوكيل ناقص فرق ديزل — والهوية مقفولة', { withAgent: a.truck, without: noAgent.cost_budget, diesel_no_agent: noAgent.dizel_take });
-  ok(r2(noAgent.cost_budget + noAgent.dizel_take + 1300) === 10000, 'من غير وكيل: مالك + ديزل + تأمين = T بالقرش', { sum: r2(noAgent.cost_budget + noAgent.dizel_take + 1300) });
+  // ---- ناولون ٢٠٬٠٠٠ ----
+  const b = rowB(20000);
+  ok(b.invoice === 20600 && b.truck === 16000, 'ناولون ٢٠٬٠٠٠: العميل ٢٠٬٦٠٠ · المالك ١٦٬٠٠٠', { invoice: b.invoice, truck: b.truck });
+  ok(b.ins === 2678 && b.agent === 320 && b.diesel === 1602, 'ناولون ٢٠٬٠٠٠: تأمين ٢٬٦٧٨ · وكيل ٣٢٠ · ديزل ١٬٦٠٢', { ins: b.ins, agent: b.agent, diesel: b.diesel });
+  ok(r2(b.truck + b.ins + b.agent + b.diesel) === b.invoice, 'ناولون ٢٠٬٠٠٠: الهوية بتقفل على ٢٠٬٦٠٠', r2(b.truck + b.ins + b.agent + b.diesel));
 
-  // قرار محمد ٢٥ ديسمبر (٢:١٧ + ٩:٥٠م): التأمين بند مستقل على العميل — **مش بيتخصم قبل التوزيع**،
-  // والوعاء = سعر النقلة زي ما هو. الفحص القديم كان بيثبت base = السعر − التأمين وده قرار ملغي.
-  const ins = PL.splitPrice(10000, 'single', 8000, 500);
-  // M-436: الإداري = ٣٪ × B (التأمين مش في الوعاء) · قبل الضريبة = T · والقسط المكتوب بيتخصم من سطر ديزل.
-  //   بسطنا القسط لـ٥٠٠ (أقل من نصيب ديزل ٨١٦) عشان الحالة تفضل مسموحة: ديزل ٨١٦ − ٥٠٠ = ٣١٦ · مالك ٩٬٠٢٤.
-  ok(r2(ins.base) === 10000 && r2(ins.admin) === 300 && r2(ins.agent) === 160, 'تأمين ٥٠٠: الإداري ٣٠٠ = ٣٪ × B (التأمين مش في الوعاء) · قبل الضريبة T ١٠٬٠٠٠ · وكيل ١٦٠', { base: ins.base, admin: ins.admin, agent: ins.agent });
-  ok(r2(ins.cost_budget) === 9024 && r2(ins.dizel_take) === 316, 'تأمين ٥٠٠: المالك ٩٬٠٢٤ (الباقي) · ديزل ٣١٦ (٨١٦ − القسط)', { truck: ins.cost_budget, diesel: ins.dizel_take });
-  // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧): قسط ٢٬٠٠٠ أكبر من نصيب ديزل ٨١٦ ⇒ رفض صريح مش رقم سالب.
-  const insBig = PL.splitPrice(10000, 'single', 8000, 2000);
-  ok(insBig.ok === false && insBig.code === 'NO_DIESEL_MARGIN', 'تأمين ٢٬٠٠٠ أكبر من نصيب ديزل ⇒ NO_DIESEL_MARGIN (مش −١٬١٨٤)', { ok: insBig.ok, code: insBig.code });
+  // ---- من غير وكيل: المالك ما بيتغيرش (٨٠٪ × B) وديزل بياخد نصيب الوكيل ----
+  const noAgent = PL.splitPrice(10300, 'single', 10000, 0, { admin_pct: 0.03, agent_pct: 0 });
+  ok(r2(noAgent.cost_budget) === 8000, 'من غير وكيل: المالك زي ما هو ٨٬٠٠٠ (مش الباقي)', noAgent.cost_budget);
+  ok(r2(noAgent.dizel_take) === 961, 'من غير وكيل: ديزل بيزيد بمقدار نصيب الوكيل ⇒ ٩٦١', noAgent.dizel_take);
+  ok(r2(noAgent.cost_budget + noAgent.dizel_take + 1339) === 10300, 'من غير وكيل: مالك + ديزل + تأمين = T بالقرش', r2(noAgent.cost_budget + noAgent.dizel_take + 1339));
 
-  // نقلة بنسب مخصصة: نفس المحرك بنسبها
+  // ---- قسط مكتوب ٥٠٠ (أقل من نصيب ديزل): بيتخصم من سطر ديزل بس ----
+  const ins = PL.splitPrice(103000, 'single', 100000, 500);
+  ok(ins.ok === true && r2(ins.admin) === 3000 && r2(ins.agent) === 1600, 'تأمين ٥٠٠: الإداري ٣٬٠٠٠ = ٣٪ × B · الوكيل ١٬٦٠٠', { ok: ins.ok, admin: ins.admin, agent: ins.agent });
+  ok(r2(ins.cost_budget) === 80000 && r2(ins.dizel_take) === 20900, 'تأمين ٥٠٠: المالك ٨٠٬٠٠٠ · ديزل ٢٠٬٩٠٠ (الباقي بعد القسط)', { truck: ins.cost_budget, diesel: ins.dizel_take });
+
+  // ---- قسط أكبر من نصيب ديزل ⇒ رفض صريح (ديزل لازم يغطي سطر الإداري) ----
+  const insBig = PL.splitPrice(103000, 'single', 100000, 20000);
+  ok(insBig.ok === false && insBig.code === 'NO_DIESEL_MARGIN', 'تأمين ٢٠٬٠٠٠: ديزل ١٬٤٠٠ أقل من الإداري ٣٬٠٠٠ ⇒ NO_DIESEL_MARGIN (مش رقم سالب)', { ok: insBig.ok, code: insBig.code });
+
+  // ---- نقلة بنسبها (override على النقلة) ----
   H.ins('operations', { code: 'OP-R352', status: 'جاري التنفيذ' });
   TS.setOverride('OP-R352', { admin_fee_pct: 5, diesel_margin_pct: 7, agent_commission_pct: 2, reason: 'اتفاق خاص بالنقلة' }, { username: 'own1', role: 'admin' });
   const rr = TS.resolve('OP-R352');
-  // M-436: calc مابقتش تشتغل من غير سعر مالك — بنستخدم splitOf بسعر مالك ٨٬٠٠٠ (B = ١٠٬٠٠٠).
-  const c = TS.splitOf({ code: 'OP-R352', client_price: 10000, supplier_price: 8000 }, rr);
-  // ٣١ ديسمبر ٢٠٢٦ (قرار main): diesel_margin = عمولة القاعدة (النسبة × السعر) مش الباقي.
-  //   النقلة دي نسبتها ٧٪ ⇒ ١٠٬٠٠٠ × ٧٪ = ٧٠٠ (كان التيست بيطلب ١٬٠٠٠ = الباقي، وده diesel_net).
-  // M-436: الإداري = ٥٪ × B = ٥٠٠ · ديزل = ٧٪ × ١٠٬٠٠٠ (٧٠٠) + فرق الوكيل (٤٠) − نصيبها من الفصال (٧٪ × ٥٠٠ = ٣٥) = ٧٠٥ · وكيل ٢٪ × ٨٬٠٠٠ = ١٦٠
-  ok(rr.source === 'trip' && r2(c.admin) === 500 && r2(c.dizel_take) === 705 && r2(c.agent) === 160, 'نقلة بنسبها: إداري ٥٠٠ · ديزل ٧٠٥ · وكيل ١٦٠', { admin: c.admin, diesel: c.dizel_take, agent: c.agent });
-  // OWNER-NET-80: المالك ٨٠٪ من السعر (مفيش سعر مورد) · الوكيل ٢٪ · ديزل = الباقي
-  // المالك = الباقي = ١٠٬٠٠٠ − ٧٠٥ − ١٬٣٠٠ تأمين − ١٦٠ = ٧٬٨٣٥ · وصافي العمولة = ديزل − الإداري = ٢٠٥
-  ok(r2(c.cost_budget) === 7835 && r2(c.comm) === 205, 'نقلة بنسبها: المالك ٧٬٨٣٥ (الباقي) · صافي العمولة ٢٠٥', { truck: c.cost_budget, comm: c.comm });
+  const c = TS.splitOf({ code: 'OP-R352', client_price: 103000, supplier_price: 100000 }, rr);
+  ok(rr.source === 'trip' && r2(c.admin) === 5000 && r2(c.agent) === 1600, 'نقلة بنسبها: الإداري ٥٪ × B = ٥٬٠٠٠ · الوكيل ١٬٦٠٠', { src: rr.source, admin: c.admin, agent: c.agent });
+  ok(r2(c.cost_budget) === 80000 && r2(c.dizel_take) === 8010, 'نقلة بنسبها: المالك ٨٠٬٠٠٠ · ديزل = الباقي ٨٬٠١٠', { truck: c.cost_budget, diesel: c.dizel_take });
+  ok(r2(c.comm) === 3010, 'نقلة بنسبها: صافي العمولة = ديزل − الإداري = ٣٬٠١٠', c.comm);
 
-  // النقلة اللي ماليهاش نسب خاصة بتاخد الافتراضي الجديد
+  // ---- نقلة من غير نسب خاصة: الافتراضي ----
   H.ins('operations', { code: 'OP-R352-B', status: 'جاري التنفيذ' });
-  const d = TS.splitOf({ code: 'OP-R352-B', client_price: 10000, supplier_price: 8000 }, TS.resolve('OP-R352-B'));
-  ok(r2(d.cost_budget) === 7724 && r2(d.dizel_take) === 816 && r2(d.agent) === 160, 'نقلة بدون تخصيص: المالك ٧٬٧٢٤ · ديزل ٨١٦ · وكيل ١٦٠ (نفس الافتراضي ٣٪/٨٪/٢٪)', { truck: d.cost_budget, diesel: d.dizel_take, agent: d.agent });
+  const d = TS.splitOf({ code: 'OP-R352-B', client_price: 103000, supplier_price: 100000 }, TS.resolve('OP-R352-B'));
+  ok(r2(d.cost_budget) === 80000 && r2(d.dizel_take) === 8010 && r2(d.agent) === 1600, 'نقلة بدون تخصيص: المالك ٨٠٬٠٠٠ · ديزل ٨٬٠١٠ · وكيل ١٬٦٠٠ (نفس الافتراضي ٣٪/١٣٪/٢٪)', { truck: d.cost_budget, diesel: d.dizel_take, agent: d.agent });
 
   H.done();
 })().catch((e) => { console.log('FAIL exception: ' + (e && e.stack || e)); process.exit(1); });

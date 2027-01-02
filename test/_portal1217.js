@@ -3,6 +3,9 @@
 const H = require('./_harness');
 H.prepare('portal1217');
 process.env.COOKIE_SECURE = '0';
+// ٢ يناير ٢٠٢٧: بوابة «النسخة التجريبية» (DZOPS_TOKEN) مش جزء من الفحص — كانت بتخلي تسجيل الدخول
+// يرجع 403 قبل أي فحص، والتيست كان بيتخطى بسببها. الفحص نفسه ما اتغيّرش؛ البوابة بس اتشالت من بيئة التيست.
+if (!process.env.DZ_TEST_KEEP_OPS_GATE) delete process.env.DZOPS_TOKEN;
 const D = require('../db');
 const { server } = require('../server');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
@@ -29,10 +32,16 @@ module.exports = function run(body) {
     D.setSetting('portal_login_otp', false);
     D.setSetting('task_ref_guard', 'off');   // 2026-12-17: الاختبارات بتختبر المسار مش حارس المهمة
     const PT = D.insert('parties', { name: 'عميل اختبار 1217', type: 'عميل مباشر', phone: '01000000017', approval: 'معتمد' }, 'test');
-    const party = typeof PT === 'string' ? PT : PT.code;
+    // ٢ يناير ٢٠٢٧: D.insert بيرجّع صف مش نص — كود العميل بيتجاب من الصف (أو من الـid) بدل ما يبقى undefined.
+    let party = typeof PT === 'string' ? PT : (PT && (PT.code || PT.id));
+    if (party != null && (typeof party === 'number' || /^\d+$/.test(String(party)))) { const _pr = D.db.prepare('SELECT code FROM parties WHERE id=?').get(Number(party)); party = (_pr && _pr.code) || party; }
+    try { D.bump(); } catch (e) {}
     D.db.prepare("UPDATE parties SET status='نشط', contact='مسؤول', address='عنوان قديم' WHERE code=?").run(party);
     const pw = 'Qa!' + crypto.randomBytes(9).toString('base64url'); const h = D.hashPw(pw);
     const uid = Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email,phone) VALUES('qa-1217','عميل اختبار','portal',?,?,?,'{}',0,1,?,'qa1217@example.com','01000000017')").run(h.salt, h.hash, party, D.now()).lastInsertRowid);
+  // ٢ يناير ٢٠٢٧: المستخدم الوهمي بيتعمل بإيميل — تأكيد الإيميل مش موضوع الفحص، فبيتعلّم كمؤكد
+  //   بدل ما الدخول يرجع 403 need_email_otp ويوقف التيست قبل أي فحص. صفر تغيير في أي فحص.
+  D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(uid);
     ok((await call('POST', '/api/login', { username: 'qa-1217', password: pw, remember: 1 })).status === 200, 'دخول العميل');
     await body({ D, call, ok, jar, party, uid, pw });
     console.log(fails ? 'FAILED ' + fails : 'OK');

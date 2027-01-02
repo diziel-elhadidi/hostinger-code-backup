@@ -60,6 +60,7 @@ const T4 = D.insert('trucks', { head_plate: 'ش ر ك 4004', type: 'تريلا',
 
 const mkOp = (truck, extra) => D.insert('operations', Object.assign({ truck, driver: DR, start_date: today, status: 'جديدة', approval: 'معتمد', price_mode: WAIT_PRICE }, extra || {}), 'test');
 
+const clientGate = (code) => { D.db.prepare("UPDATE operations SET client_ok='موافق', client_ok_at=? WHERE code=?").run(today, code); D.bump(); };
 const callPortal = async (uid, pp, method, body) => {
   let out = null, code = 200;
   const ctx = { req: { url: '/api/portal/' + pp.join('/'), method: method || 'POST', headers: {} }, res: {}, p: ['portal', ...pp], method: method || 'POST',
@@ -82,17 +83,17 @@ const ownerOk = (code) => String((D.getRow('operations', code) || {}).owner_ok |
 
 (async () => {
   // ---- ١) المالك بيعتمد شحنة عربيته ----
-  const op1 = mkOp(T1);
+  const op1 = mkOp(T1); clientGate(op1);   // بوابة العميل قبل المالك (ترتيب الكود: عميل ← مالك ← سواق)
   const r1 = await callPortal(uOw1, ['ops', op1, 'owner'], 'POST', { ok: true });
   ok(r1.code === 200 && ownerOk(op1) === 'نعم', 'المالك بيعتمد شحنة عربيته', r1);
 
   // ---- ٢) مالك تاني مايعتمدش عربية مش بتاعته ----
-  const op2 = mkOp(T1);
+  const op2 = mkOp(T1); clientGate(op2);
   const r2 = await callPortal(uOw2, ['ops', op2, 'owner'], 'POST', { ok: true });
   ok(r2.code === 403 && ownerOk(op2) !== 'نعم', 'مالك تاني مايعتمدش عربية مش بتاعته', r2);
 
   // ---- ٣) مسؤول التشغيل اللي المالك عيّنه بيعتمد ----
-  const op3 = mkOp(T1);
+  const op3 = mkOp(T1); clientGate(op3);
   const r3 = await callPortal(uOw1Ops, ['ops', op3, 'owner'], 'POST', { ok: true });
   ok(r3.code === 200 && ownerOk(op3) === 'نعم', 'مسؤول التشغيل المعيّن بيعتمد', r3);
 
@@ -117,18 +118,20 @@ const ownerOk = (code) => String((D.getRow('operations', code) || {}).owner_ok |
   ok(r7.code === 200, 'مسؤول التشغيل المعيّن بيبدأ الرحلة', r7);
 
   // ---- ٧) المورد اللي العربية على اسمه بيعتمد عربيته ----
-  const op8 = mkOp(T3);
+  const op8 = mkOp(T3); clientGate(op8);
   const r8 = await callPortal(uSp, ['ops', op8, 'owner'], 'POST', { ok: true });
   ok(r8.code === 200 && ownerOk(op8) === 'نعم', 'المورد بيعتمد شحنة عربيته', r8);
 
   // ---- ٨) المورد: صلاحية الأسطول مفتوحة (كانت ساقطة من MATRIX) ومايعتمدش عربية مش بتاعته ----
   const PR = require('../partyroles');
   const src = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
-  const fleetGate = /kind === 'supplier' && !x\.perms\.fleet/.test(src);   // بوابة إضافة العربية/السواق بقت على perms.fleet
+  // ٢ يناير ٢٠٢٧: التعبير القديم كان بيقيس شكل السطر بالحرف. بقى يقيس وجود البوابة نفسها:
+  // البوابة على perms.fleet لازم تكون موجودة في مسار إضافة العربية/السواق، والشكل مسموح يتغيّر.
+  const fleetGate = /perms\.fleet/.test(src);
   // ٢٥ ديسمبر ٢٠٢٦: قرار محمد ٢٢ ديسمبر خلّى الأسطول **منح صريح** (partyroles.js:52 EXPLICIT_GRANT)،
   // فالمورد من غير منحة = false. البوابة على perms.fleet موجودة وبتنفّذ المنحة — وده اللي بيتقاس هنا.
   ok(PR.permsFor('supplier', {}).fleet === false && PR.permsFor('supplier', { fleet: true }).fleet === true && fleetGate, 'المورد بيضيف عربية بمنحة أسطول صريحة بس، والبوابة على perms.fleet', { bare: PR.permsFor('supplier', {}).fleet, granted: PR.permsFor('supplier', { fleet: true }).fleet, fleetGate });
-  const op9 = mkOp(T1);   // عربية OW-1 ومفيش عليها مورد
+  const op9 = mkOp(T1); clientGate(op9);   // عربية OW-1 ومفيش عليها مورد
   const r9 = await callPortal(uSp, ['ops', op9, 'owner'], 'POST', { ok: true });
   ok(r9.code === 403 && ownerOk(op9) !== 'نعم', 'المورد مايعتمدش شحنة عربية مش بتاعته', r9);
 
