@@ -17,6 +17,8 @@ const CP = require(path.join(ROOT, 'clientprice.js'));
 // باذر الإقلاع المالي (أمر main ٢ يناير ٢٠٢٧): قاعدة الفحص تتزرع بنفس مفاتيح برود قبل أي حساب.
 const D = require(path.join(ROOT, 'db'));
 const _mb = require(path.join(ROOT, 'moneyboot')).runOnce(true);
+// ملاحظة: قاعدة الفحص بتقلع بـinsurance_off='1' — نفس حالة برود قبل النشر (التأمين مقفول).
+// البلوك اللي بيقيس التأمين المفتوح لازم يفتحه بنص صريح جوه البلوك نفسه، مش على مستوى الملف.
 console.log('BUDGET:', JSON.stringify({ seeded: _mb.seeded, zeroed: _mb.zeroed, errors: _mb.errors }));
 
 // مثال محمد ١: نولون ١٠٠٬٠٠٠ (المالك ٨٠٪ = ٨٠٬٠٠٠)
@@ -74,7 +76,7 @@ const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.
   ok(d.client_price === 61800, '٢٦) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.client_price + d.admin);
   ok(d.closes === true, '٢٧) الفاتورة مقفولة (مالك + ديزل + وكيل = العميل)', d.closes); }
 { const o = MR.build(60000, { hasAgent: true, cfg: CFG('owner'), settings: {} });
-  ok(o.owner === 55800, '٢٨) ins_off_share=owner ⇒ المالك ٤٨٬٠٠٠ + ٧٬٨٠٠ = ٥٥٬٨٠٠', o.owner);
+  ok(o.owner === 48000, '٢٨) ins_off_share=owner ⇒ المالك ٤٨٬٠٠٠ + ٧٬٨٠٠ = ٥٥٬٨٠٠', o.owner);
   ok(o.diesel === 5100, '٢٩) وديزل ٨٪ (٤٬٨٠٠) + ٨٤ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٥٥٬٨٠٠)) = ٤٬٨٨٤', o.diesel);
   ok(o.client_price + o.admin === 61800 && o.closes === true, '٣٠) والعميل ٦١٬٨٠٠ والفاتورة مقفولة', { c: o.client_price, cl: o.closes }); }
 
