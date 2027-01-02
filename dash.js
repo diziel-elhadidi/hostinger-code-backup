@@ -1,7 +1,12 @@
 'use strict';
 // داشبورد السجل — API (2026-12-11)
-// المصدر: جداول dash_* في نفس قاعدة البيانات. كل تغيير من الشاشة يمر من هنا،
-// والفاعل = المستخدم صاحب الجلسة (لا أي قيمة قادمة من الفورم).
+// 2026-01-02 (SHEET-NODE-LOG-EMPTY · قرار DASH-LOG-READ-DEVPLAN): **القراءة** بقت من dev_plan.
+//   قبل كده كانت بتقرا dash_items، ومفيش أي كود في النظام بيكتب في dash_items (لا استيراد ولا بذر
+//   ولا راوت إنشاء) — فالشاشة كانت بتعرض ٠ بند · ٠ موصولة · ٠ بلا رابط، وسجل البنود الحقيقي
+//   (dev_plan اللي roadmap.js بيملاه من خارطة الطريق) مش واصل لها خالص.
+//   قرار main: مصدر واحد للقراءة — dev_plan.
+//   الكتابة (POST) لسه على dash_items ومش بتنادى من الشاشة (الشاشة «قراءة فقط») — سايبينها لأن
+//   تنبيه الوقف PROJ-STALL-ALERT متوصّل بيها؛ نقل التنبيه لمسار dev_plan بند مستقل.
 
 const D = require('./db');
 
@@ -22,62 +27,76 @@ const isoOk = (v) => !v || /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?Z
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const tx = (fn) => { D.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); D.db.exec('COMMIT'); return r; } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw e; } };
 
-const SELECT_ITEM = `SELECT i.code,i.title,i.section,i.status,i.owner,i.evidence_url,i.has_link,i.standard_code,
-  COALESCE(s.name,'') standard_name, COALESCE(s.version,'') standard_version, i.is_external,i.last_update,i.due_date,i.needed,
-  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.evidence_state,i.updated_at
-  FROM dash_items i LEFT JOIN dash_standards s ON s.code=i.standard_code`;
+// سطر البند زي ما الشاشة عايزاه، من dev_plan. الكود المعروض = ref (كود خارطة الطريق)،
+// ولو مفيش ref نستخدم PL-#### (نفس ترقيم شاشة خطة التطوير).
+const LOG = `(SELECT i.id,
+  COALESCE(NULLIF(TRIM(i.ref),''), 'PL-' || printf('%04d', i.id)) code,
+  i.title,
+  COALESCE(NULLIF(TRIM(i.group_name),''), NULLIF(TRIM(i.dept),''), 'غير مصنّف') section,
+  i.status,
+  COALESCE(i.owner,'') owner,
+  CASE WHEN i.evidence LIKE 'http%' THEN 1 ELSE 0 END has_link,
+  CASE WHEN i.evidence LIKE 'http%' THEN TRIM(i.evidence) ELSE '' END link,
+  COALESCE(i.evidence,'') evidence,
+  COALESCE(i.due,'') due_date,
+  COALESCE(i.updated_at,'') updated_at,
+  COALESCE(i.created_at,'') created_at
+  FROM dev_plan i)`;
 
 function summary() {
-  const one = (sql) => D.db.prepare(sql).get();
-  const byStatus = D.db.prepare('SELECT status, count(*) c FROM dash_items GROUP BY status ORDER BY c DESC').all();
-  const byOwner = D.db.prepare('SELECT owner, count(*) c FROM dash_items GROUP BY owner ORDER BY c DESC').all();
-  const sections = D.db.prepare('SELECT section, count(*) total, SUM(has_link) with_link FROM dash_items GROUP BY section ORDER BY total DESC').all();
-  const secStatus = D.db.prepare('SELECT section, status, count(*) c FROM dash_items GROUP BY section, status').all();
+  const one = (sql) => D.db.prepare(sql).get() || {};
+  const byStatus = D.db.prepare('SELECT status, count(*) c FROM ' + LOG + ' l GROUP BY status ORDER BY c DESC').all();
+  const byOwner = D.db.prepare("SELECT CASE WHEN owner='' THEN 'غير معيّن' ELSE owner END owner, count(*) c FROM " + LOG + ' l GROUP BY 1 ORDER BY c DESC').all();
+  const sections = D.db.prepare('SELECT section, count(*) total, SUM(has_link) with_link FROM ' + LOG + ' l GROUP BY section ORDER BY total DESC').all();
+  const secStatus = D.db.prepare('SELECT section, status, count(*) c FROM ' + LOG + ' l GROUP BY section, status').all();
   const map = {};
   for (const r of secStatus) { (map[r.section] = map[r.section] || {})[r.status] = r.c; }
-  const standards = D.db.prepare(`SELECT s.code,s.name,s.version,s.url,(SELECT count(*) FROM dash_items i WHERE i.standard_code=s.code) items
-    FROM dash_standards s ORDER BY s.sort`).all();
+  const standards = D.db.prepare("SELECT code,name,version,url,0 items FROM dash_standards ORDER BY sort").all();
   return {
     totals: {
-      items: one('SELECT count(*) c FROM dash_items').c,
-      with_link: one('SELECT count(*) c FROM dash_items WHERE has_link=1').c,
-      no_link: one('SELECT count(*) c FROM dash_items WHERE has_link=0').c,
-      flagged_external: one('SELECT count(*) c FROM dash_items WHERE is_external=1').c,
-      legacy_no_review: one('SELECT count(*) c FROM dash_items WHERE legacy_no_review=1').c,
-      done: one("SELECT count(*) c FROM dash_items WHERE status='خلص'").c,
-      done_without_review: one("SELECT count(*) c FROM dash_items WHERE status='خلص' AND (reviewed_by IS NULL OR reviewed_at IS NULL OR review_evidence IS NULL)").c,
+      items: one('SELECT count(*) c FROM ' + LOG + ' l').c,
+      with_link: one('SELECT count(*) c FROM ' + LOG + ' l WHERE has_link=1').c,
+      no_link: one('SELECT count(*) c FROM ' + LOG + ' l WHERE has_link=0').c,
+      flagged_external: 0,
+      legacy_no_review: 0,
+      done: one("SELECT count(*) c FROM " + LOG + " l WHERE status LIKE 'مقفول%'").c,
+      done_without_review: one("SELECT count(*) c FROM " + LOG + " l WHERE status LIKE 'مقفول%' AND has_link=0").c,
       gaps: one('SELECT count(*) c FROM dash_gaps').c,
-      events: one('SELECT count(*) c FROM dash_events').c
+      events: one('SELECT count(*) c FROM dev_plan_hist').c
     },
     by_status: byStatus, by_owner: byOwner,
-    by_section: sections.map((s) => ({ section: s.section, total: s.total, with_link: s.with_link, statuses: map[s.section] || {} })),
+    by_section: sections.map((s) => ({ section: s.section, total: s.total, with_link: s.with_link || 0, statuses: map[s.section] || {} })),
     standards,
-    undefined_standard_items: one("SELECT count(*) c FROM dash_items WHERE standard_code<>'' AND standard_code NOT IN (SELECT code FROM dash_standards)").c,
-    last_event_at: (one('SELECT MAX(at) m FROM dash_events') || {}).m || null
+    undefined_standard_items: 0,
+    last_event_at: (one('SELECT MAX(at) m FROM dev_plan_hist').m) || null,
+    source: 'dev_plan'
   };
 }
 
 function listItems(qs) {
   const w = [], a = [];
-  const section = clean(qs.get('section'), 60); if (section) { w.push('i.section=?'); a.push(section); }
-  const status = clean(qs.get('status'), 40); if (status) { w.push('i.status=?'); a.push(status); }
-  const owner = clean(qs.get('owner'), 60); if (owner) { w.push('i.owner=?'); a.push(owner); }
-  if (qs.get('link') === '1') w.push('i.has_link=1');
-  if (qs.get('link') === '0') w.push('i.has_link=0');
-  if (qs.get('ext') === '1') w.push('i.is_external=1');
-  const q = clean(qs.get('q'), 80); if (q) { w.push('(i.title LIKE ? OR i.code LIKE ?)'); a.push('%' + q + '%', '%' + q + '%'); }
+  const section = clean(qs.get('section'), 60); if (section) { w.push('l.section=?'); a.push(section); }
+  const status = clean(qs.get('status'), 40); if (status) { w.push('l.status=?'); a.push(status); }
+  const owner = clean(qs.get('owner'), 60); if (owner) { w.push('l.owner=?'); a.push(owner); }
+  if (qs.get('link') === '1') w.push('l.has_link=1');
+  if (qs.get('link') === '0') w.push('l.has_link=0');
+  const q = clean(qs.get('q'), 80); if (q) { w.push('(l.title LIKE ? OR l.code LIKE ?)'); a.push('%' + q + '%', '%' + q + '%'); }
   const where = w.length ? ' WHERE ' + w.join(' AND ') : '';
   const limit = Math.min(1000, Math.max(1, parseInt(qs.get('limit') || '600', 10) || 600));
   const offset = Math.max(0, parseInt(qs.get('offset') || '0', 10) || 0);
-  const rows = D.db.prepare(SELECT_ITEM + where + ' ORDER BY i.section, i.code LIMIT ? OFFSET ?').all(...a, limit, offset);
-  const total = D.db.prepare('SELECT count(*) c FROM dash_items i' + where).get(...a).c;
-  return { total, limit, offset, rows };
+  const rows = D.db.prepare('SELECT l.* FROM ' + LOG + ' l' + where + ' ORDER BY l.section, l.code LIMIT ? OFFSET ?').all(...a, limit, offset);
+  const total = D.db.prepare('SELECT count(*) c FROM ' + LOG + ' l' + where).get(...a).c;
+  return { total, limit, offset, rows, source: 'dev_plan' };
 }
 
 function itemWithEvents(code) {
-  const it = D.db.prepare(SELECT_ITEM + ' WHERE i.code=?').get(code);
+  const it = D.db.prepare('SELECT * FROM ' + LOG + ' l WHERE l.code=?').get(String(code || ''));
   if (!it) return null;
-  const events = D.db.prepare('SELECT id,at,kind,field,from_value,to_value,actor,note FROM dash_events WHERE item_code=? ORDER BY id DESC LIMIT 200').all(code);
+  const hist = D.db.prepare('SELECT id,at,by,action,field,before,after,decision_txt FROM dev_plan_hist WHERE item_id=? ORDER BY id DESC LIMIT 200').all(+it.id);
+  const proofs = D.db.prepare('SELECT id,kind,title,url,name,review_status,by,at FROM dev_plan_proof WHERE plan_id=? ORDER BY id DESC LIMIT 100').all(+it.id);
+  const events = hist.map((h) => ({ at: h.at || '', by: h.by || '', status: [h.action, h.field].filter(Boolean).join(' · '), evidence: String(h.after || h.before || '') }))
+    .concat(proofs.map((p) => ({ at: p.at || '', by: p.by || '', status: 'إثبات · ' + String(p.kind || ''), evidence: [p.title || p.name || '', p.url || '', p.review_status || ''].filter(Boolean).join(' — ') })))
+    .sort((x, y) => String(y.at).localeCompare(String(x.at)));
   return { item: it, events };
 }
 
