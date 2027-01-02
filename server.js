@@ -2620,7 +2620,33 @@ async function apiInner(req, res, url) {
     //   الموظف/الشريك والأدوار التانية مش داخلة في القاعدة (portal/applicant بس)، والمالك مستثنى.
     if (!otpVerified && !_loginCodeExempt && String(u.email || '').trim() && !u.email_verified && (u.role === 'portal' || u.role === 'applicant') && !_isOwner) {   // الإعفاء المسجّل على الحساب (login_code_exempt) بيحترم — قرار أدمن صريح
       try { D.audit(u.username, 'login_blocked_email_unverified', 'users', u.username, { role: u.role }); } catch (e) { }
-      return sendL(403, { error: 'لازم تأكّد بريدك الأول. اضغط «ابعت كود التحقق» على شاشة الدخول، وبعد ما تكتب الكود الحساب هيتفتح.', need_email_otp: true, resend_available: true });
+      // RESEND-CODE-BROKEN (٢ يناير ٢٠٢٧): الرسالة بتقول «اضغط ابعت كود التحقق»، وزرار الإعادة على الشاشة
+      //   بينادي POST /api/login تاني (public/app.js:872) — والفرع ده كان بيرد ٤٠٣ **من غير ما يبعت أي كود**،
+      //   فالمستخدم واقف على شاشة ميتة. الكود اللي الشاشة بتتحقق منه هو login_otp (POST /api/login بالـotp)،
+      //   مش client_otp بتاع /api/auth/otp/send — فالإرسال لازم يحصل هنا، في أول محاولة وفي كل إعادة.
+      let _resendSent = false; let _ck3 = null;
+      try {
+        // OTP/CH/ML معرّفين جوه فرع «الأوتو التاني» (server.js:2593) — مش في متناول الفرع ده، فبنجيبهم هنا.
+        const _OTP3 = require('./otp'), _CH3 = require('./channels').active(), _ML3 = require('./mail');
+        const _em3 = String(u.email || ((D.db.prepare('SELECT email FROM users WHERE id=?').get(u.id) || {}).email) || '').trim();
+        // CH.available(u) بترجّع false للحساب اللي إيميله لسه مش متأكد — وده بالظبط اللي إحنا بنبعتله.
+        if (_em3 && _ML3.deliverable(_em3) && _CH3) {
+          // did معرّفة جوه بلوك تاني (server.js:2536) — بنحسبها هنا بنفس الطريقة (كوكي did أو x-device-id)
+          const _DV3 = require('./devices'); const _c0 = parseCookies(req.headers.cookie).did;
+          const _h0 = String((req.headers && req.headers['x-device-id']) || '').trim().toLowerCase();
+          const _did3 = _DV3.validDid(_c0) ? _c0 : (_DV3.validDid(_h0) ? _h0 : _DV3.newDid());
+          const _oc3 = _OTP3.issue(u, _did3); const _c3 = _oc3 && _oc3.code; _ck3 = (_oc3 && _oc3.cookie) || null;
+          if (_c3) {
+            if (process.env.DIZIEL_OTP_ECHO_FILE) { try { require('./otpecho').append(u.username, _c3); } catch (e) { } }
+            let _s3 = null;
+            try { _s3 = await boundedSend(() => _CH3.send(u, _c3, 5), LOGIN_SEND_TIMEOUT_MS); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2622' }); }
+            _resendSent = !!(_s3 && _s3.ok === true);
+            if (_resendSent) { try { D.audit(u.username, 'login_verify_otp_sent', 'users', u.username, { channel: _CH3.id }); } catch (e) { } }
+            else { try { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } catch (e) { } }
+          }
+        }
+      } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:2623' }); }
+      return sendL(403, { error: 'لازم تأكّد بريدك الأول. اضغط «ابعت كود التحقق» على شاشة الدخول، وبعد ما تكتب الكود الحساب هيتفتح.', need_email_otp: true, resend_available: true, resend_sent: _resendSent }, _ck3);
     }
     if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
     fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'password', otp_verified: !!otpVerified });   // 2026-12-15: نجاح = تصفير عدّاد الـIP أيضًا (كان يُصفَّر للمستخدم فقط)
