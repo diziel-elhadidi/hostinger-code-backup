@@ -125,7 +125,7 @@ async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
   if (!p || p[0] !== 'aihq' || p[1] !== 'close') return false;
   const role = String((u && u.role) || '');
-  if (!ROLES.includes(role)) throw forbid('الإغلاق اليومي للمقر للإدارة والتشغيل');
+  if (!require('./roles').roleIn(u, ROLES)) throw forbid('الإغلاق اليومي للمقر للإدارة والتشغيل');
   if (method === 'GET' && p[2] === 'report') {
     const rep = readReport();
     return send(res, 200, { report: rep, text: reportText(rep), auto_tick: autoTickOn(), time: setting('aihq_close_time', DEFAULT_TIME) }), true;

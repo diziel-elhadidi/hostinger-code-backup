@@ -1185,7 +1185,7 @@ function alerts(u, Rv) {
   }
   // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
   // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
-  if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
+  if (mgr || require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'acc_mgr'])) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1069' }); _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
       // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب

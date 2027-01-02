@@ -163,7 +163,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
 
   if (p[1] === 'rebuild' && method === 'POST') {
-    if (['admin', 'executive', 'ops_mgr'].indexOf(String(u.role || '')) < 0) throw forbid('إعادة الحساب للإدارة أو مدير التشغيل');
+    if (!require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr'])) throw forbid('إعادة الحساب للإدارة أو مدير التشغيل');
     const r = rebuild();
     D.audit(u.username, 'carrierspecialty_rebuild', 'carrier_specialty', '', { suppliers: r.suppliers });
     return send(res, 200, { ok: true, suppliers: r.suppliers, computed_at: r.computed_at }), true;

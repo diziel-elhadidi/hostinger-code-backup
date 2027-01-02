@@ -127,7 +127,7 @@ function price(id, o) {
 // ---- ٣) الاعتماد / الرفض ----------------------------------------------------
 function decide(id, ok, o) {
   const u = o.u || {}; const r = rowOf(id); if (!r) throw Object.assign(new Error('طلب التحويلة غير موجود'), { status: 404 });
-  if (!APPROVERS.includes(String(u.role || ''))) throw Object.assign(new Error('اعتماد التحويلة للإدارة أو مدير التشغيل'), { status: 403 });
+  if (!require('./roles').roleIn(u, APPROVERS)) throw Object.assign(new Error('اعتماد التحويلة للإدارة أو مدير التشغيل'), { status: 403 });
   if (ok && r.status !== ST.WAIT_OK) throw Object.assign(new Error('التحويلة مش جاهزة للاعتماد (' + r.status + ') — لازم تتسعّر الأول.'), { status: 409 });
   // قرار محمد: التلات تأكيدات إجبارية قبل التنفيذ — الاعتماد لوحده ماينفّذش
   if (ok) { const miss = missingConfirms(r); if (miss.length) throw Object.assign(new Error('التحويلة ناقصة تأكيدات: ' + miss.join(' · ') + ' — مفيش تنفيذ قبلهم.'), { status: 409 }); }
@@ -207,7 +207,7 @@ function cancel(id, o) {
   const u = o.u || {}; const r = rowOf(id); if (!r) throw Object.assign(new Error('طلب التحويلة غير موجود'), { status: 404 });
   if (!OPEN.includes(r.status)) throw Object.assign(new Error('الطلب مش مفتوح (' + r.status + ')'), { status: 409 });
   const mine = String(r.requested_by || '') === String(u.username || '');
-  if (!mine && !APPROVERS.includes(String(u.role || ''))) throw Object.assign(new Error('إلغاء طلب تحويلة مش بتاعك للإدارة بس'), { status: 403 });
+  if (!mine && !require('./roles').roleIn(u, APPROVERS)) throw Object.assign(new Error('إلغاء طلب تحويلة مش بتاعك للإدارة بس'), { status: 403 });
   D.db.prepare('UPDATE op_diversions SET status=? WHERE id=?').run(ST.CANCEL, r.id);
   D.audit(u.username || '', 'diversion_cancel', 'operations', r.op, { id: r.id });
   D.bump();

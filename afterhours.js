@@ -168,7 +168,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
 
   if (p[1] === 'window' && method === 'POST') {
-    if (['admin', 'executive', 'ops_mgr'].indexOf(String(u.role || '')) < 0) throw forbid('أوقات التشغيل للإدارة أو مدير التشغيل');
+    if (!require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr'])) throw forbid('أوقات التشغيل للإدارة أو مدير التشغيل');
     const b = (await readBody(req, 10000)) || {};
     if (minutesOf(b.from) == null || minutesOf(b.to) == null) throw bad('اكتب الوقت بصيغة HH:MM');
     const w = { from: b.from, to: b.to, days: Array.isArray(b.days) ? b.days.map(Number) : DEFAULT_WINDOW.days, tz_offset_minutes: num(b.tz_offset_minutes, DEFAULT_WINDOW.tz_offset_minutes) };

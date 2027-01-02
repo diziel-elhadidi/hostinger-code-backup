@@ -379,14 +379,14 @@ async function route(ctx) {
   // تنبيه الوفاة: الإدارة تسجل إنها شافت التنبيه، والقرار (إيقاف/استمرار) يدوي
   if (p[1] === 'alert-ack' && p[2] && method === 'POST') {
     if (!u) throw forbid('يتطلب تسجيل الدخول');
-    if (!MGMT.includes(u.role)) throw forbid('تسجيل مشاهدة التنبيه للإدارة');
+    if (!require('./roles').roleIn(u, MGMT)) throw forbid('تسجيل مشاهدة التنبيه للإدارة');
     const code = decodeURIComponent(p[2]);
     send(ctx.res, 200, { ok: true, alert: ackAlert(code, u) });
     return true;
   }
   if (p[1] === 'hold-decision' && p[2] && method === 'POST') {
     if (!u) throw forbid('يتطلب تسجيل الدخول');
-    if (!MGMT.includes(u.role)) throw forbid('قرار الإيقاف أو الاستمرار للإدارة');
+    if (!require('./roles').roleIn(u, MGMT)) throw forbid('قرار الإيقاف أو الاستمرار للإدارة');
     const code = decodeURIComponent(p[2]);
     send(ctx.res, 200, { ok: true, alert: decideHold(code, await readBody(ctx.req), u) });
     return true;

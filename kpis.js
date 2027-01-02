@@ -97,7 +97,7 @@ function compute(period) {
 async function route({ req, res, p, method, u, send, forbid, bad, nf }) {
   if (p[0] !== 'kpis') return false;
   const role = String((u && u.role) || '');
-  if (!['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant', 'sales_mgr', 'ops_mgr'].includes(role)) throw forbid('لوحة المؤشرات للإدارة والماليات ومديري الأقسام.');
+  if (!require('./roles').roleIn(u, ['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant', 'sales_mgr', 'ops_mgr'])) throw forbid('لوحة المؤشرات للإدارة والماليات ومديري الأقسام.');
   if (method === 'GET') { const q = String((new URL(req.url, 'https://x')).searchParams.get('period') || ''); send(res, 200, compute(q)); return true; }
   throw nf();
 }
