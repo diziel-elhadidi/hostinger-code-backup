@@ -347,6 +347,26 @@ function split(clientPrice, ownerPrice, opts) {
         owner: 0, shortfall: r2(-owner),
         message: 'نصيب المالك بالسالب (' + owner + ') — المتفق عليه أقل من التأمين + عمولتنا + الوكيل بـ ' + r2(-owner) + ' جنيه. ده اتفاق تحت التكلفة.' };
     }
+    // DIESEL-NET-GUARD (أمر main ٢ يناير ٢٠٢٧): النقلة اللي **صافي ديزل** فيها بالسالب بتترفض.
+    //   ده إرجاع لحارس كنت شلته ٧:٢٨م (كان على نصيب ديزل)، بس على أساس جديد: صافي ديزل بعد الوكيل والتأمين.
+    //   السبب: الرفض القديم OWNER_NEGATIVE بقى أعمى — المالك ثابت على ٨٠٪ × B ومش بينزل تحت الصفر أبدًا،
+    //   فنقلة بـ١٥٬٠٠٠ كانت بتعدّي ok:true بصافي ديزل −٨٠٬٠٠٠.
+    //   التعدية مسموحة لـ admin/executive بسبب مكتوب، والسبب بيتسجل في التدقيق مع الأرقام.
+    const _minPrice = r2(r2(owner + _insAmt) + agent);   // أقل سعر مقبول = صافي ديزل عنده صفر
+    const _reason = String(o.allowReason || '').trim();
+    const _override = o.allowUnderCost === true && !!o.allowBy && _reason.length >= 5;
+    if (dieselNetAfter < 0 && !_override) {
+      return { ok: false, code: 'DIESEL_NET_NEGATIVE', client_price: T, base_b: B, pct_basis: 'm436',
+        owner, insurance_reserve: _insAmt, agent, admin, diesel: dieselTotal,
+        diesel_net_after_agent_and_insurance: dieselNetAfter, commission_net: commissionNet,
+        shortfall: r2(-dieselNetAfter), min_price: _minPrice,
+        message: 'النقلة تحت التكلفة: صافي ديزل ' + dieselNetAfter + ' على ناولون ' + B + '. أقل سعر مقبول = ' + _minPrice + '.' };
+    }
+    if (dieselNetAfter < 0 && _override) {
+      try { require('./db').audit(String(o.allowBy), 'under_cost_override', 'operations', String(o.operation || ''),
+        { reason: _reason.slice(0, 200), client_price: T, base_b: B, diesel_net_after_agent_and_insurance: dieselNetAfter, min_price: _minPrice }); }
+      catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'moneyrule.js:under_cost_override' }); }
+    }
     // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧ عبر main): نصيب ديزل الصافي ≤ ٠ ⇒ حظر صريح.
     //   مش رقم سالب ومش صفر — النقلة ماتنفذش. PRICE_BELOW_COST تفضل تحذير لحالة «السعر أقل من التكلفة».
     // AGENT/INSURANCE-ARE-COSTS (قرار محمد ٢ يناير ٢٠٢٧): مفيش رفض بسبب نصيب ديزل — تحذير بس.

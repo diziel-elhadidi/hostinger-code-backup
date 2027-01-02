@@ -43,6 +43,8 @@ ok(r2(b.client_price) === r2(s.client_price) && r2(b.owner) === r2(s.owner) && r
   '٣) build وsplit متطابقين بالقرش على نفس النقلة');
 
 // ---- ٤) الفصال: ديزل بتفضل بنسبتها والمالك بياخد الفرق ----
+// ⚠️ مفتوح على كلمة محمد (main ٢ يناير ٢٠٢٧): الخصم على **ديزل** (سلوك المحرك: المالك ٨٠٬٠٠٠ زي ما هو، ديزل ٢٣ ← ١٨)
+//    ولا على **المالك** (توقّع الفحص: ٧٥٬٤٠٠). التلاتة اللي تحت **مقصود إنهم أحمر** — هم التذكير، مش عيب مفتوح.
 const d = MR.split(98000, 100000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
 ok(d.ok === true, '٤) نقلة مفصولة لـ٩٨٬٠٠٠ بتعدّي', d.code || d.ok);
 ok(r2(d.diesel) === 8000, '٤) ديزل نزلت بنسبتها من الخصم: ٨٬٤٠٠ − ٨٪ × ٥٬٠٠٠ = ٨٬٠٠٠', d.diesel);
@@ -52,7 +54,7 @@ ok(r2(r2(r2(d.owner + d.insurance_reserve) + d.diesel) + d.agent) === 98000, '٤
 
 // ---- ٥) تحت التكلفة: نصيب المالك سالب ⇒ رفض مكتوب ----
 const neg = MR.split(15000, 100000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
-ok(neg.ok === false && neg.code === 'OWNER_NEGATIVE', '٥) الرفض الوحيد OWNER_NEGATIVE لما نصيب المالك يطلع سالب', neg.code);
+ok(neg.ok === false && neg.code === 'DIESEL_NET_NEGATIVE', '٥) الرفض على صافي ديزل سالب (DIESEL_NET_NEGATIVE) — رجع ٢ يناير بأمر main', neg.code);
 ok(!!(neg.message && neg.message.indexOf('تحت التكلفة') >= 0), '٥) والرسالة بتقول إنه اتفاق تحت التكلفة', neg.message);
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
