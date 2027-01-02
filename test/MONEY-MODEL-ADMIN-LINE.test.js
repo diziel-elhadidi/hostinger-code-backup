@@ -79,20 +79,20 @@ const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.
 // تجاوز نسبة ديزل متفق عليه (قرار محمد ١ يناير ٢٠٢٧): التجاوز على **سعر العميل**،
 //   والمالك ٨٠٪ والتأمين ١٣٪ والوكيل ٢٪ ثابتين. ٨٪ ⇒ ١٠٣٪ · ١٠٪ ⇒ ١٠٥٪ · ٥٪ ⇒ ١٠٠٪. ومايتطبقش غير باتفاق مسجّل.
 // ============================================================================
-{ const d = CP.buildPrice({ supplier_price: 48000, commission_pct: 0.10, commission_agreed: true }, { operation: 'OV-10', client: 'OV-C' });
+{ const d = CP.buildPrice({ supplier_price: 60000, commission_pct: 0.10, commission_agreed: true }, { operation: 'OV-10', client: 'OV-C' });
   ok(d.invoice_before_vat === 63000, '٣١) تجاوز ١٠٪ ⇒ العميل ١٠٥٪ = ٦٣٬٠٠٠', d.invoice_before_vat);
   ok(d.owner_take === 48000, '٣٢) والمالك ٤٨٬٠٠٠ زي ما هو — التجاوز مابينزّلوش', d.owner_take);
   ok(d.admin === 1800, '٣٣) والإداري ١٬٨٠٠ على النولون (مش على التجاوز)', d.admin);
   // الخانة هنا = **صافي ديزل** (diesel_net) — ٦٬٢٤٠ إجمالي − إداري ١٬٨٠٠ = ٤٬٤٤٠.
   ok(d.commission === 4440, '٣٤) diesel_net = ١٠٪ × ٦٠٬٠٠٠ + ٢٤٠ فرق الوكيل − ١٬٨٠٠ = ٤٬٤٤٠', d.commission);
   ok(d.owner_take + d.dizel_and_agent === d.invoice_before_vat, '٣٥) والفاتورة مقفولة (مالك ٤٨٬٠٠٠ + نصيب ديزل ١٥٬٠٠٠ = ٦٣٬٠٠٠)', { inv: d.invoice_before_vat, sum: d.owner_take + d.dizel_and_agent }); }
-{ const f = CP.buildPrice({ supplier_price: 48000, commission_pct: 0.05, commission_agreed: true }, { operation: 'OV-05', client: 'OV-C' });
+{ const f = CP.buildPrice({ supplier_price: 60000, commission_pct: 0.05, commission_agreed: true }, { operation: 'OV-05', client: 'OV-C' });
   ok(f.invoice_before_vat === 60000, '٣٦) تجاوز ٥٪ ⇒ العميل ١٠٠٪ = ٦٠٬٠٠٠', f.invoice_before_vat);
   ok(f.owner_take === 48000 && f.admin === 1800, '٣٧) والمالك والإداري زي ما هما', { o: f.owner_take, a: f.admin }); }
-{ const n = CP.buildPrice({ supplier_price: 48000, commission_pct: 0.10 }, { operation: 'OV-NO', client: 'OV-C' });
+{ const n = CP.buildPrice({ supplier_price: 60000, commission_pct: 0.10 }, { operation: 'OV-NO', client: 'OV-C' });
   ok(n.invoice_before_vat === 61800, '٣٨) تجاوز بلا اتفاق مسجّل ⇒ بيرجع للافتراضي ١٠٣٪', n.invoice_before_vat);
   ok((n.warnings || []).some((w) => /مفيش اتفاق مسجّل/.test(w)), '٣٩) وبينبّه إن التجاوز اترفض', n.warnings); }
-{ let th = null; try { CP.buildPrice({ supplier_price: 48000, commission_pct: -0.1, commission_agreed: true }, { operation: 'OV-NEG', client: 'OV-C' }); } catch (e) { th = e; }
+{ let th = null; try { CP.buildPrice({ supplier_price: 60000, commission_pct: -0.1, commission_agreed: true }, { operation: 'OV-NEG', client: 'OV-C' }); } catch (e) { th = e; }
   ok(!!th, '٤٠) تجاوز سالب بيترفض برسالة', th ? String(th.message || th).slice(0, 60) : null); }
 
 console.log('RESULT MONEY-MODEL-ADMIN-LINE pass=' + pass + ' fail=' + fail);

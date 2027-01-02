@@ -36,7 +36,10 @@ function runOnce(force) {
   const rep = { seeded: [], zeroed: [], missing: [], errors: [] };
   try {
     const D = require('./db');
-    const S = D.getSettings() || {};
+    // القرار على **الجدول الخام** مش على العرض المدمج: getSettings بتحقن افتراضيات مخفية،
+    // فمفتاح مش متسجل بيبان بقيمة — وده اللي خلّى قاعدة جديدة تقلع بتأمين ٠.
+    const _raw = (k) => { try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? r.v : null; } catch (e) { return null; } };
+    const S = {}; for (const [k] of SEEDABLE.concat(WARN_ONLY)) S[k] = _raw(k);
     for (const [key, def] of SEEDABLE) {
       const raw = S[key];
       const absent = raw == null || String(raw).trim() === '';
