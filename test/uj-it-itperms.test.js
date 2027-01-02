@@ -19,7 +19,9 @@ mem.exec("INSERT INTO users VALUES ('owner','Owner','admin',1),('acc1','Acc One'
 
 const stub = (file, exports) => { const p = path.join(ROOT, file); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
 stub('db.js', { db: mem, audit: () => {} });
-stub('backupx.js', { ownerNames: () => ['owner'] });
+// ٢ يناير ٢٠٢٧: permissions.isOwner بقى بيسأل backupx.isOwner اللي بيشترط **role === 'admin'** + الاسم في
+// ownerNames (backupx.js:71). الـstub القديم كان فيه ownerNames بس، فكان بيرمي وpermissions بتمسك وترجّع false.
+stub('backupx.js', { ownerNames: () => ['owner'], isOwner: (u) => { if (!u || u.role !== 'admin') return false; const sn = ['owner']; return sn.length > 0 && sn.includes(String(u.username).toLowerCase()); } });
 const capsCalls = [];
 stub('caps.js', { can: () => false, grant: (o) => capsCalls.push(['grant', o.cap]), revoke: (o) => capsCalls.push(['revoke', o.cap]) });
 
@@ -27,6 +29,10 @@ const IP = require('../itperms');
 const owner = { username: 'owner', role: 'admin' };
 const acc = { username: 'acc1', role: 'accountant' };
 const adm = { username: 'adm2', role: 'admin' };
+// ٢ يناير ٢٠٢٧ — التضييق الجديد: الاسم في ownerNames لوحده مابيكفيش، لازم دور أدمن كمان.
+const PERM = require('../permissions');
+ok(PERM.isOwner({ username: 'owner', role: 'accountant' }) === false, 'المالك: اسمه في ownerNames بس مش أدمن ⇒ مرفوض (سلوك جديد)', PERM.isOwner({ username: 'owner', role: 'accountant' }));
+ok(PERM.isOwner({ username: 'owner', role: 'admin' }) === true, 'المالك: أدمن + اسمه في ownerNames ⇒ بيعدّي', PERM.isOwner({ username: 'owner', role: 'admin' }));
 
 // ---------- الأساسيات ----------
 ok(Object.keys(IP.SECTIONS).length === 8, '٨ أقسام IT معرّفة', String(Object.keys(IP.SECTIONS).length));
