@@ -21723,5 +21723,6 @@ window.I18N_EN={
   "مجلد السيرفر {h} جيجا · حد الإنذار {l} جيجا (تقرير القرص اليومي)":" · server home {h} GB (alert limit {l})",
   "الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.":"Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
   "اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — السبب بيتسجل في التدقيق":"Write the restore reason (at least 10 characters) — it is recorded in the audit log",
-  "التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب":"First confirmation: type the backup name exactly as written"
+  "التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب":"First confirmation: type the backup name exactly as written",
+  "وصلك كود تنزيل من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:":"A 6-digit download code was sent to your account email (valid 10 minutes). Enter it here:"
 };

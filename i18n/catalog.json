@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2181,
-   "ui": 96938,
+   "ui": 96939,
    "enum": 1
   },
   "counts": {
-   "total": 22138,
+   "total": 22139,
    "error": 2399,
-   "ui": 18683,
+   "ui": 18684,
    "enum": 183
   }
  },
@@ -110215,6 +110215,11 @@
    "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب",
    "en": "First confirmation: type the backup name exactly as written",
    "src": "error"
+  },
+  "ui.96938": {
+   "ar": "وصلك كود تنزيل من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:",
+   "en": "A 6-digit download code was sent to your account email (valid 10 minutes). Enter it here:",
+   "src": "ui"
   }
  }
 }
