@@ -61,16 +61,38 @@ const sameCur = (f) => K.curOf(f && f.currency) === K.curOf(f && f.s_currency); 
 // CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:11 ص — «زي المحرك»): سعر العميل على العروض
 //   بيتحسب بنفس محرك الفلوس (moneyrule.build) — مفيش مضاعف تاني في العروض. نفس سعر المورد
 //   على المسارين بيطلع نفس سعر العميل بالقرش، والتوزيع (مالك/وكيل/تأمين/ديزل) من نفس الدالة.
+// PRICE-NO-FALLBACK (DEF-079 · ٢ يناير ٢٠٢٧): مفيش سعر احتياطي.
+//   قبل كده: فشل المحرك كان بيتلقّط في catch، وبيرجع سعر بالصيغة v × (1 + commOf) — أعلى ٧٪ من الصح —
+//   وبيتبعت للعميل ويتحفظ كسعر مقبول. دلوقتي: المحرك يرفض ⇒ مفيش سعر (null) + سبب محفوظ،
+//   والمسارات اللي لازم فيها سعر (قبول العرض · تفاوض العميل) بترفض برسالة صريحة.
+let _priceErr = null;
+const priceError = () => _priceErr;
 const clientPrice = (q, f) => {
+  _priceErr = null;
   if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price;
   if (!sameCur(f)) return null;
   const v = perTruck(q, f);
   if (v == null) return null;
-  try {
-    const b = require('./moneyrule').build(v, {});
-    if (b && b.ok) return r2(b.client_price);
-  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'quotes.js:clientPrice' }); }
-  return Math.ceil(r2(v * (1 + commOf(f))));   // احتياطي: لو المحرك رفض (نسبة ناقصة في الإعدادات)
+  let b = null;
+  try { b = require('./moneyrule').build(v, {}); }
+  catch (e) {
+    _priceErr = { code: e.code || 'RATE_NOT_SET', key: e.key || null,
+      message: 'السعر مش جاهز — نسبة ناقصة أو غير صالحة في الإعدادات (' + (e.key || e.code || 'غير معروف') + '). سجّلها الأول.' };
+    return null;
+  }
+  if (!b || !b.ok) {
+    _priceErr = { code: (b && b.code) || 'PRICE_NOT_READY', message: 'السعر مش جاهز — ' + ((b && b.message) || 'المحرك رفض الحساب') };
+    return null;
+  }
+  return r2(b.client_price);
+};
+// مسار لازم فيه سعر: يرمي برسالة صريحة بدل ما يكمل برقم مخترع
+const requireClientPrice = (q, f) => {
+  const p = clientPrice(q, f);
+  if (p != null) return p;
+  const err = new Error((_priceErr && _priceErr.message) || 'السعر مش جاهز — مفيش سعر محسوب للعرض');
+  err.status = 400; err.code = (_priceErr && _priceErr.code) || 'PRICE_NOT_READY'; err.key = (_priceErr && _priceErr.key) || null;
+  throw err;
 };
 const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
 const isConfirmed = (q) => !!q && q.status === ST.accepted && (!!q.confirm_at || (!q.cancel_until && !!q.accepted_at));   // قرار المالك 2026-12-06: المقبول غير ملزم إلا بتأكيد المورد. الصفوف القديمة (قُبلت نهائيًا قبل التغيير) تبقى محسوبة
@@ -235,7 +257,7 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
   D.tx(() => { set(q.code, { status: ST.replied, price, basis, trucks, available_date: av, valid_until: vu, client_counter: null, counter_at: null, note: note || null, replied_at: q.replied_at || now, updated_at: now, replied_by: by, via, rounds: (q.rounds || 0) + 1, history: JSON.stringify(h), agreed: opt.agreed ? 1 : 0 }); PL.add(PL.SUP, 'عرض مورد', f, { party: q.supplier, price, basis, trucks, via, by, ref: q.code }); D.audit(by, 'quote_reply', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price, basis, trucks, via }); });
   if (!opt.actor) toStaff(REQUESTERS, f, { title: opt.agreed ? 'مورد قبل السعر المعروض' : q.price != null ? 'مورد عدّل سعره' : 'مورد بعت سعره', body: `${spn} • ${f.code} ${routeTxt(f)}`, tag: q.code });
   try { require('./followups').closeQuote(q.code, 'رد المورد بسعر ' + price); } catch (e) {}
-  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code + '-new-' + q.code }); }
+  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp == null) { toStaff(REQUESTERS, f, { title: 'السعر مش جاهز — العرض ماتبعتش للعميل', body: `${routeTxt(f)} • ${(priceError() || {}).message || 'نسبة ناقصة في الإعدادات'}` }); } else toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code + '-new-' + q.code }); }
   return { ok: true, status: ST.replied };
 }
 
@@ -245,7 +267,7 @@ function doAccept(q, f, rows, by, via, note) {
   // UJ-DEP-17 (أمر main 2026-12-28): البوابة عند حدّ العملية نفسها — أي مسار بينادي doAccept (عميل/موظف/تشغيل)
   // لازم يمر على موافقة سعر العميل الأول، وقبل أي كتابة على العرض أو النقلات. اللي في db.update بيفضل شبكة أمان.
   require('./priceapprove').requireApproved(f);
-  const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = clientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
+  const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = requireClientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
   set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, confirm_at: null, confirm_by: null, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
   toSupplier(q.supplier, { title: 'عرضك اتقبل مبدئيًا — أكّد التنفيذ', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` أكّد التنفيذ خلال ${mins} دقيقة من تطبيقك. لو ما أكدتش، العرض ينتهي ميعاد تأكيده ومش ملزم لأي طرف.` : ' أكّد التنفيذ من تطبيقك.'}`, tag: q.code });
   // 2675 GATE-INSIDE-DB-UPDATE (٢٨ ديسمبر): السحب على النقلات المفتوحة **مايتمّش قبل بوابة سعر العميل**.
@@ -463,7 +485,7 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.offers) throw forbid('حسابك مالوش صلاحية التفاوض على عرض السعر. كلّم الشخص المفوَّض في مؤسستك.');
   const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('هذا العرض غير متاح للتفاوض الآن');
-  const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
+  const cur = requireClientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
   if (cur != null && v >= cur) throw bad(`اقتراحك يجب أن يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
   D.tx(() => { set(q.code, { client_counter: v, counter_at: now }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
