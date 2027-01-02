@@ -208,8 +208,10 @@ function summary(month) {
     on_time_pct: ot.pct, on_time: ot, deficit_pct: df.pct_ops, deficit: df, utilization_pct: ut.pct, utilization: ut,
     legacy
   };
-  // التسليم في الميعاد: نفس تعريف kpis.js — لو موجود ناخد رقمه هو (مصدر واحد)
-  if (legacy.on_time_pct && legacy.on_time_pct.value != null) out.on_time_pct = legacy.on_time_pct.value;
+  // UJ-OPS-13 (٢ يناير ٢٠٢٧، قرار main): مصدر واحد للحساب. قبل كده كان سطر بياخد رقم kpis.js القديم
+  //   ويغلب حساب onTime() الجديد (out.on_time_pct = legacy...value) ⇒ النسبة المعروضة من حساب،
+  //   وتفصيلها (on_time: ot) من حساب تاني، وممكن يختلفوا في نفس الشاشة. الحساب بقى من هنا بس،
+  //   وkpis.js فاضل للسلسلة الزمنية (مقارنة الشهر السابق) — مش بيرجّع الرقم الحالي.
   return out;
 }
 
