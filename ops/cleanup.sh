@@ -5,7 +5,8 @@
 # الاستخدام: bash ops/cleanup.sh <path> [<path> ...]        (بيطبع الخطة بس)
 #            bash ops/cleanup.sh --apply <path> [...]       (بيمسح فعلاً، بس بعد ما البوابة تقبل الكل)
 set -u
-NODE_BIN=${NODE_BIN:-$(command -v node)}
+NODE_BIN=${NODE_BIN:-$(command -v node 2>/dev/null || true)}
+[ -n "$NODE_BIN" ] && [ -x "$NODE_BIN" ] || NODE_BIN=/opt/alt/alt-nodejs22/root/bin/node
 HERE=$(cd "$(dirname "$0")" && pwd)
 GUARD="$HERE/cleanup-guard.js"
 APPLY=0
