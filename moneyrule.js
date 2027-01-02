@@ -170,9 +170,16 @@ function build(ownerPrice, opts) {
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس (مفيش تأمين عليه)،
     //   والوكيل بند تكلفة ٢٪ × الناولون (أو المبلغ المتسجل). مثال محمد بالحرف:
     //   ناولون ١٠٬٠٠٠ ⇒ عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · وكيل ٢٠٠ · ديزل ٨٠٠.
-    const ownerShare = r2(B * r2(1 - c.diesel));     // المالك = الناولون − عمولة ديزل
     const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(_T * c.ins_reserve));
+    // M436-INSURANCE-OWNER (قرار محمد ٢ يناير ٢٠٢٧ ٣:٣٩م عبر main — رسالة 343893714):
+    //   «تسعير مع النقلة ١٠٠ / إدارية ٣ / عميل ١٠٣ / مالك ٨٠ / ديزل ٢٣ تدفع منهم الوكيل والتأمين».
+    //   التأمين ١٣٪ × الناولون بيتخصم من المالك (مش بند على العميل)، وديزل = الباقي بعد المالك
+    //   والتأمين والوكيل = ٨٪. مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٨٬٠٠٠ · تأمين ١٬٣٠٠
+    //   · ديزل ١٬٠٠٠ (منها وكيل ٢٠٠) ⇒ صافي ٨٠٠. ده **بيلغي** قرار ٢٨٢ (٦:٣٨ص نفس اليوم).
+    //   الحساب بيتنادى وقت إنشاء النقلة — النقلات والفواتير وكشوف الملاك القديمة مش بتتحسب تاني.
+    const _insOn = !c.ins_off && c.ins_mode !== 'fixed';
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (_insOn ? r2(B * c.ins_reserve) : 0);
+    const ownerShare = _insOn ? r2(r2(B * r2(1 - c.diesel)) - _insAmt) : r2(B * r2(1 - c.diesel));
     const dieselTotal = r2(_T - ownerShare - _insAmt - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
     const commissionNet = r2(dieselTotal - admin);
     // INSURANCE-ANY-AMOUNT (قرار محمد ٢ يناير ٢٠٢٧): «تحاسب التأمين مهما كان المبلغ» — مفيش سقف ومفيش
@@ -317,10 +324,13 @@ function split(clientPrice, ownerPrice, opts) {
     const _ownerExp = r2(Math.max(0, +o.ownerExpenses || 0));
     const admin = r2(B * c.admin);
     // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس، والتأمين بعيد عنه خالص.
-    const owner = r2(B * r2(1 - c.diesel));                   // المالك = الناولون − عمولة ديزل
     // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × الناولون
     const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
+    // M436-INSURANCE-OWNER (قرار محمد ٢ يناير ٢٠٢٧ ٣:٣٩م عبر main — رسالة 343893714): نفس قاعدة build —
+    //   التأمين ١٣٪ × الناولون بيتخصم من المالك، مش بند على العميل.
+    const _insOn = !c.ins_off && c.ins_mode !== 'fixed';
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (_insOn ? r2(B * c.ins_reserve) : 0);
+    const owner = _insOn ? r2(r2(B * r2(1 - c.diesel)) - _insAmt) : r2(B * r2(1 - c.diesel));
     const dieselTotal = r2(T - owner - _insAmt - agent);       // ديزل = الباقي
     const commissionNet = r2(dieselTotal - admin);
     const preVat = r2(T + extras + _ownerExp);

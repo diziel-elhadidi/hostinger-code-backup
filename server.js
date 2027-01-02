@@ -5156,7 +5156,6 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (await POD.serve(p, method, u, req, res, { send, forbid, bad, nf, readBody, M, K })) return true;
   if (p[0] === 'operations' && p[1] && ['settle', 'unsettle'].includes(p[2]) && method === 'POST') {
-    { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }   // DOCSCORE-ENFORCE: فلوس على عربية/سواق تحت الحد = مرفوضة
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة'); const b = await readBody(req); stepup(u, b);   // PH-14-F05: اعتماد الصرف
     if (p[2] === 'settle') {
       if (!SC.acctApprove(u)) throw forbid('اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط');
@@ -5166,6 +5165,10 @@ const SETTINGS_NOT_SAVED = [];
         const _AP = require('./linking').canApprovePayment(o, u, { authority: 'role' });
         if (!_AP.ok) { const _e = forbid(_AP.why); _e.code = _AP.code || 'approve_denied'; throw _e; }
       }
+      // DOCSCORE-ORDER (أمر main ٢ يناير ٢٠٢٧): «مين له حق يعمل ده» قبل «هل بياناته مكتملة».
+      //   بوابة التوثيق كانت بتشتغل قبل فحص الصلاحية، فسواق توثيقه ناقص كان بياخد ٤٠٠ «وثّق نفسك»
+      //   بدل ٤٠٣ «مش من حقك تعتمد صرفك» — الرسالة الغلط بتبلّغ عن العيب الغلط.
+      { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }
       if (o._periodic) throw bad('هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.');
       if (o._settled) throw bad('النقلة معتمدة للصرف بالفعل'); if (!o._due) throw bad('النقلة ملغاة أو غير معتمدة من الإدارة بعد');
       { const pm = K.pendingMsg(o); if (pm) throw bad(pm); }   // فحص موحّد: كل البنود المعلّقة بتمنع التسوية، الرسالة بتسمي كل بند ومين مستنياه
@@ -5210,7 +5213,8 @@ const SETTINGS_NOT_SAVED = [];
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }
-    if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
+    if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط');
+    { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }   // DOCSCORE-ORDER: بعد الصلاحية زي settle if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
     if (o._slinked > 0) throw bad('توجد دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
     D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) { require('./procsafe').note('swallowed_read', e1, { where: 'server.js:4873' });} });

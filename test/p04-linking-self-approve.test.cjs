@@ -60,6 +60,9 @@ const err = (r) => String((J(r) || {}).error || (J(r) || {}).message || r.body |
   let r = await go('OP-SGS-A');
   ok(r.status === 403 && /فصل المهام|self_approve/.test(err(r) + JSON.stringify(J(r) || {})), 'السواق يعتمد مدفوعاته = ٤٠٣ مرفوض', { s: r.status, e: err(r) });
 
+  // ٢ يناير ٢٠٢٧: (أ) فوق اتنفّذت وبوابة التوثيق على حدها الافتراضي (٦٠٪) — فلو الترتيب اتقلب، (أ) بترجع ٤٠٠
+  //   بدل ٤٠٣. هنا بس بنفتح البوابة عشان (ب) تقيس الصلاحية على نقلة توثيقها ناقص، مش التوثيق.
+  try { D.setSetting("docs_gate_min_drivers", 0); D.setSetting("docs_gate_min_trucks", 0); } catch (e) {}
   // (ب) نفس الحساب بيعتمد نقلة مش سايقها وبكل شروط الصرف ⇒ ٢٠٠.
   lock('OP-SGS-B', 100000);
   D.bump();
