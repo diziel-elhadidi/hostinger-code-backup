@@ -12333,16 +12333,23 @@ function pricePanel(row) {
         //   قبل الضغط — مش رسالة عامة بعد المحاولة. الصفوف جاية من نفس الكود اللي بيحرس الزرار
         //   (orderflow.stageOf ⇒ docsInfo ⇒ pricingBlocker) — الشاشة بتعرض، مش بتشرط.
         const _rows = (st.docs && Array.isArray(st.docs.rows)) ? st.docs.rows : [];
-        const _act = (x) => String((x && x.code) || '') === 'type' ? tr('سجّل نوع العميل على ملفه (فرد أو شركة)')
-          : String((x && x.code) || '') === 'rejected' ? tr('مرفوض — راجع سبب الرفض وارفع بديل')
-            : String((x && x.code) || '') === 'waiting' ? tr('مرفوع ومستني اعتماد — اعتمده من طابور مراجعة الوثائق')
-              : tr('ناقص — ارفعه على ملف العميل');
+        const _code = (x) => String((x && x.code) || '');
+        // الحالة بتتقال مرة واحدة (شارة) — والملاحظة سطر تحتها، مش تكرار للكلمة
+        const _act = (x) => _code(x) === 'type' ? tr('سجّل نوع العميل على ملفه (فرد أو شركة)')
+          : _code(x) === 'rejected' ? tr('راجع سبب الرفض وارفع بديل')
+            : _code(x) === 'waiting' ? tr('اعتمده من طابور مراجعة الوثائق')
+              : tr('ارفعه على ملف العميل');
+        const _tone = (x) => _code(x) === 'rejected' ? 'var(--bad,#b3261e)' : _code(x) === 'waiting' ? 'var(--muted-fg,#6b7280)' : 'var(--warn-fg,#a15c00)';
+        const _docRow = (x, last) => h('div', { class: 'dz-docrow', style: 'padding:7px 0;border-bottom:' + (last ? '0' : '1px solid var(--line,#e6e6e6)') },
+          h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' },
+            h('b', { style: 'font-size:13px' }, String((x && x.kind) || '')),
+            h('span', { class: 'dz-badge', style: 'flex:0 0 auto;padding:1px 9px;border-radius:10px;font-size:11px;font-weight:700;color:#fff;background:' + _tone(x) }, tr(String((x && x.state) || '')))),
+          h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, _act(x) + ((x && x.note) ? ' — ' + String(x.note) : '')));
         block.replaceChildren(h('b', { style: 'color:var(--warn-fg,#a15c00)' }, 'حاجز مستندات — الطلب نفسه ماشي عادي'),
-          _rows.length ? h('div', { class: 'dz-docrows', style: 'margin-top:4px' }, _rows.map((x) => h('div', { class: 'dz-docrow', style: 'padding:3px 0;border-bottom:1px solid var(--line,#eee)' },
-            h('b', {}, String((x && x.kind) || '')), h('span', { class: 'muted' }, ' · ' + String((x && x.state) || '')),
-            h('div', { class: 'muted', style: 'font-size:12px' }, _act(x) + ((x && x.note) ? ' — ' + String(x.note) : '')))))
+          _rows.length ? h('div', { class: 'dz-docrows', style: 'margin-top:6px;padding:2px 10px;background:var(--panel-2,#fafafa);border:1px solid var(--line,#e6e6e6);border-radius:8px' },
+            _rows.map((x, i) => _docRow(x, i === _rows.length - 1)))
             : h('div', { class: 'muted' }, trf('السعر النهائي مش هيتحدد قبل ما وثائق العميل تتعتمد ({w}). ده مش رفض للطلب — بس السعر بيستنى الاعتماد.', { w: String((st.docs && (st.docs.why || ds)) || ds) })),
-          h('a', { href: '#/clientdocs', class: 'btn ghost sm', style: 'margin-top:4px;display:inline-block' }, 'افتح مستندات العملاء'));
+          h('a', { href: '#/clientdocs', class: 'btn ghost sm', style: 'margin-top:6px;display:inline-block' }, 'افتح مستندات العملاء'));
       } else { blockedBy = null; block.style.display = 'none'; }
     } catch (e) { /* القراءة فشلت: الشاشة تفضل شغالة والسيرفر هو الحكم */ }
     sync();

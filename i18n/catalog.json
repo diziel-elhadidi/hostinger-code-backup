@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2181,
-   "ui": 96949,
+   "ui": 96954,
    "enum": 1
   },
   "counts": {
-   "total": 22149,
+   "total": 22154,
    "error": 2399,
    "ui": 18684,
    "enum": 183
@@ -110260,6 +110260,26 @@
   "ui.96948": {
    "ar": "— بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.",
    "en": "— awaiting accounts approval. It does not count against the client limit until approved."
+  },
+  "ui.96949": {
+   "ar": "راجع سبب الرفض وارفع بديل",
+   "en": "Check the rejection reason and upload a replacement"
+  },
+  "ui.96950": {
+   "ar": "ارفعه على ملف العميل",
+   "en": "Upload it on the client file"
+  },
+  "ui.96951": {
+   "ar": "اعتمده من طابور مراجعة الوثائق",
+   "en": "Approve it from the document review queue"
+  },
+  "ui.96952": {
+   "ar": "سجّل نوع العميل على ملفه (فرد أو شركة)",
+   "en": "Record the client type on the file (individual or company)"
+  },
+  "ui.96953": {
+   "ar": "مرفوض",
+   "en": "Rejected"
   }
  }
 }

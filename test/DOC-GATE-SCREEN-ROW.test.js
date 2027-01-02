@@ -92,13 +92,16 @@ const setDoc = (client, kind, review) => {
       ok((st.json.docs.rows || []).length === 0 && st.json.docs.state === 'معتمد', '٣) كل المستندات معتمدة ⇒ مفيش سطور', st.json.docs);
 
       // مستند ناقص ⇒ سطر باسمه وحالته
-      D.db.prepare("DELETE FROM attachments WHERE entity='parties' AND ref_code=? AND kind=?").run(A.client, KIND_CR);
+      D.db.prepare("DELETE FROM attachments WHERE entity='parties' AND ref_code=? AND kind IN (?,?)").run(A.client, KIND_CR, KIND_TAX);
       try { D.bump(); } catch (e) { }
       st = await stageOf(A.offer);
       shots.missing = st.json;
       const r1 = (st.json.docs.rows || []).filter((x) => x.kind === KIND_CR)[0];
       ok(!!r1 && r1.state === 'ناقص' && r1.code === 'missing', '٤) مستند ناقص ⇒ سطر باسمه وحالته «ناقص»', st.json.docs.rows);
       ok(st.json.docs.state === 'ناقص' && st.json.stage === 'docs', '٥) حالة الحاجز على السيرفر «ناقص» والمرحلة «docs»', st.json.docs.state + '/' + st.json.stage);
+      ok((st.json.docs.rows || []).length === 2, '٥ب) ناقص اتنين ⇒ سطرين (مش سطر واحد)', st.json.docs.rows);
+      H.ins('attachments', { entity: 'parties', ref_code: A.client, kind: KIND_TAX, name: 'tax.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد', created_at: now });
+      try { D.bump(); } catch (e) { }
 
       // مرفوع ولسه مش معتمد ⇒ سطر «مستني»
       H.ins('attachments', { entity: 'parties', ref_code: A.client, kind: KIND_CR, name: 'doc2.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: '', created_at: now });
@@ -177,6 +180,17 @@ const setDoc = (client, kind, review) => {
       const btn = Array.from(R.box.querySelectorAll('button')).filter((b) => String(b.textContent || '').trim() === 'سعّر')[0];
       ok(!!btn && btn.disabled === true, '١٥) زرار «سعّر» مقفول والسطر ظاهر قبله (مفيش رفض بعد الضغط)', btn && btn.disabled);
       ok(txt.indexOf('حاجز مستندات') >= 0, '١٦) العنوان لسه بيقول إنه حاجز مستندات مش رفض للطلب', txt.slice(0, 120));
+      // الشكل: الحالة مرة واحدة كشارة بلون · فاصل بين الصفوف · الاسم يمين والشارة في الطرف
+      const _r0 = rows[0], _b0 = _r0 && _r0.querySelector('.dz-badge');
+      ok(!!_b0, '٢١) الحالة شارة (dz-badge) جنب الاسم مش كلمة في النص', _r0 && _r0.textContent);
+      ok(!!_b0 && /background:/.test(String(_b0.getAttribute('style') || '')), '٢٢) الشارة بلون (خلفية ملونة)', _b0 && _b0.getAttribute('style'));
+      const _word = _b0 ? String(_b0.textContent || '').trim() : '';
+      ok(!!_word && String(_r0.textContent || '').split(_word).length - 1 === 1, '٢٣) كلمة الحالة مكررتش في السطر (مرة واحدة بس)', _r0 && _r0.textContent);
+      const _rowLine = _r0 && _r0.firstElementChild;
+      ok(!!_rowLine && /justify-content:\s*space-between/.test(String(_rowLine.getAttribute('style') || '')), '٢٤) الاسم في الأول والشارة في الطرف على سطر واحد', _rowLine && _rowLine.getAttribute('style'));
+      const _lastRow = rows[rows.length - 1];
+      ok(rows.length > 1 && /border-bottom:\s*1px/.test(String(rows[0].getAttribute('style') || '')) && /border-bottom:\s*0/.test(String(_lastRow.getAttribute('style') || '')), '٢٥) فاصل بين الصفوف ومفيش فاصل بعد آخر صف', rows.length);
+      ok(/padding:\s*2px 10px/.test(String(R.box.querySelector('.dz-docrows').getAttribute('style') || '')), '٢٦) الصفوف جوه صندوق بمسافة من الحد', R.box.querySelector('.dz-docrows').getAttribute('style'));
       R.w.close();
     } else { bad++; console.log('✗ x DOC-GATE-SCREEN-ROW: ١٢-١٦ مفيش رد سيرفر للسيناريو'); }
 
