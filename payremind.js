@@ -240,4 +240,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, setDb, ensure, tiers, tierFor, TEMPLATES, templateOf, render, receivables, generate, stopSettled, markSent, overview, todayCairo };
+module.exports = { route, setDb, ensure, tiers, tiersBefore, tierFor, TEMPLATES, templateOf, render, receivables, generate, stopSettled, markSent, overview, todayCairo };
