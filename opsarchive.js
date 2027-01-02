@@ -90,7 +90,7 @@ let D = null;
 const db = () => (D || (D = require('./db')));
 const ADMIN_ROLES = ['admin', 'executive'];
 const canRun = (u) => !!u && ADMIN_ROLES.indexOf(String(u.role || '')) >= 0;
-const canView = (u) => !!u && ['admin', 'executive', 'accountant', 'acc_mgr', 'ops_mgr'].indexOf(String(u.role || '')) >= 0;
+const canView = (u) => !!u && require('./roles').roleIn(u, ['admin', 'executive', 'accountant', 'acc_mgr', 'ops_mgr']);
 
 let ready = false;
 function ensure() {   // مفيش جدول جديد: بنستخدم archived + operations.is_archived الموجودين

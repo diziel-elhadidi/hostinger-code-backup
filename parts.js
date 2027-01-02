@@ -269,7 +269,7 @@ function notifyReorder(whId, codes) {
 const OWNERISH = (u) => { try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } };
 const STAFF_WRITE = ['admin', 'executive', 'operations'];
 const STAFF_READ = STAFF_WRITE.concat(['accountant', 'fin_mgr', 'data', 'followup', 'reports', 'ops_mgr']);
-const isStaff = (u) => !!u && (OWNERISH(u) || STAFF_READ.indexOf(String(u.role)) >= 0);
+const isStaff = (u) => !!u && (OWNERISH(u) || require('./roles').roleIn(u, STAFF_READ));
 const isPortalOwner = (u) => !!u && String(u.role) === 'portal' && !!u.party;
 function canRead(u, wh) {
   if (!u) return false;

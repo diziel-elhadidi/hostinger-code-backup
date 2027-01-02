@@ -71,8 +71,8 @@ function templateFor(c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] === 'contract-templates') {
-    if (!u || !TPL_ROLES.includes(String(u.role))) throw forbid('إدارة قوالب البنود للإدارة والعمليات بس');
-    if (method === 'GET') return send(res, 200, { rows: tplRows(), can_edit: TPL_ROLES.includes(String(u.role)) }), true;
+    if (!u || !require('./roles').roleIn(u, TPL_ROLES)) throw forbid('إدارة قوالب البنود للإدارة والعمليات بس');
+    if (method === 'GET') return send(res, 200, { rows: tplRows(), can_edit: require('./roles').roleIn(u, TPL_ROLES) }), true;
     if (method === 'POST') {
       const b = await readBody(req);
       const name = clip(b.name, 120);

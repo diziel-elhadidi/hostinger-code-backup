@@ -256,7 +256,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان يرجع 404/403 للواجهة)
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة فقط');
+    if (!u || !(isOwnerUser(u) || require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr']))) throw forbid('هذه الشاشة للمالك والإدارة فقط');
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'agents-admin' && method === 'GET') {

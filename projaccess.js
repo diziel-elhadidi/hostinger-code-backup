@@ -54,7 +54,7 @@ function activeOn(row, on) {
 function grant(code, body, u) {
   const p = projectOf(code); if (!p) throw nf('المشروع ' + code + ' غير موجود');
   const isMgr = String(p.manager || '') && (String(p.manager) === String((u && u.username) || '') || String(p.manager) === String((u && u.name) || ''));
-  if (!(u && GRANT_ROLES.includes(u.role)) && !isMgr) throw forbid('التفويض بالنيابة لمدير المشروع أو الإدارة');
+  if (!(u && require('./roles').roleIn(u, GRANT_ROLES)) && !isMgr) throw forbid('التفويض بالنيابة لمدير المشروع أو الإدارة');
   const username = String((body && body.username) || '').trim();
   if (!username) throw err('اكتب اسم المستخدم اللي هيتفوّض');
   if (String(username) === String((u && u.username) || '')) throw err('مايتفوّضش لنفسك');
@@ -112,7 +112,7 @@ function can(code, username, key) { const e = effective(code, username); return 
 // الحارس: يرمي 403 لو المستخدم مش مدير المشروع ولا مفوّض بالصلاحية
 function assertCan(u, code, key) {
   const p = projectOf(code); if (!p) throw nf('المشروع غير موجود');
-  if (u && GRANT_ROLES.includes(u.role)) return true;
+  if (u && require('./roles').roleIn(u, GRANT_ROLES)) return true;
   if (String(p.manager || '') && String(p.manager) === String((u && u.username) || '')) return true;
   if (can(code, u && u.username, key)) return true;
   throw forbid('مالكش صلاحية «' + (SCOPE_AR[key] || key) + '» على المشروع ' + code);

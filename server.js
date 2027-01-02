@@ -5090,7 +5090,7 @@ const SETTINGS_NOT_SAVED = [];
     if (mod && await mod.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr })) return; }
   if (p[0] === 'tasks' && p[1] === 'by-emp' && method === 'GET') {   // عرض «بالموظف» في شاشة المهام: تجميع قراءة فقط من tasks (assignee · status · proof_kind · updated_at)
     const isOwnerT = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4918' }); return false; } })();
-    const mgrT = isOwnerT || ['admin', 'executive', 'ops_mgr'].includes(String(u.role));
+    const mgrT = isOwnerT || require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr']);
     const STG = ['جديدة', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار مراجعة كلود', 'بانتظار اعتمادك', 'معتمد'];   // 2026-12-19: مراحل البورد الخمسة
     const rowsT = D.db.prepare('SELECT code,title,assignee,status,proof_url,proof_kind,updated_at,created_at,due FROM tasks').all();
     const roleOf = {}; try { for (const x of D.db.prepare('SELECT username,name,role FROM users').all()) roleOf[String(x.username || '').toLowerCase()] = { name: x.name || '', role: M.ROLES[x.role_full || x.role] || x.role || '' }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4906' });}
