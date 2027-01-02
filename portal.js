@@ -1259,6 +1259,11 @@ function agentTermsOf(partyCode) {
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1134' }); return null; }
 }
+// CLIENT-OWN-STATEMENT-403 (٢ يناير ٢٠٢٧): صاحب الحساب كان بياخد ٤٠٣ على كشفه هو.
+//   صلاحية «الحسابات والأسعار» (MONEY-EXPLICIT، ١ يناير) بتحكم بيانات غيره/موظفيه؛ كشفه هو مسار
+//   الملكية (OWN-SCOPE-MONEY، ٢٩ ديسمبر). الكشف بيقرا طرف الحساب نفسه بس — مفيش توسيع هنا.
+const ownStatementOk = (xs) => !!(xs && xs.perms && (xs.perms.accounts === true || (xs.perms.owner === true && xs.perms.member !== true)));
+
 function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1136' });} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
   // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
@@ -1603,7 +1608,7 @@ const cliLine = (l) => {
   return y;
 };
 function statement(u, cur) {
-  const x = context(u); if (!x || !x.perms.accounts) return null;
+  const x = context(u); if (!x || !ownStatementOk(x)) return null;   // CLIENT-OWN-STATEMENT-403: صاحب الحساب بيشوف كشفه هو
   // WP-06: موظف متقفل على مشاريع ومفيش ولا مشروع منها بصلاحية «money» = مفيش كشف
   { const sc0 = projectScopeOf(u); if (sc0) { const any = [...sc0].some((c) => hasMemberPerm(u, c, 'money')); if (!any) return null; } }
   const s = K.statement(x.p.code, cur);
@@ -4582,16 +4587,16 @@ async function route(ctx) {
     }
     if (p[1] === 'statement' && p[2] === 'print' && method === 'GET') {   // UI-288: صفحة طباعة/PDF للكشف
       const xs = context(u); if (!xs) throw noParty();
-      if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      if (!ownStatementOk(xs)) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const sp = statement(u, url.searchParams.get('cur'));
       if (!sp) throw forbid('غير مسموح');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
       res.end(statementPrintHtml(sp, xs));
       return true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!ownStatementOk(xs)) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
 
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!ownStatementOk(xs)) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
       // DEF-021 (UI-270): «مفيش تصدير Excel/CSV، طباعة PDF بس» — التصدير على نفس مسار الكشف وبنفس صلاحيته،
       //   بنفس أعمدة الجدول اللي على الشاشة. BOM في الأول عشان العربي يفتح صح في Excel، والتنسيق CSV (Excel بيفتحه مباشرة).
       const _fmt = String((url && url.searchParams.get('format')) || '').toLowerCase();
