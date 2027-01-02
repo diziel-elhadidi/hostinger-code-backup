@@ -5445,7 +5445,15 @@ const SETTINGS_NOT_SAVED = [];
     try { D.audit(u.username, 'nid_full_read', e, String(p[1]), { field: 'national_id' }); } catch (er) { require('./procsafe').note('swallowed_write', er, { where: 'server.js:5077' }); }
     return send(res, 200, { code: r.code, national_id: full }), true;
   }
-  if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
+  if (method === 'GET' && p[1]) {
+    // CLOSE-ON-READ: الإقفال مش سر بين الراوتات — أول قراءة للنقلة بتحسّن الحالة لو محتاجة
+    if (e === 'operations') {
+      try { const _ec = require('./pflow').ensureClosed(String(p[1]), (u && u.username) || 'system');
+        if (_ec && _ec.ok && !_ec.already) { try { D.bump(); } catch (_b) {}
+          try { const _c2 = K.computeAll(); const _r2 = _c2.R[e].find(x => x.code === p[1]); if (_r2) return send(res, 200, withArch(_r2, visibleRow(e, _r2, u))), true; } catch (_r) {} } }
+      catch (_er) { try { require('./procsafe').note('swallowed_write', _er, { where: 'server.js:operations-get-ensureClosed' }); } catch (_e2) {} }
+    }
+    const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req, 10e6);
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform);
