@@ -326,6 +326,16 @@ function clearInitialPassword(userId) {
 function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:270' });} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
+// DEF-185 (2 Jan 2027): الحماية على الصفحة مش حماية — الحماية على الـAPI.
+//   الصفحة /dashboard كانت 401 للعميل، و/api/dashboard بيرجّع 200 بالبيانات. دالة واحدة تستخدمها الراوتات.
+function requireRole(u, ...roles) {
+  if (!u) throw new HttpErr(401, 'سجّل الدخول الأول.', { code: 'AUTH_REQUIRED' });
+  if (!roles.length) return u;
+  if (!roles.includes(String(u.role))) throw new HttpErr(403, 'مش من صلاحياتك.', { code: 'FORBIDDEN_ROLE' });
+  return u;
+}
+// حارس الستاف: نفس شرط صفحة /dashboard بالحرف — أي دور خارج EXT_ROLES_CK.
+function requireStaff(u) { requireRole(u); if (EXT_ROLES_CK.includes(String(u.role))) throw new HttpErr(403, 'مش من صلاحياتك.', { code: 'FORBIDDEN_ROLE' }); return u; }
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
@@ -3411,7 +3421,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     const receivable = accounts.reduce((s2, a) => s2 + a.debit, 0);
     return send(res, 200, { as_of: to, currency: M.BASE_CUR || 'EGP', accounts, receivable, count: accounts.length });
   }
-  if (p[0] === 'dashboard') return send(res, 200, dashboardFor(u, url));
+  if (p[0] === 'dashboard') { requireStaff(u); return send(res, 200, dashboardFor(u, url)); }   // DEF-185: نفس شرط /dashboard (سطر 6061) — كان مفتوح لأي جلسة
   // ---- عدّادات القائمة الجانبية في طلب واحد: السيرفر يعد من السجلات التي يراها المستخدم، بدل أن يحمّل المتصفح كل القوائم مع كل تنقل ----
   if (p[0] === 'taskcheck' && method === 'GET') {   // شاشة التحقق: إثبات الاعتماد + مخالفات الإغلاق بدون دليل + المتأخرات
     const today = K.todayISO();
