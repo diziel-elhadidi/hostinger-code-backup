@@ -20,6 +20,16 @@ done
 if [ ${#ARGS[@]} -eq 0 ]; then echo "الاستخدام: bash ops/cleanup.sh [--apply] <path> [...]"; exit 2; fi
 if [ ! -f "$GUARD" ]; then echo "مفيش بوابة: $GUARD"; exit 2; fi
 
+# SCRATCH-TMP-GUARD (٢ يناير ٢٠٢٧ · أمر main): مسارات /tmp المسموحة محدودة بالاسم، وصفر حذف لو بوابة شغالة.
+for p in "${ARGS[@]}"; do
+  case "$p" in
+    /tmp/*) case "$p" in
+             /tmp/tg-target.[0-9]*|/tmp/pkgwt|/tmp/msawt) : ;;
+             *) echo "REFUSED $p — /tmp مسموح بس لـ tg-target.<pid> · pkgwt · msawt"; exit 1 ;;
+           esac ;;
+  esac
+done
+if pgrep -f "targeted_gate.sh" >/dev/null 2>&1; then echo "STOP: فيه بوابة شغالة دلوقتي (targeted_gate.sh) — مفيش حذف"; exit 1; fi
 echo "=== البوابة"
 if ! "$NODE_BIN" "$GUARD" "${ARGS[@]}"; then
   echo "STOP: البوابة رفضت — مفيش أي حذف"
