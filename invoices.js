@@ -311,16 +311,9 @@ async function etaProcessInvoice(invNo) {
 // نسبة الإداري الفعلية للنقلة: نسبة النقلة الخاصة لو موجودة، وإلا الافتراضي من pricelayer.
 // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): نسبة الضريبة من الإعدادات بس، والناقص = رفض صريح.
 //   النداء الصريح على النقلة (c_vat_rate) بيكسب زي ما هو.
+// VAT-RATE-ONE-SOURCE (٢ يناير ٢٠٢٧): القاعدة والرسالة اتنقلوا لـvatrate.js — نفس الدالة في كل المسارات.
 function _vatRateOrRefuse(o) {
-  if (o && o.c_vat_rate != null && o.c_vat_rate !== '') return N(o.c_vat_rate);
-  const raw = setting('vat_rate');
-  const n = N(raw);
-  if (raw == null || String(raw).trim() === '' || !Number.isFinite(n) || n <= 0 || n > 1) {
-    // MONEY-KEY: ده نص رسالة للمستخدم، مش قراءة مفتاح — القراءة من setting('vat_rate') فوق.
-    const e = new Error('نسبة الضريبة مش مسجّلة في الإعدادات — سجّل نسبة الضريبة (٠٫١٤ = ١٤٪) الأول');
-    e.code = 'VAT_RATE_NOT_SET'; e.key = 'vat_rate'; throw e;
-  }
-  return n;
+  return require('./vatrate').rate(o);
 }
 // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش مسارين): النسخة المحلية من قاعدة الإداري اتشالت.
 //   كانت نسخة طبق الأصل من adminfee.rateFor — نفس tripsplit.resolve ونفس الـfallback.

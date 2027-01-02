@@ -1818,3 +1818,7 @@ function requireEditReason(st, opts) {
   throw err;
 }
 module.exports.requireEditReason = requireEditReason;
+
+// VAT-RATE-ONE-SOURCE (٢ يناير ٢٠٢٧): الترحيل بيزرع ٠٫١٤ في الإعدادات مرة واحدة عند فتح القاعدة —
+//   كل فاتورة كانت بتطلع ١٤٪ تفضل ١٤٪، ومفيش فاتورة تتوقف. بعد كده النسبة مصدرها الإعدادات بس.
+try { require('./vatrate').seed(); } catch (e) { }

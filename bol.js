@@ -455,7 +455,8 @@ function buildSnapshot(trip, extra) {
   const clientPreVat = _ct == null ? null : r2m(_ct + expC + _adminAmt);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
   // فرق القاعدة عن السعر اللي على النقلة — للعرض الداخلي بس (البوليصة مايغيّرش سعر اتقال لعميل؛ بتنبّه)
   const ruleMismatch = (_mr.ok && _ct != null) ? r2m(_ct - _mr.client_price) : null;
-  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : RD.DEFAULT_VAT_RATE;
+  // VAT-RATE-ONE-SOURCE (٢ يناير ٢٠٢٧): نسبة الضريبة من مصدر واحد — مفيش ٠٫١٤ بصمت.
+  const vatRate = require('./vatrate').rate(trip);
   // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
   // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.
   // 2026-12-25 (بند VAT-PER-BOL-QUESTION، قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
@@ -829,7 +830,8 @@ function vatBaseCheck(snap, opCode) {
   // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة إجبارية على الطلب — البوابة ترفض لو مش محددة.
   if (!String(m.vat_base_mode || '').trim()) return { key: 'vat_base', ok: false, why: 'وعاء الضريبة مش محدد على الطلب — اختار «إجمالي» أو «عمولة» الأول' };
   const r2 = (x) => Math.round(x * 100) / 100;
-  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : RD.DEFAULT_VAT_RATE;
+  // VAT-RATE-ONE-SOURCE (٢ يناير ٢٠٢٧): نفس دالة المسارات التانية — مفيش ٠٫١٤ بصمت.
+  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : require('./vatrate').rate({});
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
   // VAT-BASE-RECORDED (٢٩ ديسمبر ٢٠٢٦، قرار محمد عبر main): الفحص كان بياخد الوعاء من client_prevat (١٨٬٢٠٠)
   //   بينما النظام بيحسب الضريبة على الوعاء المسجّل vat_base_amt (١٨٬٧٤٦ = ١٨٬٢٠٠ + ٣٪ إدارية) ⇒ ٢٬٦٢٤٫٤٤.
@@ -844,7 +846,8 @@ function vatBaseCheck(snap, opCode) {
   const onComm = comm > 0 ? r2(comm * rate) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
   if (vat == null) return Object.assign(out, { ok: false, why: 'الضريبة غير محسوبة على البوليصة' });
-  if (Math.abs(rate - require('./ratedefaults').DEFAULT_VAT_RATE) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% مش نسبة النظام (' + r2(require('./ratedefaults').DEFAULT_VAT_RATE * 100) + '%)' });
+  // VAT-RATE-ONE-SOURCE: المقارنة على نسبة النظام الفعلية، مش ٠٫١٤ مكتوبة
+  if (Math.abs(rate - require('./vatrate').rate({})) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% مش نسبة النظام (' + r2(require('./ratedefaults').DEFAULT_VAT_RATE * 100) + '%)' });
   const okT = onTotal != null && Math.abs(vat - onTotal) <= 0.01;
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
   const _m = String(m.vat_base_mode || 'value');
