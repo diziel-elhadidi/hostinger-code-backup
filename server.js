@@ -212,7 +212,12 @@ function getUser(req, area) {
   const _staffSess = a && !EXT_ROLES_CK.includes(a.role) ? a : null;
   const _extSess = extB || extA;
   const _areaExt = ['client', 'supplier', 'driver', 'agent', 'portal'].includes(String(area || '').toLowerCase());
-  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
+  // CHAT-AREA-SESSION (٢ يناير ٢٠٢٧): صفحة محادثة الرحلة (public/chat.js) بتبعت x-app-area: chat،
+  //   و«chat» مش من مناطق الأطراف (_areaExt) — فالسيرفر كان بياخد جلسة الموظف (sid) لو موجودة
+  //   على نفس المتصفح، والمحادثة بترجع ٤٠٣ «ليس لديك صلاحية» لعميل هو طرف فعلي في النقلة.
+  //   المقاس على تيست: نفس الطلب بـarea=chat ⇒ 403، وبـarea=client ⇒ 200، و/api/meta بـarea=chat
+  //   بيرجّع حساب الموظف. المحادثة سطح أطراف دايمًا ⇒ /api/chat ياخد جلسة الطرف (csid) الأول.
+  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|chat|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
   const r = (_areaExt || _pathExt) ? (_extSess || _staffSess) : (_staffSess || _extSess);
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:209' }); /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:209' });} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
