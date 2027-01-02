@@ -6643,6 +6643,11 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { req
     setInterval(_bw, 6 * 60 * 60 * 1000).unref(); setTimeout(_bw, 5 * 60 * 1000).unref(); log('backupweekly: timer'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6408' }); log('backupweekly ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6410' }); log('approvalsdigest ERR ' + e.message); }
+  // UJ-OPS-10 (٢ يناير ٢٠٢٧): بلاغ عجز فاضل «بانتظار القرار» أقدم من ٧ أيام ⇒ تنبيه لغرفة الحسابات.
+  //   الموديول نفسه بيمنع التكرار (كل ٧ أيام كحد أقصى) والبلاغ اللي بيتقفل بيخرج فورًا.
+  //   مفيش أي تغيير في قواعد القرار ولا في المبالغ — تنبيه بس. التايمر كل ٦ ساعات آمن.
+  try { const _shAge = () => { try { const r = require('./shortageaging').sweep(); if (r && r.notified) log('shortage aging: ' + r.notified); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:shortageaging' }); } };
+    setInterval(_shAge, 6 * 60 * 60 * 1000).unref(); setTimeout(_shAge, 12 * 60 * 1000).unref(); log('shortageaging: timer'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:shortageaging-timer' }); log('shortageaging ERR ' + e.message); }
   // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست
   try { const _dr = require('./monitor/daily-report').start(); log('daily-report: timer at ' + _dr.hour_cairo + ' Cairo'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:6412' }); log('daily-report ERR ' + e.message); }
   // UJ-NEW-02 (2026-12-22): تذكير السداد الآلي المتدرّج (dunning) — جوب بيولّد التذكيرات المستحقة من نفسه
