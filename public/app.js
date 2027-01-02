@@ -16063,6 +16063,24 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     let _sub = null;
     // IDEM-KEY: مفتاح واحد للمحاولة كلها (وإعادة المحاولة بترجع بنفسه) — بيمنع الطلب المكرر بعد كل timeout.
     const _idemKey = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('ik-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    // DEF-001-READINESS (٢ يناير ٢٠٢٧): مانع حالة الحساب (متأخرات · إيقاف · نصوص قانونية · صلاحية)
+    // كان العميل بيكمل ٦ خطوات ويشوف «جاهز للإرسال»، والسيرفر يرفض. الفحص هنا قبل الإرسال
+    // بنفس حراس السيرفر (راوت قراءة) — الحراس نفسهم ما اتغيّروش.
+    try {
+      const _rd = await api('portal/request-readiness');
+      const _bl = (_rd && Array.isArray(_rd.blockers)) ? _rd.blockers : [];
+      if (_bl.length) {
+        _sending = false;
+        try {
+          err.replaceChildren(h('div', { class: 'err', style: 'text-align:start' },
+            h('div', {}, tr('مش هينفع نرسل الطلب دلوقتي — لازم تحل ده الأول:')),
+            ..._bl.map((b) => h('div', { style: 'margin-top:6px' },
+              '• ' + tr(String(b.message || '')),
+              b.href ? h('a', { href: b.href, style: 'margin-inline-start:8px;text-decoration:underline' }, tr('افتح')) : null))));
+        } catch (_re) { err.textContent = tr('مش هينفع نرسل الطلب دلوقتي — فيه مانع على الحساب.'); }
+        return;
+      }
+    } catch (_rde) { /* تعذّر الفحص ⇒ نكمل: السيرفر لسه الحارس */ }
     _sending = true;
     try { const _sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb) { _sb.disabled = true; _sb.textContent = tr('جاري الإرسال…'); } } catch (e) { }
     try { try { _sub = await api('portal/requests', { method: 'POST', body: b, idem: _idemKey }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; _sub = await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; }   // REQ-NEW-01: المحاولة التانية كانت بتنجح والكود بيتوه (مش متخزّن) — العميل يشوف «تم» من غير رقم طلب PORTAL.reqDraft = null; closeModal();

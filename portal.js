@@ -2273,6 +2273,27 @@ async function route(ctx) {
       if (pa.finance_read !== true && pa.accountant !== true && !xa.perms.owner) throw forbid('سجل التدقيق للمفوَّض والمحاسب والمراجع');
       return send(res, 200, { party: xa.p.code, actions: OT.auditList({ party: xa.p.code, limit: url.searchParams.get('limit'), action: url.searchParams.get('action'), actor: url.searchParams.get('actor') }), roles: OT.rolesView(), labels: OT.LABELS }), true;
     }
+    // DEF-001-READINESS (٢ يناير ٢٠٢٧): الواجهة كانت بتقول «جاهز للإرسال» والسيرفر بيرفض —
+    //   لأن الفحص في الواجهة على الحقول بس، والسيرفر بيفحص **حالة الحساب** كمان.
+    //   الراوت ده بيشغّل نفس الحراس **في وضع قراءة** ويرجّعهم للواجهة قبل الإرسال.
+    //   الحراس على مسار الإنشاء ما اتغيّروش: ده عرض، مش تخفيف.
+    if (method === 'GET' && p[1] === 'request-readiness') {
+      const xr = context(u); if (!xr) throw noParty();
+      const blockers = [];
+      // (١) صلاحية طلب نقل
+      try { if (OT.permsForAccount(u, xr).request !== true) blockers.push({ kind: 'perm', code: 403, message: 'حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.', href: '#/team' }); }
+      catch (e) { blockers.push({ kind: 'perm', code: 403, message: String((e && e.message) || 'تعذّر قراءة صلاحية الحساب'), href: '#/team' }); }
+      // (٢) النصوص القانونية المعلّقة
+      try { const lg = firstRequestLegalGate(u); if (lg) blockers.push({ kind: 'legal', code: 403, message: String(lg.error || 'نصوص قانونية معلّقة'), href: '#/legal' }); }
+      catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:request-readiness-legal' }); }
+      // (٣) المتأخرات / إيقاف الخدمة — نفس الحارس اللي بيرمي ٤٠٠ وقت الإنشاء
+      try { require('./collect').guardOrThrow(xr.p.code, u, {}); }
+      catch (e) { if (e && (e.status === 400 || e.status === 409 || e.status === 402)) blockers.push({ kind: 'collect', code: Number(e.status) || 400, message: String((e && e.message) || 'عليه مستحقات'), href: '#/payments' }); else require('./procsafe').note('swallowed_read', e, { where: 'portal.js:request-readiness-collect' }); }
+      // (٤) أنواع العربيات المسموحة للعميل (القايمة للعرض، مش رمي)
+      let truck_types = null;
+      try { truck_types = require('./clienttrucktypes').allowedFor ? require('./clienttrucktypes').allowedFor(xr.p.code) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:request-readiness-tt' }); }
+      return send(res, 200, { ok: blockers.length === 0, blockers: blockers, truck_types: truck_types }), true;
+    }
     // D44-request-read: العميل يفتح طلبه هو فقط — وأي كود ليس له 403 + audit
     if (method === 'GET' && p[1] === 'requests' && p[2] && !p[3]) {
       const xq = context(u); if (!xq) throw noParty();
