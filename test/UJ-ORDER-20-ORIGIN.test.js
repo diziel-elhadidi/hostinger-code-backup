@@ -90,5 +90,12 @@ ok(!threw2, 'فشل الكتابة مايكسرش إنشاء الطلب');
 ok(originOf({ requester_role: 'ops' }).label === 'تشغيل', "requester_role='ops' ⇒ تشغيل مش غير محدد");
 ok((of.match(/const ORIGIN_ROLES = \{ agent: 'وكيل', owner: 'مالك', client: 'عميل', ops: 'تشغيل' \};/) || []).length === 1, 'ops في ORIGIN_ROLES');
 
+console.log('\n=== ٩) الشاشة موصولة (كانت مش محمّلة خالص)');
+const idx = fileSrc('public/index.html');
+ok(/<script src="\/orderflow\.js\?v=[^"]+"><\/script>/.test(idx), 'index.html بيحمّل /orderflow.js');
+ok(/window\.DZ_ORDERFLOW = async function/.test(fileSrc('public/orderflow.js')), 'orderflow.js بيعرّف window.DZ_ORDERFLOW');
+ok(/k === 'orderflow' && window\.DZ_ORDERFLOW/.test(fileSrc('public/app.js')), 'الراوتر في app.js بينادي الهوك');
+ok((idx.match(/orderflow\.js/g) || []).length === 1, 'محمّل مرة واحدة (مفيش تحميل مكرر)');
+
 console.log('\n' + (FAILS.length ? '✗ فشل ' + FAILS.length + ' / نجح ' + PASS : '✓ كله نجح — ' + PASS + ' فحص'));
 process.exit(FAILS.length ? 1 : 0);
