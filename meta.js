@@ -272,7 +272,13 @@ const DEFAULT_SETTINGS = {
   quote_valid_days: 15, unit_rate_max: 5000000, trip_total_max: 50000000, pay_sched_deposit: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40,
   // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: رقم واحد في DEFAULT_SETTINGS): النسب الفعّالة كانت في ratedefaults
   //   ومش مزروعة في الإعدادات، فأي قراءة من getSettings كانت بترجع فاضي. البذرة هنا بتقرا من ratedefaults.
-  truck_pct: RD.DEFAULT_TRUCK_PCT, insurance_reserve_pct: RD.DEFAULT_INSURANCE_RESERVE_PCT,
+  truck_pct: RD.DEFAULT_TRUCK_PCT,
+  // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): «التأمين يبعد عن المالك دلوقتي خالص» — المعدل مقفول على صفر
+  //   والمفتاح معطّل. الحقل والمعدل بيفضلوا في الموديل؛ رجوعه: owner_insurance_on='on' + تسجيل المعدل.
+  insurance_reserve_pct: 0, owner_insurance_on: 'off', company_insurance_on: 'on',
+  // إعلان صريح إن التأمين صفر (قرار محمد ٢٨٢) — الحارس INSURANCE_ZERO بيمنع الصفر غير المعلن،
+  //   والده إعلان مش سقوط صامت. لما التأمين يرجع: insurance_off=0 + النسبة.
+  insurance_off: '1',
   // ٣١ ديسمبر ٢٠٢٦ (p39): الوضع صريح بدل ما يكون ضمني — «percent» هو السلوك القائم،
   // وفرع «fixed» بقى قابل للتنفيذ من الإعدادات بدل ما يكون ميت.
   insurance_mode: 'percent',
@@ -648,7 +654,8 @@ F('driver_wage','أجرة السواق (يكتبها المالك)','money',Obje
       F('s_vat','ضريبة فاتورة المالك (بتأكيد الحسابات)','select',{opts:'yes_no',fin:true,group:'sp',edit:MONEY,hint:'فاتورة المورد (نصيب العربية + الوكيل) بضريبة؟ (نعم) = تُحسب ضريبة مدخلات وتُخصم من المستحق للمصلحة. الفارغ = لم تتأكد بعد ولا تدخل الحساب.'}), C('s_vat_amt','ضريبة فاتورة المالك','money',{fin:true,group:'sp'}), F('ins_company','شركة التأمين (تأمين بضاعة)','text',{fin:true,group:'cl',edit:MONEY}), F('ins_price','تأمين بضاعة: مُحاسب على العميل (سعر البيع)','money',CL), F('ins_cost','تأمين بضاعة: مستحق لشركة التأمين (تكلفة الشراء)','money',CL), C('ins_margin','ربح خدمة التأمين (البيع - الشراء)','money',{fin:true,group:'cl'}),
       // ---- حساب المورد: الإجمالي = الوزن × النولون + بياتات + رسوم طريق + إكرامية، والقيمة النهائية = الإجمالي − (عهدة + خصم مكتب + عجز) ----
       F('s_cur','عملة حساب المالك','select',Object.assign({},SPV,{opts:'currencies',filter:'select',hint:'تُؤخذ من العرض وقت فتح النقلة. وإن اختلفت عن عملة العميل: لا تُحسب ربحية النقلة (لا تحويل بين العملات).'})),
-      F('s_rate','نولون المالك للوحدة','money',Object.assign({}, SPV, { hint: 'بيحدده المدير المالي' })), F('s_overnight','بياتات المالك','money',SPV), F('s_det_rate','سعر يوم العطلة للمالك','money',SPV), C('s_det','عطلات المالك (المعتمدة)','money',{fin:true,group:'sp',see:['operations']}), F('s_road','رسوم طريق للمالك','money',SPV), F('s_div','فرق التحويلة للمالك (WP-09)','money',Object.assign({},SPV)), F('s_tip','إكرامية السواق (محصّلة من العميل)','money',SPV),
+      // LABEL-NAULON-BASE (قرار محمد ٢٨٤ · ٢ يناير ٢٠٢٧): الخانة = الأساس، والمالك بياخد نسبته منه.
+      F('s_rate','نولون النقل (الأساس)','money',Object.assign({}, SPV, { hint: 'المالك بياخد نسبته من الرقم ده' })), F('s_overnight','بياتات المالك','money',SPV), F('s_det_rate','سعر يوم العطلة للمالك','money',SPV), C('s_det','عطلات المالك (المعتمدة)','money',{fin:true,group:'sp',see:['operations']}), F('s_road','رسوم طريق للمالك','money',SPV), F('s_div','فرق التحويلة للمالك (WP-09)','money',Object.assign({},SPV)), F('s_tip','إكرامية السواق (محصّلة من العميل)','money',SPV),
       C('supplier_price','الإجمالي للمالك','money',{fin:true,see:['operations']}), C('s_custody','عهدة المالك (من سجل العُهد)','money',{fin:true,group:'sp'}), F('s_office','خصم مكتب للمالك','money',SP), C('s_short','عجز المالك (المعتمد)','money',{fin:true,group:'sp'}),
       // ---- العطلات: الشروط من العرض، والأيام يسجلها الأوبريشن ويعتمدها مدير التشغيل (POST operations/<code>/detention) ----
       F('det_on','العطلة تتحسب في','select',{opts:DET_PLACES,group:'det',edit:DET_TERMS}), F('det_kind','نوع العربية للعطلة (تعديل يدوي)','select',{opts:DET_KINDS,group:'det',edit:DET_TERMS,hint:'سيبها فاضية: النوع بيتاخد من سجل الشاحنة. التعديل اليدوي يحتاج سبب.'}), F('det_kind_reason','سبب تعديل نوع العربية يدوي','text',{group:'det',edit:DET_TERMS,nosheet:true}), C('det_kind_eff','نوع العربية المحتسب في العطلة','text',{group:'det'}), C('det_kind_src','مصدر نوع العربية','text',{group:'det'}), C('det_missing','ناقص في العطلة','text',{group:'det'}), F('det_free_load','أيام السماح في التحميل','number',{group:'det',edit:DET_TERMS,hint:'للعطلة بالأيام فقط. العطلة بالساعات سماحها من إعدادات العطلة بالساعات.'}), F('det_free_unload','أيام السماح في التعتيق','number',{group:'det',edit:DET_TERMS,hint:'للعطلة بالأيام فقط. العطلة بالساعات سماحها من إعدادات العطلة بالساعات.'}), F('det_free_load_s','سماح المالك في التحميل (أيام)','number',{group:'det',edit:DET_TERMS}), F('det_free_unload_s','سماح المالك في التعتيق (أيام)','number',{group:'det',edit:DET_TERMS}),

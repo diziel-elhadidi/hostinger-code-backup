@@ -143,9 +143,11 @@ function clientMarkupPct() {
   return RD.DEFAULT_CLIENT_MARKUP_PCT;
 }
 function insuranceMode() {
+  if (!companyInsuranceOn()) return 'percent';   // تأمين الشركة مقفول ⇒ مفيش وضع تأمين شغّال
   try { return String((D.getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:136' }); return 'percent'; }
 }
 function insuranceFixedAmount() {
+  if (!companyInsuranceOn()) return 0;
   try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:139' }); return 0; }
 }
 function dieselCommissionPct() {
@@ -153,6 +155,8 @@ function dieselCommissionPct() {
   return RD.DEFAULT_DIESEL_COMMISSION_PCT;
 }
 function insuranceReservePct() {
+  // تأمين الشركة مقفول ⇒ صفر. (سطر المالك ليه مفتاحه: owner_insurance_on.)
+  if (!companyInsuranceOn()) return 0;
   try {
     return _rateOrRefuse('insurance_reserve_pct', (D.getSettings() || {}).insurance_reserve_pct, 'التأمين');
   } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
@@ -197,9 +201,29 @@ function agentCommission(caseKey) {
   return RD.fmt(ratesFor(caseKey || 'single').agent_pct);
 }
 
+// قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): «التأمين يبعد عن المالك دلوقتي خالص».
+//   التأمين بيتقفل بمفتاح واحد (owner_insurance_on، افتراضي off) — الحقل والمعدل بيفضلوا في الموديل،
+//   والنسبة بتتقفل على صفر. رجوعه لما يبقى فيه بوليصة حقيقية: يتفتح المفتاح ويتسجل المعدل.
+// COMPANY-INSURANCE-SEPARATE (قرار محمد ٢٨٣ · ٢ يناير ٢٠٢٧): تأمين الشركة مفتاح مستقل عن مفتاح المالك.
+//   company_insurance_on = on بقيمة صفر: السطر موجود في المحرك واليومية، ومش إلزامي (قيد من غيره بيمشي).
+function companyInsuranceOn() {
+  try {
+    const s = D.getSettings() || {};
+    const v = s.company_insurance_on == null ? 'on' : s.company_insurance_on;
+    return /^(on|true|1|yes|نعم)$/i.test(String(v).trim());
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:companyInsuranceOn' }); return true; }
+}
+function ownerInsuranceOn() {
+  try {
+    const s = D.getSettings() || {};
+    const v = s.owner_insurance_on == null ? 'off' : s.owner_insurance_on;
+    return /^(on|true|1|yes|نعم)$/i.test(String(v).trim());
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:ownerInsuranceOn' }); return false; }
+}
 // نسبة التأمين على المالك وأساسها — الإعداد الوحيد اللي بيتحكم فيها (sales_layer.insurance_pct / insurance_base)
 function ownerInsuranceCfg() {
   const l = layerCfg();
+  if (!ownerInsuranceOn()) return { pct: 0, base: String(l.insurance_base || DEFAULT_INSURANCE_BASE) === 'cargo' ? 'cargo' : 'trip', on: false };
   const v = l.insurance_pct;
   const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_PCT : +v;
   const b = String(l.insurance_base || DEFAULT_INSURANCE_BASE) === 'cargo' ? 'cargo' : 'trip';
@@ -846,4 +870,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { currencyConflict: currencyConflict, CURRENCY_MISMATCH_MSG: CURRENCY_MISMATCH_MSG, insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, ownerPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { ownerInsuranceOn, companyInsuranceOn, currencyConflict: currencyConflict, CURRENCY_MISMATCH_MSG: CURRENCY_MISMATCH_MSG, insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, ownerPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

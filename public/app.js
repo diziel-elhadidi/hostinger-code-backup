@@ -9117,7 +9117,7 @@ const BOL_FIX_LABEL = {
   'route.distance_km': 'مسافة الرحلة (كم)', 'truck.license_unit (رخصة الشاحنة)': 'جهة ترخيص الشاحنة',
   'truck.head_exp (رخصة الشاحنة سارية وقت الإصدار)': 'انتهاء رخصة الشاحنة',
   'parties.broker.tax_no/commercial_reg (بيانات الوسيط)': 'بيانات الوسيط الضريبية',
-  'truck.driver.phone': 'موبايل السائق', 'money.C (سعر الجهة المشغلة)': 'نولون المالك للوحدة',
+  'truck.driver.phone': 'موبايل السائق', 'money.C (سعر الجهة المشغلة)': 'نولون النقل (الأساس)',
   'money.c_rate (السعر المتفق عليه مع العميل — من العرض)': 'السعر المتفق عليه مع العميل',
   'parties.shipper.name': 'الشاحن (العميل)', 'parties.operator.name': 'الجهة المشغلة (المالك)',
   'route.from_place': 'مكان التحميل', 'route.to_place': 'مكان التنزيل', 'cargo.desc': 'وصف البضاعة'
@@ -9143,7 +9143,7 @@ async function bolGateDialog(o, ov) {
       h('button', { class: 'btn sm ghost', onclick: async () => { err.textContent = ''; try { const r = await api('places/road-distance', { method: 'POST', body: { op: o.code } }); toast('المسافة ' + r.km + ' كم (' + (r.source === 'table' ? 'من جدول الطرق' : 'من محرك التوجيه') + ')'); await refresh(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'احسبها من الخريطة')]; }
     if (k.indexOf('cargo.desc') > -1) { const i = txtIn(o.cargo, 'نوع البضاعة'); return [i, goBtn(() => { const v = i.value.trim(); if (v.length < 2) { err.textContent = 'اكتب وصف البضاعة'; return; } put(OP, { cargo: v }); })]; }
     if (k.indexOf('money.c_rate') > -1) { const i = numIn(o.c_rate, 'سعر العميل'); return [i, goBtn(() => { const v = Number(i.value); if (!(v > 0)) { err.textContent = 'اكتب السعر المتفق عليه'; return; } put(OP, { c_rate: v }); })]; }
-    if (k.indexOf('money.C') > -1) { const i = numIn(o.s_rate, 'نولون المالك للوحدة'); return [i, goBtn(() => { const v = Number(i.value); if (!(v > 0)) { err.textContent = 'اكتب نولون المالك'; return; } put(OP, { s_rate: v }); })]; }
+    if (k.indexOf('money.C') > -1) { const i = numIn(o.s_rate, 'نولون النقل (الأساس)'); return [i, goBtn(() => { const v = Number(i.value); if (!(v > 0)) { err.textContent = 'اكتب نولون المالك'; return; } put(OP, { s_rate: v }); })]; }
     if (k.indexOf('driver.phone') > -1) { if (!o.driver) return [h('span', { class: 'muted' }, 'لا يوجد سائق مسند — أسند سائقاً من شريط الإسناد أعلاه.')]; const i = txtIn('', '01xxxxxxxxx'); return [i, goBtn(() => { const v = i.value.trim(); if (!/^01[0125]\d{8}$/.test(v)) { err.textContent = 'رقم موبايل مصري صحيح (١١ رقماً)'; return; } put('drivers/' + encodeURIComponent(o.driver), { phone: v }); })]; }
     if (k.indexOf('head_exp') > -1) { if (!o.truck) return [h('span', { class: 'muted' }, 'لا توجد شاحنة مسندة — أسند شاحنة من شريط الإسناد أعلاه.')]; const i = h('input', { type: 'date', style: 'max-width:180px' }); return [i, goBtn(() => { if (!i.value) { err.textContent = 'اختر تاريخ انتهاء الرخصة'; return; } put('trucks/' + encodeURIComponent(o.truck), { head_exp: i.value }); })]; }
     if (k.indexOf('shipper.name') > -1) return [h('span', { class: 'muted' }, 'اسم الشاحن يأتي من عرض السعر المرتبط بالنقلة — اربط النقلة بعرض. ')];
@@ -10151,7 +10151,7 @@ async function assignDialog(offerCode, opts = {}) {
   const seeC = !!(P && cField.k === 'c_rate' && !canC);
   const per = P && P.qty_plan ? 'لل' + P.unit : 'للرحلة', lumpV = (opF('s_calc').opts || [])[0]; const numOf = (el) => arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); const okNum = (v) => /^(\d+\.?\d*|\.\d+)$/.test(v);
   const rateIn = (l, v) => h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v, placeholder: '0', 'aria-label': l });
-  const cIn = canC ? rateIn('نولون العميل', P.c_rate) : null, sIn = canS ? rateIn('نولون المالك', null) : null; let cDirty = false, sDirty = false;
+  const cIn = canC ? rateIn('نولون العميل', P.c_rate) : null, sIn = canS ? rateIn('نولون النقل (الأساس)', null) : null; let cDirty = false, sDirty = false;
   // UJ-TRUCK-04 (309): عنصر عرض لنولون العميل لمن يشوفه من غير صلاحية تعديل — مفيش input ومفيش إرسال
   const cRo = seeC ? h('div', { class: 'field' }, h('label', {}, `نولون العميل ${per}`, curSfx(P.c_cur)), h('div', { class: 'asg-ro numin', dir: 'ltr' }, P.c_rate == null ? '—' : fmtNum(P.c_rate)), h('small', { class: 'muted' }, 'قراءة فقط؛ تعديله للحسابات والإدارة')) : null;
   const sMode = canS && P.qty_plan && lumpV ? h('select', { 'aria-label': 'طريقة حساب المالك' }, h('option', { value: '' }, `بنفس طريقة العميل (× ${fmtNum(P.qty_plan)} ${P.unit})`), h('option', { value: lumpV }, 'مبلغ مقطوع للرحلة')) : null;
