@@ -213,7 +213,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));
-    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));
+    // CREDIT-ALLOWED-ADMIN-GATE (قرار محمد ٢ يناير ٢٠٢٧: «اقفل بند الأجل، يفتح بصلاحية من الأدمن»):
+    // التقسيط آجل بطبيعته — عميل مش مفعّل له `credit_allowed` ماياخدش تقسيط **حتى لو الطلب نفسه كاش**.
+    // البوابة على البيع/الحد في credit-gate، والمسار ده كان بيعدّي من غيرها.
+    { const _ca = require('./creditallowed'); if (!_ca.isAllowed(customer)) throw forbid('التقسيط مقفول للعميل ' + customer + ' — مفيش صلاحية آجل مفعّلة. الأدمن بس هو اللي يفعّلها من شاشة العميل.'); }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     const offer = D.db.prepare('SELECT * FROM installment_offers WHERE code=?').get(String(b.offer || ''));
     if (!offer) throw bad(t('installments.offer_not_found'));
     const cash = num(b.cash);

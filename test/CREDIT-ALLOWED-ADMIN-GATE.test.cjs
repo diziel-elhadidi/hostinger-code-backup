@@ -71,5 +71,12 @@ try { row = D.db.prepare("SELECT user, at, action FROM audit WHERE entity='parti
   const ev = CG.evaluate('CL-ALLOWPOS', 5000, { payTerms: 'آجل ٣٠ يوم' });
   ok(ev && ev.code === 'CREDIT_NOT_ALLOWED', '٥) بعد الإلغاء ⇒ مرفوض بالصلاحية', ev && ev.code); }
 
+
+// ٦) التقسيط: مسار الخطة نفسها (installments.js) مقفول للعميل بلا صلاحية — مش بس البيع
+{ const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'installments.js'), 'utf8');
+  ok(src.includes("require('./creditallowed')") && src.includes('isAllowed(customer)'), '٦) مسار خطة التقسيط (installments.js) بيفحص credit_allowed'); }
+{ const CA2 = require('../creditallowed');
+  ok(CA2.isAllowed('CL-NOALLOW') === false, '٦ب) العميل بلا صلاحية ⇒ isAllowed=false ⇒ التقسيط بيترفض'); }
+
 console.log(fail ? ('CREDIT-ALLOWED-ADMIN-GATE: ' + fail + ' فحص فاشل') : 'CREDIT-ALLOWED-ADMIN-GATE PASS');
 process.exit(fail ? 1 : 0);
