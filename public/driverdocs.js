@@ -13,7 +13,14 @@
       [h('button', { class: 'btn', onclick: async (ev) => {
         const f = file.files[0]; if (!f) { er.textContent = 'اختر ملفاً أولاً'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
         ev.target.disabled = true; er.textContent = '';
-        try { await api('driver/profile-docs', { method: 'POST', body: { kind, name: f.name, data: await readB64(f), expiry: exp.value || '' } }); closeModal(); toast('تم رفع المستند'); done(); } catch (e) { er.textContent = e.message; ev.target.disabled = false; }
+        try {
+          await api('driver/profile-docs', { method: 'POST', body: { kind, name: f.name, data: await readB64(f), expiry: exp.value || '' } });
+          // DRIVER-UPLOAD-MODAL-STUCK (٢ يناير ٢٠٢٧): بعد رفع ناجح كان closeModal() بيلاقي النموذج «متغيّر»
+          //   (ملف + تاريخ) فيفتح تأكيد «تقفله وتضيّعها؟» فوق المودال — والمودال يفضل مفتوح كأن الرفع ماحصلش.
+          //   الرفع تم فعلًا، فمفيش حاجة تتضيّع: بنعلّم المودال إنه مش متغيّر (نفس فلاج الإطار) وبعدها نقفل.
+          try { var _m = document.querySelector('.overlay'); if (_m) _m._noDirty = true; } catch (e0) { }
+          closeModal(); toast('تم رفع المستند'); done();
+        } catch (e) { er.textContent = e.message; ev.target.disabled = false; }
       } }, 'رفع')], 460);
   }
 
