@@ -69,7 +69,14 @@ function msgMissing(code, d) {
     parts.push('المطلوب حسب نوعك: فرد = ' + forP.join(' + ') + ' · شركة = ' + forC.join(' + '));
   }
   if (!parts.length) return 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة ومكتملة.';
-  return 'قبل أي طلب نقل لازم تكتمل كل دي مرة واحدة: ' + parts.join(' · ') + '. ارفعها من صفحة المستندات وحدّد نوع الحساب لو ناقص، ثم أعد المحاولة.';
+  // CLIENT-DOCS-GATE-NEEDS-APPROVAL-MESSAGE (٢ يناير ٢٠٢٧): لما الورق مكتمل والفرق بس إنه **مستني اعتماد**،
+  //   الرسالة القديمة كانت تقول «ارفعها… وأعد المحاولة» — والعميل يرفع تاني وهو رافع أصلًا. بقى يقول
+  //   إن التمام مش كفاية، وإن الاعتماد من موظف المكتب (المستندات أو التشغيل) وبعده بيكمل لوحده.
+  const _needsApproval = !!(d.unapproved && d.unapproved.length);
+  const _tail = _needsApproval
+    ? ' الورق مكتمل — الناقص هو اعتماد موظف المكتب للمستندات (موظف المستندات أو التشغيل). بعد الاعتماد الطلب بيكمل من غير ما ترفع حاجة تانية.'
+    : ' ارفعها من صفحة المستندات وحدّد نوع الحساب لو ناقص، ثم أعد المحاولة.';
+  return 'قبل أي طلب نقل لازم تكتمل كل دي مرة واحدة: ' + parts.join(' · ') + '.' + _tail;
 }
 
 function assertClientDocs(x, bad) {
@@ -162,4 +169,4 @@ function serve(p, method, c) {
   return false;
 }
 
-module.exports = { serve, listOf, view, clientDocs, clientClass, assertClientDocs, assertClientDocsApproved };
+module.exports = { serve, listOf, view, clientDocs, clientClass, assertClientDocs, assertClientDocsApproved, msgMissing };   // msgMissing: عشان نص الرسالة يتحاكم بتيست
