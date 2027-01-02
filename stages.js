@@ -54,6 +54,13 @@ function clientPriceOk(opCode) {
   if (Number.isFinite(v) && v > 0) return { ok: true, price: v };
   return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
 }
+// INVOICE-NEEDS-CLOSED-AT / BACKFILL-CLOSED-AT (٢ يناير ٢٠٢٧، قرار main): دالة إقفال واحدة.
+// بتتنادى من مسار السواق ومن مسار المكتب (POST /api/op-stages) — مفيش منطق مكرر.
+// مسلمة + POD على النقلة ⇒ pflow.close. مفيش POD ⇒ مفيش إقفال (الشرط ما اتخفّفش).
+function closeIfDelivered(opCode, u) {
+  try { return require('./pflow').ensureClosed(opCode, (u && u.username) || 'system', { delivered: true }); }
+  catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'stages.closeIfDelivered' }); } catch (x) {} return null; }
+}
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
   if (stage === 8) _lockOnLoad(op, o);
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
@@ -61,6 +68,9 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   // النقلة اللي بتتولد وعليها عربية وسواق بتستنى قبول (٢) قبل ما الإسناد يتكتب، والقبول بييجي بعدين —
   // ومحدش كان بينادي ensureAssigned تاني، فالمرحلة ٤ تفضل ناقصة للأبد. هنا بنسجّلها لحظة ما القبول يتكتب.
   if (stage === NUM.ACCEPT) { try { ensureAssigned(op); } catch (e) { } }
+  // BACKFILL-CLOSED-AT: الإقفال جوه rec نفسها — أي مسار بيسجل «تم التسليم» (سواق أو مكتب) بيقفل،
+  //   ومفيش مسار يفلت. مفيش POD ⇒ مفيش إقفال (closeIfDelivered بترجع null).
+  if (stage === NUM.UNLOAD) { try { closeIfDelivered(op, { username: o.user }); } catch (e) { } }
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
@@ -339,20 +349,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       // drvgate.logStart and wired to nothing. Now recorded with MOVE_LOAD (5).
       if (st === NUM.MOVE_LOAD) { try { require('./drvgate').logStart({ code: o.code, driver: driverOf(u) }, { lat: isFinite(+b.lat) ? +b.lat : null, lon: isFinite(+b.lng) ? +b.lng : null, selfieDoc: b.selfie_doc || b.selfie || null, byUser: u.username }); } catch (e) { try { D.audit(u.username, 'driver_start_log_failed', 'operations', o.code, { error: String((e && e.message) || e) }); } catch (e2) {} } }
       const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = require('./dzday').today(); }
-      // INVOICE-NEEDS-CLOSED-AT (٢ يناير ٢٠٢٧، قرار main): «تم التسليم» كان بيسجل الحالة وبس، وclosed_at
-      //   يفضل فاضي — والفاتورة بتشترط closed_at ⇒ مفيش فاتورة على أي نقلة. الإقفال = إثبات تسليم
-      //   (pflow.close، والمستند لازم يكون على النقلة دي — pflow.js:82-90). النقلة اللي بلا POD
-      //   **تفضل مفتوحة** (قاعدة محمد: مفيش مهمة تتقفل من غير إثبات مرفق) — مفيش أي تخفيف للشرط.
-      if (st === NUM.UNLOAD) {
-        try {
-          const _PF = require('./pflow');
-          const _stt = _PF.state(o.code);
-          if (!_stt.closed_at) {
-            const _doc = D.db.prepare("SELECT id FROM attachments WHERE entity='operations' AND ref_code=? AND (kind LIKE '%pod%' OR kind LIKE '%POD%' OR kind LIKE '%تسليم%') ORDER BY id DESC LIMIT 1").get(String(o.code));
-            if (_doc) _PF.close({ code: o.code }, 'operations', u.username, _doc.id, null);
-          }
-        } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'stages.js:invoice-needs-closed-at' }); }
-      }
+      if (st === NUM.UNLOAD) closeIfDelivered(o.code, u);   // مصدر واحد للإقفال — نفس الدالة للمكتب والسواق
       if (st === NUM.AT_LOAD && odo != null) patch.odo_start = odo;
       if (st === NUM.UNLOAD && odo != null) patch.odo_end = odo;
       if (Object.keys(patch).length) D.update('operations', o.code, patch, u.username);

@@ -112,13 +112,14 @@ const POD_KINDS = ['إثبات تسليم (POD)', 'pod', 'pod_partner', 'إثب�
 function podDocOf(opCode) {
   try { const r = D.db.prepare("SELECT id FROM attachments WHERE entity='operations' AND ref_code=? AND kind IN ('" + POD_KINDS.join("','") + "') ORDER BY id DESC LIMIT 1").get(String(opCode || '')); return r ? r.id : null; } catch (e) { return null; }
 }
-function ensureClosed(opCode, byUser) {
+function ensureClosed(opCode, byUser, opts) {
+  const o = opts || {};
   const code = String(opCode || '').trim();
   if (!code) return null;
   const row = (() => { try { return D.db.prepare('SELECT code, status, closed_at FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   if (!row) return null;
   if (row.closed_at) return { ok: true, already: true, closed_at: row.closed_at };
-  if (String(row.status || '') !== 'تم التسليم') return null;
+  if (!o.delivered && String(row.status || '') !== 'تم التسليم') return null;   // o.delivered = بنتنادى من داخل تسجيل «تم التسليم» قبل كتابة الحالة
   const doc = podDocOf(code);
   if (!doc) return null;                     // مسلمة بلا POD ⇒ تفضل مفتوحة (قاعدة محمد)
   try { return close({ code: code }, 'operations', byUser || 'system', doc, 'إقفال تلقائي — إثبات تسليم موجود'); }

@@ -23,5 +23,12 @@ ok(!/UPDATE|INSERT|DELETE/.test(src.slice(src.indexOf('function backfillCount'),
 console.log('\n=== ٤) أنواع POD');
 ok(/إثبات تسليم \(POD\)/.test(src), 'النوع الفعلي من التيست «إثبات تسليم (POD)» موجود في القايمة');
 
+console.log('\n=== ٥) دالة واحدة بتتنادى من المسارين');
+const stg = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
+ok(/function closeIfDelivered\(opCode, u\)/.test(stg), 'closeIfDelivered معرّفة مرة واحدة');
+ok(/if \(stage === NUM\.UNLOAD\) \{ try \{ closeIfDelivered\(op/.test(stg), 'rec() بتقفل عند التسليم — أي مسار بيسجل المرحلة بيقفل');
+ok(/if \(st === NUM\.UNLOAD\) closeIfDelivered\(o\.code, u\)/.test(stg), 'مسار السواق بينادي نفس الدالة');
+ok((stg.match(/require\('\.\/pflow'\)\.ensureClosed/g) || []).length === 1, 'ensureClosed بتتنادى من مكان واحد بس');
+
 console.log('\nالنتيجة: نجح ' + PASS + ' · فشل ' + FAILS.length);
 process.exit(FAILS.length ? 1 : 0);
