@@ -6158,6 +6158,20 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       || /^\/downloads(\/|$)/i.test(String(f || ''))
       || /^\/(site-preview|site-preview-v1|guide|preview)\/(privacy|account-deletion)\/?$/i.test(String(f || ''));
     if (_denied && req.method === 'GET') { res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Forbidden'); } }
+  // SW-404 (٢ يناير ٢٠٢٧): عامل الخدمة اتنقل من public/sw.js لـtemplates/sw.js، بس فحص الوجود تحت
+  //   لسه بيبص على public/sw.js — فكان بيرجع 404 قبل ما يوصل لهاندلر /sw.js خالص.
+  //   النتيجة المقاسة على برود: GET https://dashboard.diziel.app/sw.js = 404، وpush_subs = صفر في
+  //   البيئتين — يعني مفيش Web Push خالص لأي جهاز (ولا للعميل ولا للتطبيقات).
+  //   الحل: الهاندلر بيتنفذ قبل فحص الوجود لأنه بيقرا من templates/ مش من public/.
+  if (f === '/sw.js') {
+    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
+    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
+    try {
+      const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
+      res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
+      return res.end(swSrc);
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:sw.js' }); }
+  }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
@@ -6175,13 +6189,6 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' }));
       return res.end(htm);
     } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5764' }); }
-  }
-  if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
-    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
-    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
-    const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
-    res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
-    return res.end(swSrc);
   }
   const longLived = appVFile ? 'public, max-age=31536000, immutable' : url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
