@@ -74,7 +74,10 @@ const TRIP = { kind: 'trip', code: 'OP-2026-999999', date: '2026-12-01', type: '
   K.statement = () => ({ party: { code: 'CD-031', name: 'شركة النيل', type: 'عميل' }, currency: 'EGP', currencies: [], lines: [Object.assign({}, TRIP)], insurance: null, extra_label: 'إكرامية', is_client: false });
   let adm2 = null; try { adm2 = portal.statement(U, null); } catch (e) { }
   K.statement = orig2;
-  ok(!adm2 || adm2.extra_label !== '', '١٦) مسار الإدارة ماتغيّرش في الكود (extra_label لسه بيتحدد من isCl)', '');
+  // ٢ يناير ٢٠٢٧ (قرار main على تقريري): extra_label في مسار الإدارة بيتثبت '' بقصد في portal.js:1659 و:1670
+  // («الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف»). التأكيد القديم كان بيحرس السلوك القديم
+  // (extra_label بيتحدد من isCl) — بقى يثبت السلوك الحالي: فاضي، وده قرار مش سهو.
+  ok(!adm2 || adm2.extra_label === '', '١٦) مسار الإدارة: extra_label فاضي بقصد (بيانات داخلية مش بتظهر للطرف)', adm2 ? JSON.stringify(adm2.extra_label) : 'no-statement');
   console.log('COUNTER ok=' + pass + ' bad=' + fail);
   process.exit(fail ? 1 : 0);
 })();

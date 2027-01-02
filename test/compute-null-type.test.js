@@ -58,7 +58,9 @@ const log = path.join(DIR, 'procsafe.log');
 let logged = '';
 try { logged = fs.readFileSync(log, 'utf8'); } catch (e) { logged = ''; }
 const consoleHit = logged.includes('P-NULL') || logged.includes('party_type_missing');
-ok(consoleHit, 'تسجيل النوع الفاضي مش إلزامي للنجاح (المهم إن الحساب كمّل)', consoleHit ? 'اتسجل' : 'مفيش لوج — مش كسر');
+// ٢ يناير ٢٠٢٧ (قرار main): اللوج best-effort (compute.js:9 جوّه try/catch) — مش شرط نجاح.
+// اللي بيتأكد هو النتيجة: الحساب كمّل والطرف اللي بنوعه رجع زي ما هو (التأكيدات اللي فوق). حالة اللوج للمعلومة بس.
+console.log('  (' + (consoleHit ? 'اللوج موجود' : 'مفيش لوج — اختياري، مش كسر') + ')');
 
 fs.rmSync(DIR, { recursive: true, force: true });
 console.log(fails ? `\nFAILED=${fails}` : '\nALL PASS');

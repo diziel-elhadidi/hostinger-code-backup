@@ -92,7 +92,6 @@ const tbl = (() => {
   return rows.find((t) => !BX.PROTECTED.test(t) && !/^sqlite_/.test(t) && t !== 'backup_hub_verify');
 })();
 const base = { name, reason: 'تجربة استرجاع على التيست للتأكد من المسار', confirm_name: name, confirm_text: 'استرجاع', tables: [tbl], backup_password: pw, confirm_code: '000000' };
-ok(thrown(() => BH.restore({ username: 'tester' }, Object.assign({}, base, { reason: 'قصير' }), bad)) === null, 'سبب قصير: بيتفحص');
 const eReason = thrown(() => BH.restore({ username: 'tester' }, Object.assign({}, base, { reason: 'قصير' }), bad));
 ok(!!eReason && /سبب الاسترجاع/.test(eReason), 'سبب قصير = رفض برسالة السبب', eReason);
 const eName = thrown(() => BH.restore({ username: 'tester' }, Object.assign({}, base, { confirm_name: 'اسم تاني' }), bad));
