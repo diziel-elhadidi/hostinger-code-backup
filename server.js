@@ -6842,6 +6842,9 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { req
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  // DEPRECIATION-MONTHLY-TICK (٢ يناير ٢٠٢٧، قرار main): ترحيل الإهلاك الشهري تلقائيًا — أول كل شهر
+  //   بيرحّل الشهر اللي قبله، ويعوّض الشهور الناقصة (قيد لكل شهر)، ويتخطى المقفول ماليًا.
+  try { const _dp = require('./depreciationtick').start(); log('depreciationtick: ' + JSON.stringify(_dp)); } catch (e) { log('depreciationtick ERR ' + e.message); }
   // CLIENT-TRANSPORT-PLAN-AUTO-ORDERS (١ يناير ٢٠٢٧): الخطط المتعاقد عليها بتولّد طلبات في مواعيدها.
   // فحص كل ساعة، والتيك نفسه بيمنع نفسه من التكرار في نفس اليوم (marker في settings)، فمفيش طلبين لنفس الموعد.
   try { setInterval(() => { try { const _pa = require('./contractplans').tick(); if (_pa && _pa.created) log('plan auto-orders: ' + _pa.created + ' · plans ' + _pa.plans); } catch (e) { log('plan auto-orders ERR ' + (e && e.message)); } }, 60 * 60 * 1000).unref(); log('contractplans: auto-orders timer'); } catch (e) { log('contractplans auto-orders ERR ' + e.message); }
