@@ -4648,9 +4648,18 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
       wrap.classList.add('field-bad'); const note = h('small', { class: 'field-bad-t' }, t); wrap.append(note); badMarks.push({ wrap, note });
       try { wrap.scrollIntoView({ block: 'center' }); } catch (e) { }
       return hit; };
+    // TRIP-EDIT-FORM-OPENS-EMPTY (٢ يناير ٢٠٢٧): المسافة ومدة الرحلة على النقلة ممكن تكون متخزنة على
+    //   **الطلب** بس. بنعرضها من الطلب للقراءة فقط، **ومش بتتبعت في الحفظ** — لأن حفظ من غير تعديل
+    //   كان بيكتب قيمة الطلب على النقلة (تغيير رقم مخزّن من غير تعديل، وهو مُدخل تسعير).
+    const skipSave = new Set();
+    const fromOffer = (f) => (!creating && key === 'operations' && (f.k === 'distance_km' || f.k === 'trip_hours')
+      && (row[f.k] == null || row[f.k] === '') && row['offer_' + f.k] != null && row['offer_' + f.k] !== '');
     const widgets = formFields.map(f => {
-      const ro = !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
-      if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
+      const _fo = fromOffer(f); if (_fo) skipSave.add(f.k);
+      const ro = _fo || !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
+      if (_fo) { w = h('div', { class: 'dz-from-offer', style: 'padding:6px 8px;border:1px dashed #bbb;border-radius:6px;background:#fafafa' },
+        h('b', {}, fmtNum(row['offer_' + f.k])), h('small', { class: 'muted' }, ' — من الطلب (مش مُدخل على النقلة)')); }
+      else if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
       else if (key === 'offers' && f.k === 'pay_terms') { w = payTermsSel(val); }   // ٢٦ ديسمبر ٢٠٢٦: قائمة إجبارية بدل نص حر — الكاش بيعدّي و«آجل» بيتفحص
       else if (f.t === 'select') { const base = pv && creating && f.k === 'type' ? (f.opts || []).filter(pv.is) : (f.opts || []); const opts = base.concat(val != null && val !== '' && !base.includes(val) ? [val] : []);   // قيمة محفوظة اتشالت من القائمة تفضل ظاهرة ولا تتمسح عند الحفظ
         w = h('select', { autocomplete: 'off', disabled: ro }, h('option', { value: '' }, '—'), opts.map(o => h('option', { value: o, selected: val === o }, o))); }
@@ -4740,7 +4749,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     function read(f) { const w = inputs[f.k]; if (w._get) return w._get(); let v = w.value;
       if (isNum(f.t)) { v = arDigits(v).replace(/٫/g, '.').replace(/[,٬\s%]/g, ''); if (v === '') return ''; if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${f.l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); if (f.t === 'pct') v = String(+(+v / 100).toFixed(8)); }   // رقم غير صالح يوقف الحفظ بدل ما يمسح القيمة المخزنة
       return v; }
-    const save = async () => { clearBad(); err.textContent = ''; try { const body = {}; for (const f of formFields) { if (!f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
+    const save = async () => { clearBad(); err.textContent = ''; try { const body = {}; for (const f of formFields) { if (skipSave.has(f.k) || !f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
       if (custNew) { const cn = custNew(); if (cn) body.custody_new = cn; }
       if (key === 'offers' && creating && !String(body.pay_terms || '').trim()) throw new Error('اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب جديد من غير طريقة سداد');   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): إجباري في الإنشاء
       if (key === 'offers' && calcMissing(inputs) && !(inputs.status && ['مرفوض', 'ملغي'].includes(inputs.status.value))) throw new Error('اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة');
@@ -14872,12 +14881,29 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const ok = arr(L.truck_type_allowed);                 // السيرفر بيبعت اللي بيقبله فعلاً (typecode − الممنوع للعميل)
     const spec = Object.keys(L.truck_type_specs || {}).filter(Boolean);   // احتياطي: جدول المواصفات نفسه
     const old = arr(L.truck_types);
-    const base = ok.length ? ok : (spec.length ? spec : (old.length ? old : TRUCK_KINDS));
+    // TRUCK-3-LISTS (٢ يناير ٢٠٢٧ — محمد عبر main): نوع العربية **تلاتة بس** (جامبو · تريلا · جرار)،
+    //   والشكل قايمة مستقلة، والبضاعة قايمة تالتة. القايمة الجاية من السيرفر كانت لسه فيها أشكال
+    //   (قلاب · صهريج · حاويات · مبردة…) — بنقطعها على TYPES عشان الشاشة ماتعرضش شكل في خانة النوع.
+    const _TYPES3 = ['جامبو', 'تريلا', 'جرار'];
+    const _cut3 = (arr2) => (arr2 || []).filter((v) => _TYPES3.some((t) => String(v).trim() === t));
+    const base = _cut3(ok).length ? _cut3(ok) : (_cut3(spec).length ? _cut3(spec) : (_cut3(old).length ? _cut3(old) : TRUCK_KINDS.filter((v) => _TYPES3.includes(String(v).trim()))));
     // DAYCAB-VISIBLE-UNPRICED (١ يناير ٢٠٢٧ — أمر main): «ديل» نوع عربية حقيقي؛ إخفاؤه بيخلي العميل
     //   يختار نوع غلط عشان يوصل للآخر. بيظهر، ومكتوب جنبه «غير مسعّر»، ولو اختاره مفيش عرض سعر بيتعمل.
     return base.some((x) => String(x).indexOf('ديل') === 0) ? base : base.concat(['ديل (غير مسعّر)']);
   };
   const vehP = sheetPicker(TRUCK_KINDS_LIVE, 'اختار نوع الشاحنة');
+  // TRUCK-3-LISTS: شكل الشاحنة قايمة **مستقلة** (قلاب · صهريج · مبردة · حاوية…) من std_body،
+  //   ومش بتتحسب في «نوع العربية». «مبردة» بتتعرض «مبردة (براد)» — محمد بيدوّر بالكلمة دي،
+  //   والقيمة المتخزنة تفضل «مبردة» زي ما هي (مفيش قيمة متخزنة بتتغير).
+  const BODY_SHAPES = () => {
+    const raw = ((S.meta && S.meta.lists && S.meta.lists.std_body) || []).map((x) => String(x || '').trim()).filter(Boolean);
+    const base = raw.length ? raw : ['مبردة', 'مفتوحة', 'ستائر', 'مسطحة', 'مسطحة منخفضة', 'حاوية'];
+    // TRUCK-NO-TIPPER-TANKER (٢ يناير ٢٠٢٧ — محمد عبر main): «قلاب» و«صهريج» **مش عايزهم في أي
+    //   قايمة** — لا نوع عربية ولا شكل. بيتشالوا من الشكل كمان، مش بس من النوع.
+    const list = base.filter((v) => !/قلاب|صهريج/.test(String(v)));
+    return list.map((v) => ({ value: v, label: v === 'مبردة' ? 'مبردة (براد)' : v }));
+  };
+  const shpP = sheetPicker(() => BODY_SHAPES(), 'اختار شكل الشاحنة (اختياري)');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
   // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
@@ -14903,9 +14929,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   الحقل بقى **اتنين بأسماء واضحة**: «نوع النقل (محلي/دولي)» و«نوع الشاحنة»، ولكل واحد اسمه
   //   في الـDOM (`trip_type` / `truck_type`) فالتحقق يقول الناقص باسمه.
   const tripWrap = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
-  const truckWrap = h('div', { class: 'tpk' }, vehP);
+  const truckWrap = h('div', { class: 'tpk' }, vehP, shpP);
   Object.defineProperty(tripWrap, 'value', { get: () => String(scopeP.value || '') || String(prefType || ''), set: (v) => { try { scopeP.value = String(v || ''); syncScope(); } catch (e) { } } });
-  Object.defineProperty(truckWrap, 'value', { get: () => String((vehP && vehP.value) || ''), set: (v) => { try { vehP.value = String(v || ''); } catch (e) { } } });
+  // TRUCK-3-LISTS: القيمة اللي بتتخزن = «نوع + شكل» (تريلا قلاب) — والسيرفر بيقبلها مركّبة
+  //   (truckunit.js:29 composite: true)، فمفيش عمود جديد ولا صف قديم بيتغيّر.
+  const _shapeVal = () => String((shpP && shpP.value) || '').trim();
+  const _composeTruck = () => { const t2 = String((vehP && vehP.value) || '').trim(); const sh = _shapeVal(); return [t2, sh].filter(Boolean).join(' '); };
+  Object.defineProperty(truckWrap, 'value', { get: () => _composeTruck(), set: (v) => { const p2 = String(v || '').trim().split(/\s+/); try { vehP.value = p2[0] || ''; } catch (e) { } try { shpP.value = p2.slice(1).join(' '); } catch (e) { } } });
   const ttSel = h('div', { class: 'dz-ty2' }, fld('trip_type', '4. نوع النقل (محلي / دولي) *', tripWrap), fld('truck_type', '5. نوع الشاحنة *', truckWrap));
   if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
   // WIZ-TRUCK-TYPE-KEEP (٢٩ ديسمبر ٢٠٢٦): كان بيمسح نوع الشاحنة لو نوع النقل فاضي — والمعالج بيتفتح من
