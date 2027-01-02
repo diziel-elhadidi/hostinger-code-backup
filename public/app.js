@@ -666,7 +666,14 @@ const p2 = (n) => String(n).padStart(2, '0');
 const DZ_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 // صيغة واحدة للتواريخ في كل الشاشات: «7 ديسمبر 2026». الأرقام لاتينية، والشهر عربي.
 const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return dzDigits(`${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`); } return t.slice(0, 10).split('-').reverse().join('/'); };
-const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${dzDigits(p2(d.getHours()) + ':' + p2(d.getMinutes()))}`; };
+// BIDI-LTR-ISOLATE (٢ يناير ٢٠٢٧، أمر main — بند PROD-HR-PERIOD-BIDI): أي تاريخ أو رقم لاتيني جوه نص عربي بيتلف بـLRI/PDI.
+// الأهم: **اتنين** جنب بعض (تاريخ — تاريخ) لازم يتلفوا في **عزل واحد**. لو كل واحد اتلف لوحده، الشرطة بينهم
+// بتفضل محايدة وتاخد اتجاه السطر (RTL) فيتقلب ترتيبهم — ده بالظبط اللي حصل في «الفترة: 31/12/2026 — 01/01/2027»
+// اللي طلعت مقروءة 01/01/2027 الأول. ممنوع نص خام فيه قيمتين لاتينيتين جنب بعض.
+const LRI = '\u2066', PDI = '\u2069';
+const isoLtr = (v) => (v == null || v === '') ? '' : LRI + String(v) + PDI;
+const fmtDatePair = (a, b) => { const xs = [a, b].filter((x) => x != null && x !== '').map(fmtDate); return xs.length ? isoLtr(xs.join(' — ')) : ''; };
+const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${isoLtr(fmtDate(v) + ' ' + dzDigits(p2(d.getHours()) + ':' + p2(d.getMinutes())))}`; };
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); // APPOINTMENT-TIME-SHIFTED (١ يناير ٢٠٢٧): الطابع الزمني بلا منطقة (زي «2028-09-20T09:00:00» اللي المعالج
   //   بيكتبه من اختيار العميل) هو أصلاً توقيت القاهرة — كان بيتقرا كـUTC ويتعرض +٣ ساعات. بيتعرض زي ما هو.
   if (naive) { const _p = t.replace(' ', 'T').split('T'); return _p[0].split('-').reverse().join('/') + ' ' + String(_p[1] || '').slice(0, 5); }
@@ -14084,7 +14091,7 @@ async function contractForm(kind) {
     if (!(Number(b.qty_value) > 0)) { err.textContent = 'اكتب الكمية المتفق عليها'; return; }
     if (b.pay_method === 'credit' && !(b.pay_days > 0)) { err.textContent = 'السداد الآجل يحتاج عدد أيام'; return; }
     const days = Math.round((new Date(b.end_date) - new Date(b.start_date)) / 86400000);
-    b.duration = fmtDate(b.start_date) + ' — ' + fmtDate(b.end_date) + ' (' + days + ' يوم)';
+    b.duration = fmtDatePair(b.start_date, b.end_date) + ' (' + days + ' يوم)';
     b.quantities = b.qty_value + ' ' + (b.qty_unit || '');
     try { await api('portal/contracts', { method: 'POST', body: b }); closeModal(); toast(isOpen ? 'اتسجلت الطلبات — بانتظار تسعير العمليات' : 'اترسل طلب العرض للعمليات'); contractsSheet(); }
     catch (e) { err.textContent = dzSilent(e) ? tr('الإرسال اتوقف — جرّب تاني.') : tr(e.message || 'تعذر الإرسال'); toast(err.textContent, true); }
@@ -14125,7 +14132,7 @@ function contractDoc(c) {
       line('الكمية المتفق عليها', c.qty_value ? (fmtNum(c.qty_value) + ' ' + (c.qty_unit || '')) : c.quantities),
       line('مواصفات الشاحنات', [c.veh_body, c.veh_tons ? fmtNum(c.veh_tons) + ' طن' : '', c.veh_axles ? c.veh_axles + ' محور' : '', c.veh_dims].filter(Boolean).join(' • ')),
       line('اشتراطات', (() => { let r = []; try { r = JSON.parse(c.veh_reqs || '[]') || []; } catch (e) { r = []; } return r.map((x) => ({ gps: 'GPS', winch: 'ونش', heavy_permit: 'تصريح نقل ثقيل' }[x] || x)).join(' • '); })()),
-      line('مدة العقد', (c.start_date ? (fmtDate(c.start_date) + ' — ' + fmtDate(c.end_date)) : c.duration)),
+      line('مدة العقد', (c.start_date ? (fmtDatePair(c.start_date, c.end_date)) : c.duration)),
       line('أساس السعر', basis),
       line('قيمة العقد', c.price ? (fmtNum(c.price) + ' ' + curLabel(c.price_cur) + ' ' + basis) : ''),
       line('طريقة السداد', pay + ((c.pay_method === 'credit' && c.pay_days) ? (' — ' + c.pay_days + ' يوم') : '')),
@@ -21513,7 +21520,7 @@ async function pageContracts(main) {
         ['عدد العربيات', r.trucks_count ? r.trucks_count + ' عربية' : ''],
         ['نوع الشاحنات', r.truck_type],
         ['الكمية', r.qty_value ? (fmtNum(r.qty_value) + ' ' + (r.qty_unit || '')) : r.quantities],
-        ['المدة', r.start_date ? (fmtDate(r.start_date) + ' — ' + fmtDate(r.end_date)) : r.duration],
+        ['المدة', r.start_date ? (fmtDatePair(r.start_date, r.end_date)) : r.duration],
         ['البضاعة', r.cargo],
         ['مواصفات الشاحنات', [r.veh_body, r.veh_tons ? fmtNum(r.veh_tons) + ' طن' : '', r.veh_axles ? r.veh_axles + ' محور' : '', r.veh_dims].filter(Boolean).join(' • ')],
         ['طريقة السداد', r.pay_method ? (CTR_PAY_AR[r.pay_method] + (r.pay_days ? ' ' + r.pay_days + ' يوم' : '')) : ''],
@@ -21549,7 +21556,7 @@ async function pageContracts(main) {
       h('td', {}, h('b', {}, r.party_name || r.party_code), h('br'), h('small', { class: 'muted', dir: 'ltr' }, r.party_code)),
       h('td', {}, CTR_KIND[r.kind] || r.kind),
       h('td', { style: 'white-space:normal' }, (r.from_place || '') + ' ← ' + (r.to_place || '')),
-      h('td', { style: 'white-space:normal;font-size:12.5px' }, [r.trucks_count ? r.trucks_count + ' عربية' : '', r.truck_type, r.qty_value ? (fmtNum(r.qty_value) + ' ' + (r.qty_unit || '')) : r.quantities, r.start_date ? (fmtDate(r.start_date) + ' — ' + fmtDate(r.end_date)) : r.duration, r.cargo, r.company, r.pay_method ? CTR_PAY_AR[r.pay_method] : ''].filter(Boolean).join(' • '), r.notes ? h('div', { class: 'muted' }, r.notes) : null),
+      h('td', { style: 'white-space:normal;font-size:12.5px' }, [r.trucks_count ? r.trucks_count + ' عربية' : '', r.truck_type, r.qty_value ? (fmtNum(r.qty_value) + ' ' + (r.qty_unit || '')) : r.quantities, r.start_date ? (fmtDatePair(r.start_date, r.end_date)) : r.duration, r.cargo, r.company, r.pay_method ? CTR_PAY_AR[r.pay_method] : ''].filter(Boolean).join(' • '), r.notes ? h('div', { class: 'muted' }, r.notes) : null),
       h('td', {}, r.price ? h('b', {}, fmtNum(r.price) + ' ' + curLabel(r.price_cur)) : h('span', { class: 'muted' }, '—'), r.price_basis ? h('div', { class: 'muted', style: 'font-size:11.5px' }, CTR_BASIS_AR[r.price_basis] || '') : null, r.price_note ? h('div', { class: 'muted', style: 'font-size:12px' }, r.price_note) : null),
       h('td', {}, h('span', { class: 'badge', style: 'background:' + (CTR_BADGE[r.status] || '#eee') }, r.status)),
       h('td', {}, fmtDate(r.created_at), r.price_by ? h('div', { class: 'muted', style: 'font-size:11.5px' }, 'سعّره: ' + r.price_by) : null),
@@ -21583,7 +21590,7 @@ async function portalContracts() {
   const rows = list.map((c) => {
     const head = h('div', { class: 'ship-h' }, h('b', {}, (KINDL[c.kind] || c.kind) + ' #' + c.id + (c.contract_no ? ' • ' + c.contract_no : '')),
       h('span', { class: 'badge', style: 'background:' + (BG[c.status] || '#eee') }, c.status));
-    const meta = h('div', { class: 'muted' }, [(c.from_place || '') + ' ← ' + (c.to_place || ''), c.qty_value ? (fmtNum(c.qty_value) + ' ' + (c.qty_unit || '')) : c.quantities, c.start_date ? (fmtDate(c.start_date) + ' — ' + fmtDate(c.end_date)) : c.duration, c.trucks_count ? c.trucks_count + ' عربية' : '', c.truck_type, c.cargo, c.company, fmtDate(c.created_at)].filter(Boolean).join(' • '));
+    const meta = h('div', { class: 'muted' }, [(c.from_place || '') + ' ← ' + (c.to_place || ''), c.qty_value ? (fmtNum(c.qty_value) + ' ' + (c.qty_unit || '')) : c.quantities, c.start_date ? (fmtDatePair(c.start_date, c.end_date)) : c.duration, c.trucks_count ? c.trucks_count + ' عربية' : '', c.truck_type, c.cargo, c.company, fmtDate(c.created_at)].filter(Boolean).join(' • '));
     const kids = [head, meta];
     if (ptTxt(c)) kids.push(h('div', { class: 'muted', style: 'font-size:12.5px' }, 'ميعاد الدفع: ' + ptTxt(c)));
     if (c.pay_method) kids.push(h('div', { class: 'muted', style: 'font-size:12.5px' }, 'السداد: ' + (CTR_PAY_AR[c.pay_method] || '') + (c.pay_days ? ' — ' + c.pay_days + ' يوم' : '')));
