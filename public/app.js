@@ -3430,7 +3430,8 @@ async function route() {
     else if (k === 'toolshub') await pageToolsHub(main);
     else if (k === 'owner-hub') await pageOwnerHub(main);
     else if (k === 'approvals' && S.meta.user.approves) await pageApprovals(main);
-    else if (k === 'orderflow' && window.DZ_ORDERFLOW) { await window.DZ_ORDERFLOW(main); return; }   // ORDER-FLOW-2026-12-29: طوابير المسار (توزيع مبيعات · وثائق · تسعير · قبول شاحنات)
+    else if (k === 'orderflow' && window.DZ_ORDERFLOW) { await window.DZ_ORDERFLOW(main); return; }
+    else if (k === 'transfers' && window.DZ_TRANSFERS) { await window.DZ_TRANSFERS(main); return; }   // TRANSFERS-SCREEN-ORPHAN: الشاشة كانت مالهاش راوت   // ORDER-FLOW-2026-12-29: طوابير المسار (توزيع مبيعات · وثائق · تسعير · قبول شاحنات)
     else if (k === 'signups' && S.meta.user.manager) await pageSignups(main);
     else if (k === 'agents' && (S.meta.user.manager || S.meta.user.finance || S.meta.user.role === 'data')) await pageAgents(main);
     else if (k === 'admin') await pageAdminHub(main);
