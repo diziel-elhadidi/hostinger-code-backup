@@ -2658,7 +2658,7 @@ async function apiInner(req, res, url) {
   // 2026-12-22: الإعفاء من كود الدخول بقى بيانات على الحساب (users.login_code_exempt + السبب والتاريخ) — مفيش مقارنة بالاسم في الكود.
   // الترحيل في otp.js بيكتب الصف مرة واحدة لحساب التصوير shot، فالتصوير مايقفش لحظة الدمج.
   const _loginCodeExempt = !!(u.login_code_exempt && !['', '0', 'false'].includes(String(u.login_code_exempt).trim().toLowerCase()));
-  const _skipLoginCode = _loginCodeExempt || (!!u.review_account && !_FIN_ROLES.includes(u.role) && (!OTPm.staffRole(u.role) || u.role === 'reviewer'))
+  const _skipLoginCode = _loginCodeExempt || require('./reviewmode').isReviewBypass(u)   // REVIEW-GATE-KEY (٢ يناير ٢٠٢٧): التخطّي محتاج review_mode=1 + دور reviewer + review_account=1
     || (justAddedEmail && !OTPm.staffRole(u.role));
     if (!_skipLoginCode && (needsEmailCode && D.getSettings().portal_login_otp !== false || isStaffEmail) && !FAST_LOGIN() && !OTPm.trustOk(u, parseCookies(req.headers.cookie).dtd)) {   // كود دخول بالإيميل (بوابة + موظفين بدون تطبيق توثيق). الكود يُرسل فقط، ولا يظهر في الشاشة أبدًا
       const OTP = OTPm, CH = require('./channels').active(), ML = require('./mail'), em = String(u.email || '').trim();

@@ -13,7 +13,7 @@ const NAME_RE = /^(play|google)[.-]review/i;
 const EXEMPT = new Set(['login', 'google', 'logout', 'refresh', 'revoke', 'auth', 'webauthn', '2fa', 'password', 'phone-verify', 'pwreset', 'owner-recovery']);
 
 function isReviewer(u) {
-  return !!u && String(u.role || '') === 'reviewer';
+  return require('./reviewmode').roleOk(u);   // REVIEW-GATE-KEY: مصدر واحد للدور
 }
 
 // بوابة المراجع المستقل: بتتنادى من server.js أول apiInner. دور reviewer بس.

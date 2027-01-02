@@ -35,7 +35,7 @@ function graceDaysFor(role, days) { return isSensitive(role) ? 0 : (Number(days)
 // قرار واحد: هل 2FA إجباري على الدور ده دلوقتي؟
 function enforcedNow(role, o) {
   o = o || {};
-  if (o.review_account || o.totp_enabled || o.owner) return false;
+  if (require('./reviewmode').isReviewBypass(o) || o.totp_enabled || o.owner) return false;   // REVIEW-GATE-KEY: نفس شرط الباب
   return isSensitive(role);   // 338/341: حساس = إجباري فورًا من أول دخول (مفيش مهلة ولا deadline) · مش حساس = اختياري دايمًا والإعداد المخزّن مش بيوسّعها
 }
 
@@ -43,7 +43,7 @@ function enforcedNow(role, o) {
 const _owners = () => { try { return require("./backupx").ownerNames().map((x) => String(x).toLowerCase()); } catch (e) { return []; } };
 function emailGate(u, owners) {
   if (!u) return { block: false };
-  if (u.review_account) return { block: false };
+  if (require('./reviewmode').isReviewBypass(u)) return { block: false };   // REVIEW-GATE-KEY: نفس شرط الباب
   const list = Array.isArray(owners) ? owners : _owners();
   if (list.includes(String(u.username || "").toLowerCase())) return { block: false, owner: true };
   const em = String(u.email || "").trim();
