@@ -628,6 +628,8 @@ function getSettings() {
   const out = _deepFreeze(_buildSettings());
   _setCache.built = _setCache.ver; _setCache.obj = out; _setCache.json = null;
   return out;
+// حارس الإقلاع المالي (أمر main ٢ يناير ٢٠٢٧): بيبذر الغايب ويصرّخ على الصفر — مرة واحدة لكل عملية.
+try { require('./moneyboot').runOnce(); } catch (e) { /* الإقلاع ما بيترفضش */ }
 }
 // نسخة قابلة للتعديل — للكود اللي بيعدّل في الإعدادات بعد قراءتها (نفس سلوك getSettings قبل ٢٠٢٧-٠١-٠١).
 function getSettingsCopy() { return JSON.parse(JSON.stringify(getSettings())); }
