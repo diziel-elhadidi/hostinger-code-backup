@@ -19,7 +19,10 @@ const DATA = { setting: null, trucks: [], trailers: [] };
 function makeStmt(sql) {
   const s = String(sql || '');
   return {
-    get: () => (s.indexOf('insure_policy_gate') >= 0 ? (DATA.setting ? { v: DATA.setting } : undefined) : null),
+    // ٢ يناير ٢٠٢٧: vatrate.js بيقرا النسبة من جدول الإعدادات بـSQL مباشر (مش getSettings)،
+    // فالفيكستشر لازم يجاوب الاستعلام ده وإلا البوالص بترفض «نسبة الضريبة مش مسجّلة».
+    get: () => (s.indexOf('insure_policy_gate') >= 0 ? (DATA.setting ? { v: DATA.setting } : undefined)
+      : (s.indexOf('FROM settings') >= 0 ? { v: '0.14' } : null)),
     all: () => (s.indexOf('FROM trucks') >= 0 ? DATA.trucks : (s.indexOf('FROM trailers') >= 0 ? DATA.trailers : [])),
     run: () => ({ changes: 0 }),
     iterate: () => [],
