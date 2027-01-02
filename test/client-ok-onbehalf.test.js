@@ -38,18 +38,28 @@ const CLIENT_MEMBER = { username: 'cl-op', name: 'مسؤول التشغيل عن
 const CLIENT_OTHER = { username: 'cl2-op', name: 'مسؤول التشغيل عند عميل تاني', role: 'portal', party: 'CL-2' };
 const CLIENT_PRINCIPAL = { username: 'cl-boss', name: 'صاحب حساب العميل', role: 'portal', party: 'CL-1' };
 
-// ---------- ١) موظف ديزل مش أدمن → مرفوض ----------
+// ---------- ١) مكتب التشغيل ومدير التشغيل → بيعدّوا (STAGE-8) ----------
+// CLIENT-ONBEHALF-PERM-INVERTED (٢ يناير ٢٠٢٧): المقارنة كانت على الاسم الخام، فـops_mgr
+// (اللي roles.view بيطبّعه لـoperations) كان بياخد ٤٠٣ والتشغيل العادي بيعدّي — شرط مقلوب.
 mk('OP-1', 'CL-1', PENDING);
-let e1 = null; try { CA.staffOnBehalf('OP-1', OPS, 'العميل مش بيرد'); } catch (e) { e1 = e; }
-ok(e1 && e1.status === 403, '١) موظف تشغيل ديزل مايقدرش يوافق بدل العميل (403)', e1 && e1.status);
-ok(row('OP-1').client_ok === PENDING, '١) والنقلة لسه بانتظار موافقة العميل — مفيش حاجة اتغيرت');
+let e1 = null; let r1 = null; try { r1 = CA.staffOnBehalf('OP-1', OPS, 'العميل مش بيرد'); } catch (e) { e1 = e; }
+ok(!e1 && r1, '١) موظف تشغيل ديزل بيوافق بالنيابة (سبب مكتوب)', e1 && e1.status);
+ok(row('OP-1').client_ok !== PENDING, '١) والنقلة اتغيرت فعلًا');
 
-let e1b = null; try { CA.staffOnBehalf('OP-1', MGR, 'العميل مش بيرد'); } catch (e) { e1b = e; }
-ok(e1b && e1b.status === 403, '١ب) مدير التشغيل في ديزل كمان مرفوض — مش أدمن', e1b && e1b.status);
+mk('OP-1B', 'CL-1', PENDING);
+let e1b = null; let r1b = null; try { r1b = CA.staffOnBehalf('OP-1B', MGR, 'العميل مش بيرد'); } catch (e) { e1b = e; }
+ok(!e1b && r1b, '١ب) مدير التشغيل كمان بيوافق — مش مرفوض', e1b && e1b.status);
+
+// الضابط السالب: أي دور تاني (مبيعات) ⇒ ٤٠٣
+mk('OP-1C', 'CL-1', PENDING);
+let e1c = null; try { CA.staffOnBehalf('OP-1C', { username: 'sal', name: 'مبيعات', role: 'sales' }, 'العميل مش بيرد'); } catch (e) { e1c = e; }
+ok(e1c && e1c.status === 403, '١ج) دور تاني (sales) ⇒ ٤٠٣', e1c && e1c.status);
+ok(row('OP-1C').client_ok === PENDING, '١ج) والنقلة لسه بانتظار — مفيش حاجة اتغيرت');
 
 // ---------- ٢) أدمن ديزل → بيعدّي، ومتسجل بالاسم والوقت و«بدل العميل» ----------
-const r2 = CA.staffOnBehalf('OP-1', ADMIN, 'العميل مالوش حساب');
-const o2 = row('OP-1');
+mk('OP-1A', 'CL-1', PENDING); // صف جديد: ١) بقت بتوافق فعلًا فمينفعش نفس الصف
+const r2 = CA.staffOnBehalf('OP-1A', ADMIN, 'العميل مالوش حساب');
+const o2 = row('OP-1A');
 ok(r2 && r2.ok && o2.client_ok === 'موافق', '٢) أدمن ديزل وافق بدل العميل', o2.client_ok);
 ok(/بدل العميل/.test(String(o2.client_ok_by || '')) && /أدمن ديزل/.test(String(o2.client_ok_by || '')), '٢) client_ok_by فيه الاسم و«بدل العميل»', o2.client_ok_by);
 ok(!!o2.client_ok_at && /بدل العميل/.test(String(o2.client_ok_note || '')), '٢) والوقت متسجل والملاحظة «بدل العميل»', { at: o2.client_ok_at, note: o2.client_ok_note });
