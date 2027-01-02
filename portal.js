@@ -837,7 +837,13 @@ function clientTripCard(c, o) {
   let wt = null;
   try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:755' }); wt = null; }
   const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
-  const planned = (o.tons != null ? +o.tons : (of_.load_gross_ton != null ? +of_.load_gross_ton : null));
+  // WEIGHT-SHOWN-AS-TONS-ON-CLIENT (البند ٤٠٥٩، ٢ يناير ٢٠٢٧): الوزن بالكيلو بيتحسب من **الوحدة المخزّنة**
+  //   على صف النقلة (calc / qty_plan) — مش بضرب أي رقم في ١٠٠٠. `o.tons` هو «الحمولة المطلوبة (طن)» بس،
+  //   وفي الحساب بالعدد/اليوم/الشهر/المبلغ المقطوع مفيش وزن بالكيلو أصلًا: الرقم اللي بيتعرض هو الكمية بوحدتها.
+  const _calc = String(o.calc || '').trim();
+  const _byWeight = _calc === '' || _calc === 'بالوزن (طن)';   // calc فاضي = سلوك قديم (الحمولة بالطن)
+  const _qtyPlan = (o.qty_plan != null && o.qty_plan !== '') ? +o.qty_plan : null;
+  const planned = !_byWeight ? null : (_qtyPlan != null ? _qtyPlan : (o.tons != null ? +o.tons : (of_.load_gross_ton != null ? +of_.load_gross_ton : null)));
   const loadedKg = wt && wt.load_weight != null ? +wt.load_weight : null;
   out.weight = {
     total_kg: loadedKg != null ? loadedKg : (planned != null ? Math.round(planned * 1000) : null),
@@ -845,6 +851,10 @@ function clientTripCard(c, o) {
     unloaded_kg: wt && wt.unload_weight != null ? +wt.unload_weight : null,
     diff_kg: wt && wt.weight_diff != null ? +wt.weight_diff : null,
     source: loadedKg != null ? 'weigh_ticket' : (planned != null ? 'plan' : null),
+    // الكمية المتفق عليها بوحدتها المخزّنة — للعميل اللي حسابه بالعدد/اليوم/الشهر (مفيش وزن يتحسب)
+    plan_qty: _qtyPlan,
+    plan_unit: (require('./meta').CALC_UNIT[_calc] || (_byWeight ? 'طن' : null)),
+    calc: _calc || null,
   };
   // ٢) المسافة: المقطوع من الإجمالي (العدّاد — مقطوعة فعلًا، مش مسافة التسعير)
   let odo = null;
