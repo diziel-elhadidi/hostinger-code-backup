@@ -203,7 +203,9 @@ function reviewCodeOk(row, code) {
 }
 // بترجع {ok:false, error, need_review_code:true} لو الحساب تجريبي ومحتاج الكود الثابت
 function reviewGate(row, b) {
-  if (!row || !row.review_account) return { ok: true };
+  // REVIEW-GATE-KEY (٢ يناير ٢٠٢٧): الباب مش بيفتح بمجرد العلامة على الصف — لازم review_mode + دور reviewer.
+  // من غير المفتاح: الحساب بيمشي مسار الـ2FA العادي (أشد)، فالحالة مقفولة مش مفتوحة.
+  if (!row || !require('./reviewmode').isReviewBypass(row)) return { ok: true };
   if (row.totp_enabled) return { ok: true };            // لو الحساب التجريبي مفعّل تطبيق توثيق، كود التطبيق كافي
   const S = D.getSettings() || {};
   if (!S.twofa_review_code) return { ok: true };
@@ -230,7 +232,7 @@ function userView(row, P = policy()) {
   const cls = classIn(row.role, P);
   const g = row.totp_enabled ? null : graceUntil(row, P);
   let state;
-  if (row.review_account) state = 'review';
+  if (require('./reviewmode').isReviewBypass(row)) state = 'review';   // REVIEW-GATE-KEY: الحالة من نفس الموديول
   else if (row.totp_enabled) state = 'on';
   else if (cls === 'mandatory' && enforcedRow(row, P)) state = 'overdue';
   else if (cls === 'mandatory') state = 'waiting';

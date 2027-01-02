@@ -39,5 +39,23 @@ t('roleOk(operations)=false', RM.roleOk({ role: 'operations' }) === false);
 // ٥) لو getSettings وقع ⇒ مقفول (فشل مقفول)
 t('getSettings بيرمي ⇒ مقفول', (() => { stub.getSettings = () => { throw new Error('x'); }; return RM.isReviewBypass(reviewer) === false; })());
 
+
+// ===== ٦) ضوابط بنيوية: مفيش باب تاني بيتفتح من غير reviewmode =====
+const fs = require('fs');
+const P = (f) => path.join(__dirname, '..', f);
+const read = (f) => fs.readFileSync(P(f), 'utf8');
+const has = (f, s) => read(f).includes(s);
+const noMore = (f, s) => !read(f).includes(s);
+
+t('twofa.reviewGate بيمر على reviewmode', has('twofa.js', "!require('./reviewmode').isReviewBypass(row)"));
+t('twofa: الشرط القديم (علامة لوحدها) اتشال', noMore('twofa.js', "if (!row || !row.review_account) return { ok: true };"));
+t('twofa: state=review من نفس الموديول', has('twofa.js', "if (require('./reviewmode').isReviewBypass(row)) state = 'review';"));
+t('server: إعفاء الإيميل بيمر على reviewmode', has('server.js', "!_highNoEmail && !require('./reviewmode').isReviewBypass(u)"));
+t('server: الإعفاء القديم للإيميل اتشال', noMore('server.js', "!_highNoEmail && !u.review_account &&"));
+t('sec2fa: enforcedNow بيمر على reviewmode', has('sec2fa.js', "require('./reviewmode').isReviewBypass(o) || o.totp_enabled"));
+t('sec2fa: emailGate بيمر على reviewmode', has('sec2fa.js', "if (require('./reviewmode').isReviewBypass(u)) return { block: false };"));
+t('reviewgate: الدور من الموديول', has('reviewgate.js', "return require('./reviewmode').roleOk(u);"));
+t('مفيش شرط review_account خام في server.js غير play-review', (read('server.js').match(/!u\.review_account/g) || []).length === 0);
+
 console.log('COUNTER ok=' + ok + ' bad=' + bad);
 process.exit(bad ? 1 : 0);
