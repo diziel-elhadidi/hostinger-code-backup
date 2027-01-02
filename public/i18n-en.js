@@ -21734,5 +21734,9 @@ window.I18N_EN={
   "»، وحالتها دلوقتي «":"», and its status now is «",
   "». سجّل المرحلة اللي قبلها الأول، أو راجع حالة النقلة مع المكتب.":"». Record the previous stage first, or check the trip status with the office.",
   "تحصيل يدوي بانتظار الاعتماد":"Manual collection awaiting approval",
-  "— بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.":"— awaiting accounts approval. It does not count against the client limit until approved."
+  "— بانتظار اعتماد الحسابات. مش بيتحسب في حد العميل غير بعد الاعتماد.":"— awaiting accounts approval. It does not count against the client limit until approved.",
+  "راجع سبب الرفض وارفع بديل":"Check the rejection reason and upload a replacement",
+  "ارفعه على ملف العميل":"Upload it on the client file",
+  "اعتمده من طابور مراجعة الوثائق":"Approve it from the document review queue",
+  "سجّل نوع العميل على ملفه (فرد أو شركة)":"Record the client type on the file (individual or company)"
 };
