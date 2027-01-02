@@ -1,6 +1,8 @@
 'use strict';
 // ============================================================================
-// test/bol-print-follows-role.test.js — BOL-PRINT-BY-ROLE على عقد الست نسخ
+// test/bol-print-follows-role.test.js — BOL-PRINT-BY-ROLE على عقد الأربع نسخ
+//   BOL-COPIES-FOUR — قرار محمد ٢ يناير ٢٠٢٧: ٤ نسخ رسمية بدل ٦ (client · carrier · consignee · agent).
+//   النسخ التانية (staff/receiver/internal/owner/driver/diesel) لسه معرّفة في COPIES ومش ضمن المجموعة الرسمية.
 //   ٢٩ ديسمبر ٢٠٢٦: الدفعة غيّرت العقد من ٣ نسخ (client/owner/carrier) لست نسخ
 //   بأكواد: عميل BOL-C-v1 · مشغّل BOL-S-v1 · وكيل BOL-A-v1 · ستاف BOL-T-v1
 //   · مستلم BOL-R-v1 · إداري BOL-I-v1 — والنسخة بتتحدد من دور اللي بيطبع.
@@ -15,17 +17,17 @@ const PORTAL = N.read('portal.js');
 const DRIVER = N.read('driver.js');
 const BOLSVC = N.read('bol.js');
 
-const CODES = { client: 'BOL-C-v1', carrier: 'BOL-S-v1', agent: 'BOL-A-v1', staff: 'BOL-T-v1', receiver: 'BOL-R-v1', internal: 'BOL-I-v1' };
+const CODES = { client: 'BOL-C-v1', carrier: 'BOL-S-v1', consignee: 'BOL-R-v1', agent: 'BOL-A-v1' };   // BOL-COPIES-FOUR — قرار محمد ٢ يناير ٢٠٢٧: ٤ نسخ رسمية بدل ٦. النسخ التانية لسه معرّفة في الكود ومش ضمن المجموعة الرسمية.
 
 try {
   // ١) العقد: ست نسخ + كود كل نسخة
   const SET = B.BOL_COPY_SET;
-  N.ok(Array.isArray(SET) && SET.length === 6, '١) عقد الطباعة ست نسخ', SET);
+  N.ok(Array.isArray(SET) && SET.length === 4, '١) عقد الطباعة أربع نسخ', SET);
   for (const k of Object.keys(CODES)) {
     N.ok(SET.includes(k), '٢) النسخة «' + k + '» ضمن الست', SET);
     N.ok(B.BOL_COPIES[k] && B.BOL_COPIES[k].doc === CODES[k], '٣) كود نسخة ' + k + ' = ' + CODES[k], B.BOL_COPIES[k] && B.BOL_COPIES[k].doc);
   }
-  N.ok(new Set(Object.values(CODES)).size === 6, '٤) الأكواد الستة مختلفة عن بعضها');
+  N.ok(new Set(Object.values(CODES)).size === 4, '٤) الأكواد الأربعة مختلفة عن بعضها');
   N.ok(B.BOL_COPIES.receiver.doc === B.BOL_COPIES.consignee.doc, '٥) نسخة المستلم والمناديب بنفس الكود (مش كود العميل)');
 
   // ٢) كل نسخة بتطبع بكودها فعلًا (رندر حقيقي)
