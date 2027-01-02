@@ -141,6 +141,13 @@ setTimeout(() => { console.log('✗ x STAFF-ACCOUNT-NO-SCREEN: HARD TIMEOUT'); p
     const opts = sel ? Array.from(sel.options).map((o) => o.value).filter(Boolean) : [];
     ok(opts.length >= 3 && opts.indexOf('sales') >= 0, '١٦) الدور من قايمة أدوار حقيقية (مش خانة كتابة)', opts.join(','));
     ok(rendered.indexOf('ولو الحساب فشل، الموظف مايتعملش') >= 0, '١٧) الشاشة بتقول إن الفشل مايسيبش نص حساب', rendered.slice(0, 200));
+    // STAFF-ACCOUNT-PW-LOOK: العين/النسخ جوه خانة كلمة السر · وشريط القوة مش ظاهر فاضي
+    const _pwIn = w.document.querySelector('.dz-staff-acct input[type=password]');
+    const _pwBox = _pwIn ? _pwIn.closest('.dz-pw-in') : null;
+    const _toolsIn = _pwBox ? _pwBox.querySelector('.dz-pwtools') : null;
+    ok(!!_pwBox && !!_toolsIn, '١٨) زراير العين والنسخ جوه خانة كلمة السر مش برّاها', _pwBox ? _pwBox.outerHTML.slice(0, 120) : null);
+    const _barEl = _pwBox ? Array.from(_pwBox.children).find((el) => el.tagName === 'DIV' && /height:\s*6px/.test(String(el.getAttribute('style') || ''))) : null;
+    ok(!_barEl || _barEl.style.display === 'none', '١٩) شريط قوة الباسورد مش ظاهر وهو فاضي', _barEl && _barEl.getAttribute('style'));
     try { w.close(); } catch (e) { }
   } catch (e) {
     bad++; console.log('✗ x STAFF-ACCOUNT-NO-SCREEN: استثناء — ' + (e && e.message));

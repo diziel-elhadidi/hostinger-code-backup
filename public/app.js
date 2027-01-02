@@ -4958,13 +4958,16 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     const _acct = (key === 'employees' && creating) ? (() => {
       const un = h('input', { placeholder: 'مثال: ahmed.hassan', dir: 'ltr', 'aria-label': 'اسم المستخدم' });
       const pw = h('input', { type: 'password', dir: 'ltr', 'aria-label': 'كلمة السر', autocomplete: 'new-password' });
+      // العين والنسخ بتوع النظام بيتحطوا بعد الحقل — بنلفّه في صندوق عشان يقعدوا **جوه** الخانة زي باقي الشاشات
+      const pwBox = h('div', { class: 'dz-pw-in', style: 'display:flex;align-items:center;gap:4px;border:1px solid var(--line,#d5dbe0);border-radius:8px;background:#fff;padding:0 8px' }, pw);
+      pw.style.cssText += ';border:0;background:transparent;box-shadow:none;flex:1;min-width:0';
       const rl = h('select', { 'aria-label': 'الدور' }, h('option', { value: '' }, '— اختر الدور —'),
         Object.entries(Object.assign({}, S.meta.roles || {})).filter(([r]) => r !== 'driver' && !(S.meta.roles_disabled || []).includes(r)).map(([r, l]) => h('option', { value: r }, l)));
       const node = h('section', { class: 'lsec dz-staff-acct' }, h('h4', { class: 'lsec-h' }, 'حساب الدخول (اختياري)'),
         h('div', { class: 'grid lgrid' },
           h('div', { class: 'field' }, h('label', {}, 'اسم المستخدم'), un),
           h('div', { class: 'field' }, h('label', {}, 'الدور'), rl),
-          h('div', { class: 'field' }, h('label', {}, 'كلمة السر'), pw)),
+          h('div', { class: 'field' }, h('label', {}, 'كلمة السر'), pwBox)),
         h('div', { class: 'muted', style: 'font-size:12px' }, 'لو مليت الخانات دي، بيتعمل حساب دخول للموظف مع سجله في خطوة واحدة — ولو الحساب فشل، الموظف مايتعملش.'));
       return { un, pw, rl, node };
     })() : null;
@@ -4990,7 +4993,22 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
         !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row), incidentActionsBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn], h('div', { class: 'rec-foot' }, err));
     // STAFF-ACCOUNT-NO-SCREEN: الخانة تتحط **جوه** كارت الفورم تحت الحقول — مش فوق العنوان
-    if (_acct) { const _mb = document.querySelector('.modal.rec .modal-b'); if (_mb) _mb.appendChild(_acct.node); }
+    if (_acct) {
+      const _mb = document.querySelector('.modal.rec .modal-b'); if (_mb) _mb.appendChild(_acct.node);
+      // STAFF-ACCOUNT-PW-LOOK: العين والنسخ جوه الحقل · وشريط قوة الباسورد مايظهرش وهو فاضي
+      const _fix = () => {
+        const _cell = _acct.pw.closest('.field'); if (!_cell) return;
+        const _box = _cell.querySelector('.dz-pw-in');
+        const _tools = _cell.querySelector('.dz-pwtools');
+        const _scope = _box || _cell;
+        const _bar = Array.from(_scope.children).find((el) => el.tagName === 'DIV' && /height:\s*6px/.test(String(el.getAttribute('style') || '')));
+        const _hint = Array.from(_scope.children).find((el) => el !== _acct.pw && el.classList && el.classList.contains('muted'));
+        const _sync = () => { const _has = !!String(_acct.pw.value || ''); if (_bar) _bar.style.display = _has ? '' : 'none'; if (_hint) _hint.style.display = _has ? '' : 'none'; };
+        if (!_acct.pw.dataset.dzPwSync) { _acct.pw.dataset.dzPwSync = '1'; _acct.pw.addEventListener('input', _sync); }
+        _sync();
+      };
+      setTimeout(_fix, 0);
+    }
   }
   draw();
   if (openCode) {   // فتح سجل أو نموذج جديد من الرابط، ثم تنظيف الرابط حتى لا يُعاد فتحه بعد الحفظ
