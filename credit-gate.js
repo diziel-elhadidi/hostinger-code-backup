@@ -194,6 +194,19 @@ function evaluate(clientCode, value, opts) {
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
+  // CREDIT-ALLOWED-ADMIN-GATE (قرار محمد ٢ يناير ٢٠٢٧: «اقفل بند الأجل، يفتح بصلاحية من الأدمن»):
+  //   قبل كده مسار «موافقة تأخير المستحقات» كان بيعدّي **حتى مع حد ائتماني صفر** ⇒ الحد مش بيمنع الآجل فعلًا.
+  //   دلوقتي أي آجل لعميل مش مفعّل له `credit_allowed` بيترفض هنا — قبل مسار الموافقة، فمفيش استثناء يعدّي.
+  if (terms === 'credit') {
+    let _ca = false;
+    try { _ca = require('./creditallowed').isAllowed(clientCode); } catch (e) { _ca = false; }   // فشل القراءة = مقفول
+    if (!_ca) {
+      return { ok: false, blocked: true, over: false, warn: false, info: false, limit, open, order, after, terms: 'credit',
+        credit: 0, code: 'CREDIT_NOT_ALLOWED', client: clientCode, client_name: p.name || clientCode,
+        message: 'الآجل مقفول للعميل ' + (p.name || clientCode) + ' — مفيش صلاحية آجل مفعّلة. الأدمن بس هو اللي يفعّلها من شاشة العميل.',
+        status: p.credit_status || null };
+    }
+  }
   // قرار محمد ٢٥ ديسمبر ٨:٢٩م: الكاش/عند التسليم دايمًا يعدّي — مفيش مخاطرة آجل، فمنقراش حد العميل خالص.
   // ٣٠ ديسمبر ٢٠٢٦ (محمد: «الكاش الأول» + «افتراضي صفر ائتمان» — عبر main): شرط الدفع **غير المحدد = كاش**.
   //   البوابة الائتمانية على الآجل بس: 'unknown' و'cash' مابيقراوش حد العميل خالص،
