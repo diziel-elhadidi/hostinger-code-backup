@@ -335,7 +335,7 @@ function computeAll(opts) {
   // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، لتظهر في شاشة العمليات
   let drvSess = new Map();
   try { drvSess = new Map(D.db.prepare("SELECT op, moving_sec, unknown_gap_minutes, started_at, status FROM drv_sessions WHERE id IN (SELECT MAX(id) FROM drv_sessions GROUP BY op)").all().map(r => [r.op, r])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:298' }); drvSess = new Map(); }
-  const loadPhotos = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(LOAD_KIND).map(r => [r.ref_code, r.c]));
+  const loadPhotos = require('./loadphotos').mapAll();   // DRIVER-PHOTO-TWO-PATHS-SILENT: مرفق «صور التحميل» + صور مرحلة التحميل من أحداث المراحل (كان بيقرا مكان واحد)
   // D26: أول وقت بداية فعلية مسجل على النقلة — أساس رسوم الإلغاء (وإن لم يوجد، نستخدم الحالة)
   const movedAt = new Map(D.db.prepare("SELECT op, MIN(event_at) t FROM op_stage_events WHERE COALESCE(void,0)=0 GROUP BY op").all().map(r => [r.op, r.t]));
   // D25: نوع العربية لكل نقلة — للمعادلة (المسافة × الوقت × نوع العربية × المعامل)
