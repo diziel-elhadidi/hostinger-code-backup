@@ -54,9 +54,15 @@ function cfg(over, settings) {
     return n;
   };
   const pick = (k, ov) => need(k, ov);
+  // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): «التأمين يبعد عن المالك دلوقتي خالص».
+  //   مفتاح واحد (owner_insurance_on، افتراضي مقفول). الحقل والمعدل بيفضلوا في الموديل،
+  //   والنسبة بتتقفل على صفر — ترجع لما يبقى فيه بوليصة حقيقية.
+  // COMPANY-INSURANCE-SEPARATE: مفتاح تأمين الشركة مستقل عن مفتاح المالك (owner_insurance_on).
+  const insOn = (() => { const v = (o.ins_on != null ? o.ins_on : S.company_insurance_on); return /^(on|true|1|yes|نعم)$/i.test(String(v == null ? 'on' : v).trim()); })();
   return {
     owner: pick('truck_pct', o.owner, RD.DEFAULT_TRUCK_PCT),                  // نصيب المالك من B
-    ins_reserve: pick('insurance_reserve_pct', o.ins_reserve, RD.DEFAULT_INSURANCE_RESERVE_PCT),
+    ins_on: insOn,
+    ins_reserve: insOn ? pick('insurance_reserve_pct', o.ins_reserve, RD.DEFAULT_INSURANCE_RESERVE_PCT) : 0,
     // نسبة ديزل: مفتاح واحد مقروء بترتيب — diesel_pct (الرسمي) ثم commission_pct ثم diesel_commission_pct القديم.
     //   التلاتة كانوا موجودين في الكود بنسب مختلفة (٠٫٠٧ / ٠٫٠٧ / ٠٫٠٨) — أي واحد مسجّل في الإعدادات بيفضل شغال.
     diesel: need('diesel_pct', o.diesel != null ? o.diesel
@@ -68,7 +74,7 @@ function cfg(over, settings) {
     vat: pick('vat_rate', o.vat),
     // التأمينات نسبة أو مبلغ ثابت لكل نقلة.
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
-    ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
+    ins_fixed: (() => { if (!insOn) return 0; const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
     // مفتاح صريح للتأمين: صفر مسموح بس لما يتقال صريح. غيابه = التأمين شغال.
     // ١ يناير ٢٠٢٧ (قرار محمد): العميل بيدفع ١٠٣٪ دايمًا. لو التأمين مقفول، الـ١٣٪ بتتحوّل لمين؟
     //   ins_off_share: 'diesel' (الافتراضي — صافي ديزل يبقى ٨٪ + ١٣٪) · 'owner'. القيمة 'client' اتشالت
@@ -81,8 +87,8 @@ function cfg(over, settings) {
     // MONEY-PCT-BASIS (قرار محمد ١ يناير ٢٠٢٧ عبر main): 'paid' = الافتراضي — النسب على المدفوع.
     //   'pre' و'legacy' فاضلين للمقارنة والتشخيص بس.
     basis: (() => { const v = String((o.basis != null ? o.basis : (S.money_pct_basis != null ? S.money_pct_basis : 'm436')) || '').trim().toLowerCase(); return (v === 'paid' || v === 'pre' || v === 'm436') ? v : 'm436'; })(),
-    ins_off: String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim() === '1'
-      || String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim().toLowerCase() === 'true',
+    ins_off: !insOn ? true : (String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim() === '1'
+      || String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim().toLowerCase() === 'true'),
   };
 }
 
@@ -161,8 +167,11 @@ function build(ownerPrice, opts) {
     //   تأمين ١٣٬٣٩٠ · ديزل ٨٬٠١٠. قبل كده كان التأمين ١٣٪ × B = ١٣٬٠٠٠ وديزل ٨٬٤٠٠ (فرق ٣٩٠).
     const admin = r2(B * c.admin);
     const _T = r2(B + admin);
-    const ownerShare = r2(B * c.owner);              // المالك = ٨٠٪ × الناولون
-    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(ownerShare * c.agent)) : 0;
+    // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس (مفيش تأمين عليه)،
+    //   والوكيل بند تكلفة ٢٪ × الناولون (أو المبلغ المتسجل). مثال محمد بالحرف:
+    //   ناولون ١٠٬٠٠٠ ⇒ عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · وكيل ٢٠٠ · ديزل ٨٠٠.
+    const ownerShare = r2(B * r2(1 - c.diesel));     // المالك = الناولون − عمولة ديزل
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
     const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(_T * c.ins_reserve));
     const dieselTotal = r2(_T - ownerShare - _insAmt - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
     const commissionNet = r2(dieselTotal - admin);
@@ -178,7 +187,7 @@ function build(ownerPrice, opts) {
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal,
       extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent,
       warnings: (() => {
@@ -213,7 +222,7 @@ function build(ownerPrice, opts) {
       truck: P, owner: P, base_b: B, diff: r2(_T - P), client_price: _T, insurance_reserve: insuranceReserve,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, admin, diesel_plus_admin: dieselTotal,
       agent, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
-      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: [] };
   }
@@ -250,7 +259,7 @@ function build(ownerPrice, opts) {
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     admin, diesel_plus_admin: dieselTotal,
     agent, extras, pre_vat: preVat, vat, total,
-    pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
     has_agent: hasAgent, warnings,
   };
@@ -307,9 +316,10 @@ function split(clientPrice, ownerPrice, opts) {
     //   ديزل = الباقي. أي فصال بينزل على ديزل، والمالك والوكيل والتأمين ما بينزلوش.
     const _ownerExp = r2(Math.max(0, +o.ownerExpenses || 0));
     const admin = r2(B * c.admin);
-    const owner = r2(B * c.owner);                            // المالك = ٨٠٪ × الناولون
-    // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × نصيب المالك
-    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(owner * c.agent)) : 0;
+    // قرار محمد ٢٨٢ (٢ يناير ٢٠٢٧ ٦:٣٨ص): المالك = الناولون − عمولة ديزل بس، والتأمين بعيد عنه خالص.
+    const owner = r2(B * r2(1 - c.diesel));                   // المالك = الناولون − عمولة ديزل
+    // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × الناولون
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(B * c.agent)) : 0;
     const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
     const dieselTotal = r2(T - owner - _insAmt - agent);       // ديزل = الباقي
     const commissionNet = r2(dieselTotal - admin);
@@ -332,7 +342,7 @@ function split(clientPrice, ownerPrice, opts) {
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: _marginWarn };
   }
@@ -371,7 +381,7 @@ function split(clientPrice, ownerPrice, opts) {
       insurance_reserve: insuranceReserve, agent, admin, admin_base: _admBase,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
-      pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+      pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
       has_agent: hasAgent, warnings: [] };
   }
@@ -436,7 +446,7 @@ function split(clientPrice, ownerPrice, opts) {
     insurance_reserve: insuranceReserve, agent, admin, admin_base: adminBase,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
-    pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    pct: { owner: r2(1 - c.diesel), admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
     has_agent: hasAgent, warnings,
   };

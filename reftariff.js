@@ -22,7 +22,10 @@ const STEP = 25;
 const NOTE = 'تعريفة مرادكو المعتمدة — عربية فرش ٤٠ طن، سعر النقلة كاملة بدون ضريبة';
 
 // كل صف: الاسم الرسمي · المسافة (OSRM على الطرق الفعلية) · سعر العرض · أسماء بديلة للوجهة
-const ROWS = [
+// REFTARIFF-FROM-SETTINGS (قرار محمد ٢٨٤ · ٢ يناير ٢٠٢٧ — «أيوه» على تطبيق جدول ٤٠ طن من الإعداد):
+//   الجدول بيتقرا من settings.reftariff_rows (مصفوفة JSON). اللي تحت **بذرة افتراضية بس** —
+//   أي تعديل من الإعداد بيغلبها، والكود مابيقفلش الأرقام.
+const SEED_ROWS = [
   { name: 'مسطرد', km: 107.2, price: 16675, alias: ['مسطرد', 'المسطرد'] },
   { name: 'عرابي — القاهرة', km: 113.6, price: 17325, alias: ['عرابي — القاهرة', 'عرابي القاهرة', 'عرابى القاهرة', 'عرابي'] },
   { name: 'المنصورة', km: 89.3, price: 14000, alias: ['المنصورة', 'منصورة'] },
@@ -38,6 +41,25 @@ const ROWS = [
 
 const ORIGIN_ALIAS = ['الصالحية الجديدة', 'الصالحية', 'صالحية', 'الصالحيه الجديده', 'الصالحيه'];
 const TRUCK_ALIAS = ['تريلا فرش (سطحة)', 'تريلا فرش', 'فرش'];
+
+// الصفوف السارية: من الإعداد لو موجودة وصالحة، وإلا البذرة. صف بلا اسم أو بلا سعر موجب بيتشال.
+function rows() {
+  try {
+    const D = require('./db');
+    const raw = (D.getSettings() || {}).reftariff_rows;
+    const o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(o) && o.length) {
+      const out = o.map((r) => ({
+        name: String((r && r.name) || '').trim(),
+        km: Number(r && r.km) || 0,
+        price: Number(r && r.price) || 0,
+        alias: Array.isArray(r && r.alias) && r.alias.length ? r.alias.map((a) => String(a)) : [String((r && r.name) || '')],
+      })).filter((r) => r.name && r.price > 0);
+      if (out.length) return out;
+    }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'reftariff.js:rows' }); }
+  return SEED_ROWS;
+}
 
 function norm(s) {
   return String(s == null ? '' : s).trim().toLowerCase()
@@ -74,7 +96,7 @@ function lookup(input) {
   if (+i.tons !== TONS) return null;
   const to = norm(i.to_place);
   if (!to) return null;
-  for (const r of ROWS) {
+  for (const r of rows()) {
     if (!matchList(r.alias, i.to_place)) continue;
     const p = indicative(r.price);
     return {
@@ -93,5 +115,5 @@ function forEstimate(input, engine) {
   return typeof engine === 'function' ? engine() : null;
 }
 
-module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS, lookup, indicative, forEstimate, round25, norm, spread };
+module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS: SEED_ROWS, SEED_ROWS, rows, lookup, indicative, forEstimate, round25, norm, spread };
 
