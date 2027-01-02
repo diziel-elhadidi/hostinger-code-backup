@@ -6582,7 +6582,14 @@ async function handle(req, res) {
   // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { require('./procsafe').note('swallowed_read', e0, { where: 'server.js:6222' }); } } let _isTestU = false, _sessParty = '', _sessUser = ''; try { const _u1 = getUser(req); _isTestU = !!(_u1 && D.isTestVal(_u1.is_test)); _sessParty = String((_u1 && _u1.party) || ''); _sessUser = String((_u1 && (_u1.username || _u1.name)) || ''); } catch (e1) { _isTestU = false; _sessParty = ''; }
-      await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', is_test: _isTestU, party: _sessParty, username: _sessUser, lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) {
+      await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', is_test: _isTestU, party: _sessParty, username: _sessUser, lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => {
+        // TEST-VIEW-WIRING (٢ يناير ٢٠٢٧): ?show_test=1 كان بيوصل لـscope.testAllowed بس، وفلتر SQL
+        //   (db.showTest) مابيقراهوش — فصفوف التيست كانت بتتشال قبل ما الـscope يشوفها، والعلم يبقى
+        //   ميت حتى للأدمن. هنا العلم بيتحول لـD.withTest للطلب كله، للأدمن بس (نفس شرط scope.testAllowed).
+        let _adm = false;
+        try { const _u2 = getUser(req); _adm = !!(_u2 && String(_u2.role || '') === 'admin'); } catch (e) { _adm = false; }
+        return (_st === '1' && _adm) ? D.withTest(() => api(req, res, url)) : api(req, res, url);
+      }); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) {
       // ٢٨ ديسمبر ٢٠٢٦ (بند todo-01M9ZFAV9V3MHCXS418EF0FA7F): `/landing-knowledge.json` كان ٤٠٤ على برود —
       // الملف في جذر الريبو مش في public/، فمساعد صفحة الطلب كان بيشتغل بلا معرفة. الراوت بيرجّعه زي ما هو.
       if (url.pathname === '/landing-knowledge.json' && req.method === 'GET') {
