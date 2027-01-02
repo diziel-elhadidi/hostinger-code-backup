@@ -279,6 +279,22 @@ function newSession(userId, ckName, days) { try { clearInitialPassword(userId); 
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
+// SSO-STAFF-HANDOFF (٢ يناير ٢٠٢٧، أمر main): الموظف بيدخل مرة واحدة. الموقع بيطلّع تيكت لمرة واحدة والتطبيق
+//   بيستبدله بجلسة بدل ما يسأله الدخول تاني. التيكت: ٦٠ ثانية · مربوط بالمستخدم + الجهاز (IP + User-Agent) +
+//   الجلسة اللي طلبه · يُحرق أول استعمال · وبيسقط لو الجلسة الأصلية اتقفلت. القيمة الخام عمرها ما تتكتب في لوج.
+const SSO_TTL_MS = 60000, SSO_MAX = 300;
+const SSO_TICKETS = new Map();   // sha256(ticket) → {uid, ip, ua, sess, exp}
+const ssoHash = (t) => crypto.createHash('sha256').update(String(t || '')).digest('hex');
+function ssoPrune() { const n = Date.now(); for (const [k, v] of SSO_TICKETS) if (v.exp <= n) SSO_TICKETS.delete(k); while (SSO_TICKETS.size > SSO_MAX) SSO_TICKETS.delete(SSO_TICKETS.keys().next().value); }
+function ssoIssue(uid, ip, ua, sess) { ssoPrune(); const t = crypto.randomBytes(24).toString('hex'); SSO_TICKETS.set(ssoHash(t), { uid, ip, ua, sess, exp: Date.now() + SSO_TTL_MS }); return t; }
+function ssoBurn(t, ip, ua) {
+  const k = ssoHash(t), v = SSO_TICKETS.get(k);
+  if (!v) return { err: 'invalid' };
+  if (v.exp <= Date.now()) { SSO_TICKETS.delete(k); return { err: 'expired' }; }
+  if (String(v.ip) !== String(ip) || String(v.ua) !== String(ua)) { SSO_TICKETS.delete(k); return { err: 'device' }; }
+  SSO_TICKETS.delete(k);   // الحرق قبل أي شغل تاني — ممنوع يتستخدم مرتين
+  return { ok: true, uid: v.uid, sess: v.sess };
+}
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
 function rateHit(k, max) { const now = Date.now(); let r = rateMap.get(k); if (!r || now - r.t >= 60000) { r = { n: 0, t: now }; rateMap.set(k, r); if (rateMap.size > 5000) for (const [kk, v] of rateMap) if (now - v.t >= 60000) rateMap.delete(kk); } r.n++; return r.n > max; }
@@ -2681,6 +2697,30 @@ async function apiInner(req, res, url) {
     return send(res, 200, CG.publicCatalog(), { 'Cache-Control': 'public, max-age=300' }), true;
   }
   if (await require('./documents').agentRoute({ req, res, url, p, method, send })) return;   // مستودع المستندات: واجهة الوكلاء بالتوكن (وليس جلسة مستخدم)
+  // ===== SSO-STAFF-HANDOFF (٢ يناير ٢٠٢٧): الموظف يدخل مرة واحدة — الموقع بيسلّم التطبيق جلسته =====
+  if (p[0] === 'sso' && p[1] === 'staff-ticket' && method === 'POST') {
+    if (rateHit('sso-ticket|' + clientIp(req), 20)) throw new HttpErr(429, 'طلبات كثيرة، انتظر دقيقة');
+    const u = getUser(req);
+    if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
+    if (EXT_ROLES_CK.includes(u.role)) throw new HttpErr(403, 'ده حساب بوابة، مش حساب موظف', { code: 'SSO_STAFF_ONLY' });
+    const ck = parseCookies(req.headers.cookie);
+    const sess = ck.sid || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    const ticket = ssoIssue(u.id, clientIp(req), String(req.headers['user-agent'] || '').slice(0, 200), sess);
+    return send(res, 200, { ticket, expires_in: Math.round(SSO_TTL_MS / 1000), exchange: '/api/sso/exchange' }), true;
+  }
+  if (p[0] === 'sso' && p[1] === 'exchange' && method === 'POST') {
+    if (rateHit('sso-ex|' + clientIp(req), 30)) throw new HttpErr(429, 'طلبات كثيرة، انتظر دقيقة');
+    const b = await readBody(req, 4000);
+    const r = ssoBurn(String(b.ticket || ''), clientIp(req), String(req.headers['user-agent'] || '').slice(0, 200));
+    if (!r.ok) throw new HttpErr(401, r.err === 'expired' ? 'التيكت انتهت مدتها — سجّل الدخول تاني' : r.err === 'device' ? 'التيكت مش من نفس الجهاز' : 'التيكت غير صالحة', { code: 'SSO_' + String(r.err).toUpperCase() });
+    const su = sessUser(r.sess);   // الجلسة الأصلية اتقفلت ⇒ التيكت تسقط معاها
+    if (!su || su.id !== r.uid) throw new HttpErr(401, 'الجلسة الأصلية اتقفلت — سجّل الدخول تاني', { code: 'SSO_SESSION_GONE' });
+    const AT = require('./authtok');
+    const dv = String(b.device || 'staff-app').slice(0, 64);
+    const at = AT.accessToken(su.id, dv), rt = AT.mintRefresh(su.id, dv);
+    D.audit(su.username || 'sso', 'sso_staff_exchange', 'auth_tokens', String(su.id), { device: dv });
+    return send(res, 200, { access_token: at.token, token_type: 'Bearer', expires_in: AT.ACCESS_MIN * 60, refresh_token: rt }), true;
+  }
   if (p[0] === 'auth' && method === 'POST' && (p[1] === 'refresh' || p[1] === 'revoke')) {   // 2026-12-13: refresh token (عقد v1.4 §16)
     if (rateHit('auth|' + clientIp(req), 60)) throw new HttpErr(429, 'طلبات كثيرة، انتظر دقيقة');
     const AT = require('./authtok'); const b = await readBody(req, 4000); const dv = String(b.device || '').slice(0, 64);
@@ -6785,7 +6825,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, acctArea, KNOWN_AREAS };   // acctArea/KNOWN_AREAS للاختبار: نفس الحارس اللي المسار بينده   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, acctArea, KNOWN_AREAS, SSO_TICKETS };   // acctArea/KNOWN_AREAS للاختبار: نفس الحارس اللي المسار بينده   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق

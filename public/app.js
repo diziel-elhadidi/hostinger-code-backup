@@ -3624,7 +3624,15 @@ async function boot() {
   //   وممنوع تتقذف على /app/staff/ — ده اللي كان بيخلي /client/ تفتح تطبيق الستاف بدل بوابة العميل.
   if (APP === 'client' && m.app && m.app !== 'client') { showEntry(); return; }
   const to = SITE ? (!m.applicant && (m.app === 'staff' || m.app === 'driver' || m.app === 'agent') ? m.app : '') : (m.app && m.app !== APP && APP !== 'client' ? m.app : '');
-  if (to) { location.replace('/' + to + '/' + (to === 'staff' && after ? '#/tracking/' + encodeURIComponent(after) : '')); return; }
+  if (to) {
+    // SSO-STAFF-SINGLE-LOGIN (٢ يناير ٢٠٢٧): الموظف يدخل مرة واحدة. بدل ما نقذفه على التطبيق يسأله تاني،
+    //   بناخد تيكت لمرة واحدة (٦٠ ثانية، مربوطة بالجهاز) والتطبيق يستبدلها بجلسة. لو التيكت فشلت، المسار القديم.
+    if (to === 'staff' && SITE) {
+      try { const _tk = await api('sso/staff-ticket', { method: 'POST' });
+        if (_tk && _tk.ticket) { location.replace('/app/staff/?sso=' + encodeURIComponent(_tk.ticket) + (after ? '#/tracking/' + encodeURIComponent(after) : '')); return; }
+      } catch (e) { }   // فشل التيكت مش بيمنع الدخول — بترجع للتحويل العادي
+    }
+    location.replace('/' + to + '/' + (to === 'staff' && after ? '#/tracking/' + encodeURIComponent(after) : '')); return; }
   if (m.user.must_change) { S.after = after; return forcePw(); } S.tmpPw = null;
   if (m.user.twofa_info && m.user.twofa_info.enforced) return forced2fa();
   if (m.applicant) { assistRemove(); return applicantApp(); }
