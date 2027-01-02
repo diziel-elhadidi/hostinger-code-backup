@@ -4318,6 +4318,34 @@ function attachLedgerMore(main) {
   main.append(bar);
 }
 
+// TRIP-RECEIVER-NAME-EMPTY-WARNING (٢ يناير ٢٠٢٧، أمر main): من غير اسم مستلم البوليصة مش بتصدر
+//   (bol.js:184 «اسم المستلم مطلوب قبل إصدار البوليصة»)، ومن غير بوليصة مفيش توقيع مستلم ⇒ مرحلة «تم التسليم» مستحيلة.
+//   التحذير بيظهر من أول النقلة وفي طابور العمليات — **تحذير مش منع**، والحقل نفسه مايتغيّرش من هنا.
+function receiverWarnNode(code) {
+  return h('div', { class: 'asst-chk warn', role: 'status', 'data-recv-warn': '1' },
+    h('b', {}, 'اسم المستلم ناقص'),
+    h('span', {}, ' — البوليصة مش هتطلع والتسليم هيقف. سجّل اسم المستلم في بيانات النقلة.'),
+    code ? h('a', { class: 'btn ghost sm', href: '#/operations/' + encodeURIComponent(code) }, 'افتح النقلة') : null);
+}
+function receiverWarnList(ops) {
+  const list = (ops || []).filter(o => !String(o.receiver_name || '').trim() && !['جديدة', 'ملغاة'].includes(String(o.status || '').trim()));
+  if (!list.length) return null;
+  return h('div', { class: 'panel', role: 'status', 'data-recv-warn': '1' },
+    h('b', {}, 'اسم المستلم ناقص في ' + list.length + ' نقلة'),
+    h('span', { class: 'muted' }, ' — البوليصة مش هتطلع والتسليم هيقف. اضغط النقلة وسجّل الاسم.'),
+    h('div', {}, list.slice(0, 10).map(o => h('a', { class: 'btn ghost sm', style: 'margin:4px 4px 0 0', href: '#/operations/' + encodeURIComponent(o.code) }, o.code))));
+}
+// على شاشة النقلة: بيقرا الصف من القايمة المختصرة ويرسم التحذير فوق — نفس الدالة اللي الشاشة بتناديها
+async function opReceiverWarn(main, code) {
+  try {
+    const list = await api('operations?brief=1');
+    const rows = Array.isArray(list) ? list : ((list && list.rows) || []);
+    const row = rows.find(o => String(o.code) === String(code));
+    if (!row || String(row.receiver_name || '').trim()) return null;
+    if (!main || (main.querySelector && main.querySelector('[data-recv-warn]'))) return null;
+    const node = receiverWarnNode(code); main.prepend(node); return node;
+  } catch (e) { return null; }
+}
 async function pageEntity(main, key, openCode, navKey, rowFilter) {
   const pv = navKey ? PARTY_VIEWS[navKey] : null; const uiKey = navKey || key;   // pv: عرض العملاء أو الموردين من نفس جدول الأطراف
   if (key === 'projects' && openCode) {   // بند ٤٩: نقلات المشروع وفلوسه
@@ -4350,6 +4378,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   }
   if (key === 'operations' && openCode) setTimeout(() => {   // h49: أماكن الشحنة + تحذيرات التشغيل قبل ما تتحرك
     opPlacesBox(main, openCode);
+    opReceiverWarn(main, openCode);   // TRIP-RECEIVER-NAME-EMPTY-WARNING: تحذير اسم المستلم من أول النقلة
     api('places/warnings?op=' + encodeURIComponent(openCode)).then(w => { if (!w.warnings || !w.warnings.length || $('#main') !== main) return; if (main.querySelector('.opwarn')) return;
       main.prepend(h('div', { class: 'err opwarn', style: 'padding:10px;margin:0 0 10px;border-radius:8px' }, h('b', {}, 'قبل التحرك: '), w.warnings.map(x => h('div', {}, '• ' + x.text)))); }).catch(() => {});
   }, 400);
@@ -11783,7 +11812,7 @@ async function pageDaily(main) {
   await draw();
 }
 
-async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('تعذر جلب أرقام البوالص'); } const _ops = await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar(_ops)); } catch {}
+async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('تعذر جلب أرقام البوالص'); } const _ops = await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar(_ops)); } catch {} try { const _rw = receiverWarnList(_ops); if (_rw && !main.querySelector('[data-recv-warn]')) main.prepend(_rw); } catch { }   // TRIP-RECEIVER-NAME-EMPTY-WARNING
   // بند ١٢١: شريط الخطوة الجاية على شاشة العمليات — من نفس البيانات المحمّلة، بدون نداء إضافي
   try {
     const _rows = Array.isArray(_ops) ? _ops : [];   // 2026-12-21: نفس صفوف البورد — الشريط كان بيعمل نداء كامل تالت
