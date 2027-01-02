@@ -76,7 +76,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       signal: ac ? ac.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.status = r.status; e.data = j; throw e; }
+        if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.status = r.status; e.data = j;
+          // DRIVER-CHAT-403-SPINNER: السواق غير المؤكَّد بياخد ٤٠٣ ومعاها pv_locked (codes.js:176).
+          //   الكود كان بيتجاهلها ويعرض رسالة «لست من أطراف الرحلة» أو يفضل على سبينر «جاري التحميل».
+          e.pvLocked = !!(j && (j.pv_locked || (j.data && j.data.pv_locked) || (j.details && j.details.pv_locked)));
+          throw e; }
         return j;
       });
     });
@@ -104,11 +108,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     api('prefs', { method: 'PUT', body: { theme: p } }).catch(function () {});
   }
 
-  function deniedScreen(title, sub) {
+  function deniedScreen(title, sub, href, btn) {
     state.denied = true;
     var box = el('div', 'denied');
     box.appendChild(el('b', '', title)); box.appendChild(el('span', '', sub));
-    var a = el('a', '', 'رجوع للتطبيق'); a.href = '/'; box.appendChild(a);
+    var a = el('a', '', btn || 'رجوع للتطبيق'); a.href = href || '/'; box.appendChild(a);
     $('msgs').replaceChildren(box);
     $('composer').hidden = true;
     var ts = $('tripstrip'); if (ts) ts.hidden = true;
@@ -493,7 +497,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         if (r.typing) renderTyping(r.typing);
         if (r.messages && r.messages.length) { appendMsgs(r.messages, {}); }
       })
-      .catch(function () {});
+      .catch(function (e) { if (e && e.pvLocked) pvLockedScreen(); });
+  }
+
+  // DRIVER-CHAT-403-SPINNER (٢ يناير ٢٠٢٧ — أمر main): ٤٠٣ + pv_locked ⇒ شاشة تأكيد الرقم،
+  //   مش سبينر ومش رسالة خطأ عامة. الزرار بيوديه شاشة توثيق الرقم في التطبيق (#/phoneverify).
+  function pvLockedScreen() {
+    deniedScreen('أكّد رقم موبايلك', 'محادثة الرحلة بتفتح بعد ما تأكّد رقم موبايلك. اضغط الزرار تحت وهنوديك على شاشة التأكيد.', '/#/phoneverify', 'أكّد رقمي دلوقتي');
   }
 
   // ===== «بيكتب…» =====
@@ -797,6 +807,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         state.timer = setInterval(poll, 6000);
       })
       .catch(function (e) {
+        if (e.pvLocked) { pvLockedScreen(); return; }
         if (e.status === 401) deniedScreen('سجّل الدخول الأول', 'افتح المحادثة من التطبيق وانت مسجّل دخول بحسابك.');
         else if (e.status === 403) deniedScreen('لست من أطراف هذه الرحلة', 'هذه المحادثة للسائق والعميل والأوبريشن فقط. وإن كان المفروض أن تكون طرفًا فيها، فتواصل مع الأوبريشن.');
         else deniedScreen('تعذّر فتح المحادثة', e.message || 'حاول تاني بعد شوية.');
@@ -804,6 +815,10 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    try { setupUi(); } catch (e) { try { console.error('chat setup failed:', e && e.message); } catch (_) { } }
+    boot();   // boot بيتنادى في كل الأحوال — فشل أي ويدجت مش هيقفل الشاشة على «جاري التحميل»
+  });
+  function setupUi() {
     applyTheme();
     var inp = $('inp');
     inp.addEventListener('input', function () { autoGrow(); noteTyping(); });
@@ -869,6 +884,5 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
     if (GID) { var pb0 = $('attach'); if (pb0) pb0.hidden = false; }
     pushSetup();
-    boot();
-  });
+  }
 })();
