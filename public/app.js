@@ -1501,7 +1501,8 @@ async function pageCreditLimits(main) {
   paint();
 }
 
-// تتضاف الدالة دي قبل `async function route() {` مباشرة
+// تتضاف الدالة دي قبل `async function route() {
+  dzLoadFailsReset();   // FETCH-ERRORS-SWALLOWED-26: كل انتقال شاشة بيبدأ من غير أعلام فشل قديمة` مباشرة
 
 async function consistencyView(main) {
   main.textContent = '';
@@ -4030,7 +4031,7 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
   }
 }
 function projectForm(row) {
-  load('employees').catch(() => []).then(E => { const nm = h('input', { value: row ? row.name : '' }), mg = h('select', {}, h('option', { value: '' }, '— بدون —'), E.map(x => h('option', { value: x.code, selected: row && row.manager === x.code }, `${x.code} — ${x.name}`))), st = h('select', {}, ['نشط', 'متوقف', 'منتهي'].map(x => h('option', { value: x, selected: row && row.status === x }, x))), due = h('input', { type: 'date', value: row ? row.due || '' : '' }), det = h('textarea', { rows: 3 }, row ? row.details || '' : ''), err = h('div', { class: 'err' });
+  dzGet('الموظفين', load('employees'), []).then(E => { const nm = h('input', { value: row ? row.name : '' }), mg = h('select', {}, h('option', { value: '' }, '— بدون —'), E.map(x => h('option', { value: x.code, selected: row && row.manager === x.code }, `${x.code} — ${x.name}`))), st = h('select', {}, ['نشط', 'متوقف', 'منتهي'].map(x => h('option', { value: x, selected: row && row.status === x }, x))), due = h('input', { type: 'date', value: row ? row.due || '' : '' }), det = h('textarea', { rows: 3 }, row ? row.details || '' : ''), err = h('div', { class: 'err' });
     modal(row ? trf('تعديل المشروع — {name}', { name: row.name }) : 'مشروع جديد', h('div', {}, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم المشروع *'), nm), h('div', { class: 'field' }, h('label', {}, 'مسؤول المشروع'), mg), h('div', { class: 'field' }, h('label', {}, 'الحالة'), st), h('div', { class: 'field' }, h('label', {}, 'موعد الانتهاء'), due), h('div', { class: 'field full' }, h('label', {}, 'الوصف'), det)), err, h('small', { class: 'muted' }, 'بعد الحفظ افتح المشروع وأضف مهامه الفرعية من عمود "جديدة".')),
       [h('button', { class: 'btn', onclick: async () => { try { const body = { name: nm.value, manager: mg.value || null, status: st.value, due: due.value || null, details: det.value || null }; let code = row && row.code; if (row) await api('projects/' + row.code, { method: 'PUT', body }); else code = (await api('projects', { method: 'POST', body })).code; closeModal(); toast('تم حفظ المشروع'); invalidate(); if (S.ui.tasks) S.ui.tasks.project = code; route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')], 680); });
 }
@@ -5021,7 +5022,7 @@ function notesSection(key, row, notesW, opts = {}) {   // opts.remind: تذكي�
         a.remind_at ? h('label', { class: 'act-done' }, h('input', { type: 'checkbox', checked: !!a.done, onchange: async (e) => { try { await api('activities/' + a.id, { method: 'PUT', body: { done: e.target.checked } }); refresh(); } catch (x) { toast(x.message, true); } } }), ' ', 'تم') : null),
       a.note ? h('div', { class: 'cmt-b' }, a.note) : null); };
   const refresh = async () => { if (!list) return; let rows, ints = [];
-    try { [rows, ints] = await Promise.all([api(`comments?e=${key}&code=${encodeURIComponent(row.code)}`), withLog ? load('interactions', true).catch(() => []) : []]); } catch (e) { list.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
+    try { [rows, ints] = await Promise.all([api(`comments?e=${key}&code=${encodeURIComponent(row.code)}`), withLog ? dzGet('التفاعلات', load('interactions', true), []) : []]); } catch (e) { list.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
     // 2026-12-14 (بلاغ محمد): الرد بيرجع أوبجكت مش قايمة في بعض الحالات، فـ.filter/.map كانوا بيوقفوا الشاشة
     const asArr = (x) => Array.isArray(x) ? x : (x && Array.isArray(x.rows) ? x.rows : (x && Array.isArray(x.items) ? x.items : (x && Array.isArray(x.list) ? x.list : [])));
     rows = asArr(rows); ints = asArr(ints);
@@ -5277,7 +5278,7 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
   const needBox = h('div', { class: 'panel dz-need' }, h('h4', {}, icon(need.length ? DI.warn : DI.ok, 18), need.length ? 'محتاج تدخلك' : 'لا يوجد شيء بانتظارك'),
     need.length ? h('div', { class: 'dn-list' }, need.map(([n, l, href]) => {   // بند 35: إسناد موظف أوبريشن من كارت التنبيه نفسه (مهمة على taskplan)
       const sel = h('select', { class: 'mini-sel', title: 'إسناد موظف أوبريشن', style: 'width:auto;font-size:12px', 'aria-label': 'إسناد موظف أوبريشن' }, h('option', { value: '' }, 'إسناد…'));
-      let _loaded = false; sel.addEventListener('focus', async () => { if (_loaded) return; _loaded = true; try { const EM = await load('employees').catch(() => []); for (const e2 of (EM || []).filter((x) => ['operations', 'ops_mgr'].includes(x.role))) sel.append(h('option', { value: e2.name }, e2.name)); } catch (e3) { } });
+      let _loaded = false; sel.addEventListener('focus', async () => { if (_loaded) return; _loaded = true; try { const EM = await dzGet('الموظفين', load('employees'), []); for (const e2 of (EM || []).filter((x) => ['operations', 'ops_mgr'].includes(x.role))) sel.append(h('option', { value: e2.name }, e2.name)); } catch (e3) { } });
       sel.addEventListener('change', async () => { const who = sel.value; if (!who) return; try { const t2 = await api('taskplan/tasks', { method: 'POST', body: { title: 'تنبيه: ' + l + ' (' + n + ')' } }); await api('taskplan/assign', { method: 'POST', body: { task: t2.code, who } }); toast('أُسندت مهمة إلى' + who); sel.value = ''; } catch (err) { toast((err && err.message) || 'تعذّر الإسناد', true); } });
       return h('div', { class: 'dn-row', style: 'display:flex;align-items:center;gap:6px' }, h('a', { class: 'dn', href, style: 'flex:1' }, h('b', {}, fmtNum(n, 0)), h('span', {}, l), h('i', {}, '←')), sel); })) : h('p', { class: 'muted' }, 'كل التنبيهات صفر. شغل نضيف 👌'));
   // الأرقام الأساسية: ملخص مالي تنفيذي متكامل في شاشة واحدة (للي يشوفها) + التشغيل
@@ -6988,7 +6989,7 @@ async function devWhere(ui) {   // «أين نحن الآن»: المرحلة و
     h('p', { class: 'muted' }, 'الأرقام من بنود الخطة الحالية في النظام، والإثبات من الإثباتات المرفقة فعلًا بكل بند. «مشاهدة الإثبات» تفتح الإثباتات.'));
 }
 async function devApps() {   // قسم «التطبيقات»: حالة كل تطبيق وبنوده (بيانات /api/devplan/apps-all)
-  let d; try { d = await api('devplan/apps-all'); } catch (e) { return null; }
+  const d = await dzGet('خطة التطوير', api('devplan/apps-all'), null);
   const apps = (d && d.apps) || []; if (!apps.length) return null;
   return h('details', { open: '', class: 'card', style: 'padding:10px;margin:0 0 12px' },
     h('summary', { style: 'cursor:pointer;font-weight:700;font-size:1.05em' }, 'التطبيقات (' + apps.length + ')'),
@@ -8875,7 +8876,7 @@ async function pageSalesQuotes(main, code) {
 }
 async function pageSalesQuote(main, code) {
   const isNew = /^new(\?|$)/.test(code); const pre = isNew ? new URLSearchParams(code.split('?')[1] || '') : null;
-  const [m, q0, parties, leadsAll] = await Promise.all([api('sales-quotes/meta'), isNew ? null : api('sales-quotes/' + encodeURIComponent(code)), load('parties').catch(() => []), S.meta.entities.leads ? load('leads').catch(() => []) : []]);
+  const [m, q0, parties, leadsAll] = await Promise.all([api('sales-quotes/meta'), isNew ? null : api('sales-quotes/' + encodeURIComponent(code)), dzGet('الأطراف', load('parties'), []), S.meta.entities.leads ? dzGet('العملاء المحتملين', load('leads'), []) : []]);
   const clients = (parties || []).filter(p => String(p.type || '').startsWith('عميل')); const leads = (leadsAll || []).filter(l => !l.client);   // الفرصة اللي اتحوّلت لعميل بتظهر كعميل
   const tSub = (t, v) => t.replace('{validity}', `${v} يومًا`);
   // OFFER-DEFAULT-BRAND-DIZEL (١ يناير ٢٠٢٧): الافتراضي كان 'SNT' — عرض السعر بيطلع باسم غلط للعميل.
@@ -9459,8 +9460,8 @@ function sntQuote(f) {
   window.open('/snt-quote.html', '_blank', 'noopener');
 }
 async function agreementDoc(f) {
-  const exp = await api('offers/' + encodeURIComponent(f.code) + '/expenses').catch(() => null);
-  const parties = await load('parties').catch(() => []); const p = parties.find(x => x.code === f.client) || {}; const s = S.meta.settings; const agreed = f.status === 'تم الاتفاق'; const cls = p.tax_class || (p.type === 'عميل باطن' ? 'مقاول' : 'شركة'); const forced = !['مقاول', 'مكتب'].includes(cls);
+  const exp = await dzGet('مصروفات العرض', api('offers/' + encodeURIComponent(f.code) + '/expenses'), null);
+  const parties = await dzGet('الأطراف', load('parties'), []); const p = parties.find(x => x.code === f.client) || {}; const s = S.meta.settings; const agreed = f.status === 'تم الاتفاق'; const cls = p.tax_class || (p.type === 'عميل باطن' ? 'مقاول' : 'شركة'); const forced = !['مقاول', 'مكتب'].includes(cls);
   const _qp = f.qty_plan != null && f.qty_plan !== '' ? +f.qty_plan : null; const _isW = String(f.calc || '') === 'بالوزن (طن)';
   const _minMap = (s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : { 'ترلة': 30 };
   const _tt = String(f.truck_type || ''); let _min = 0; for (const k of Object.keys(_minMap)) if (k && _tt.indexOf(k) >= 0) { const n = +_minMap[k]; if (n > _min) _min = n; }
@@ -9509,7 +9510,7 @@ async function agreementDoc(f) {
 }
 // عرض السعر للعميل على واتساب (نفس أرقام عرض السعر المطبوع). الرسالة بالعربي دائماً.
 async function quoteWhatsApp(f) {
-  const parties = await load('parties').catch(() => []); const p = parties.find(x => x.code === f.client) || {}; if (!waNum(p.phone)) { toast('لا يوجد رقم هاتف مسجل للعميل. أضفه من صفحة العملاء.', true); return; }
+  const parties = await dzGet('الأطراف', load('parties'), []); const p = parties.find(x => x.code === f.client) || {}; if (!waNum(p.phone)) { toast('لا يوجد رقم هاتف مسجل للعميل. أضفه من صفحة العملاء.', true); return; }
   const total = f.trucks_needed ? f.price * f.trucks_needed : null;
   const text = [`عرض سعر نقل من ${brand()} (${f.code})`, `من ${f.from_place || '؟'} إلى ${f.to_place || '؟'}`, f.cargo ? 'البضاعة: ' + f.cargo : '', f.tons ? `الحمولة: ${f.tons} طن` : '', f.trucks_needed ? 'عدد الشاحنات: ' + f.trucks_needed : '', f.calc_terms ? 'طريقة الحساب: ' + f.calc_terms : '', CALC_LBL[f.calc] && f.unit_price ? `${CALC_LBL[f.calc][1]}: ${moneyC(f.unit_price, f.currency)}` : '', `سعر الشاحنة${CALC_LBL[f.calc] ? ' (تقديري)' : ''}: ${moneyC(f.price, f.currency, 0)}`, total != null && f.trucks_needed > 1 ? `الإجمالي: ${moneyC(total, f.currency, 0)}` : '', f.det_terms ? `العطلات: ${f.det_terms}${f.det_rate ? ` — سعر اليوم ${moneyC(f.det_rate, f.currency, 0)} للشاحنة` : ''} (كسر اليوم يُحسب يوماً كاملاً)` : '', 'السعر لا يشمل ضريبة القيمة المضافة إن وُجدت.', 'للتأكيد ردّ على هذه الرسالة.'].filter(Boolean).join('\n');
   window.open(waLink(p.phone, text), '_blank', 'noopener');
@@ -9572,7 +9573,7 @@ const PAY_TERMS_OPTS = [['', '— اختار —'], ['advance', 'كاش / مقد
 const payTermsSel = (val) => h('select', { autocomplete: 'off', 'aria-label': 'ميعاد الدفع' }, PAY_TERMS_OPTS.map(([v, l]) => h('option', { value: v, selected: (val || '') === v }, l)));
 async function quoteHere({ client, lead, name, back }) {
   const ent = S.meta.entities.offers; const F = (k) => ent.fields.find(f => f.k === k && f.editable); const err = h('div', { class: 'err' }); let code = client || null, busy = false;
-  if (code && !name) { const ps = await load('parties').catch(() => []); name = (ps.find(x => x.code === code) || {}).name || ''; } if (lead) name = lead.name;
+  if (code && !name) { const ps = await dzGet('الأطراف', load('parties'), []); name = (ps.find(x => x.code === code) || {}).name || ''; } if (lead) name = lead.name;
   const who = h('input', { disabled: true, value: code ? `${code} — ${name || ''}` : name || '' });
   const w = {}; const txt = (k) => (w[k] = h('input', { name: k })); const num = (k, v) => (w[k] = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v }));
   const sel = (k, opts, v) => (w[k] = h('select', {}, opts.map(o => h('option', { value: o, selected: o === v }, o || '—'))));
@@ -11182,7 +11183,7 @@ function asstGroups(items, render) { const g = {}; for (const i of items) (g[i.g
 const qChip = (q) => h('button', { class: 'chip', onclick: () => assistAnswer(q.id) }, q.q);
 const gItem = (g) => h('button', { class: 'asst-item', onclick: () => assistGuide(g.id) }, g.title);
 async function asstDocReqs() {
-  let r; try { r = await api('assist/doc-requests'); } catch (e) { return null; }
+  const r = await dzGet('طلبات المستندات', api('assist/doc-requests'), null);
   const rows = (r && r.rows) || []; if (!rows.length) return null;
   const open = rows.filter((x) => x.status === 'مفتوح');
   return h('div', {}, h('h4', {}, `طلبات المستندات المفتوحة (${open.length})`),
@@ -16422,7 +16423,7 @@ async function portalTrucks() {
   const hm = PORTAL.home;
   if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب مرة أخرى')));
   const T = hm.trucks || [], L = hm.lists;
-  const lk = (hm.kind === 'supplier' || hm.kind === 'owner') ? await api('portal/links').catch(() => null) : null;
+  const lk = (hm.kind === 'supplier' || hm.kind === 'owner') ? await dzGet('روابط البوابة', api('portal/links'), null) : null;
   // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صاحب العربية يسجّل عربيته بنفسه من غير منحة «الأسطول».
   //   المنحة فضلت شرط للعضو (member) ولأي إضافة تانية — ونفس القاعدة مطبقة على السيرفر (portal.js).
   const canAdd = !!(L && hm.perms && (hm.perms.fleet || ((hm.kind === 'owner' || hm.kind === 'supplier') && hm.perms.owner === true && hm.perms.member !== true)));
@@ -18569,7 +18570,7 @@ async function pageApprovals(main) {
   // بند 232 (18 ديسمبر 2026): فشل تحميل الموافقات كان بيرمي استثناء من غير معالجة = منطقة فاضية. رسالة وزرار إعادة زي باقي الشاشات.
   let d; try { d = await api('approvals'); } catch (e) { if (authGate(e)) throw e;
     main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل الموافقات'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
-  const E = await load('employees').catch(() => []);
+  const E = await dzGet('الموظفين', load('employees'), []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
   const approve = async (r) => {
     // UI-122: كل نوع بيتفتح للمراجعة قبل الاعتماد — مفيش اعتماد على طول من askConfirm.
@@ -18657,7 +18658,7 @@ async function pageSignups(main) {
 }
 async function signupReview(id) {
   let s; try { s = await api('signups/' + id); } catch (e) { fail(e); return; }
-  const [E, P, DR_] = await Promise.all([load('employees').catch(() => []), load('parties').catch(() => []), s.kind === 'driver' ? load('drivers').catch(() => []) : []]);
+  const [E, P, DR_] = await Promise.all([dzGet('الموظفين', load('employees'), []), dzGet('الأطراف', load('parties'), []), s.kind === 'driver' ? dzGet('السائقين', load('drivers'), []) : []]);
   const open = s.status === 'بانتظار المراجعة'; const again = () => signupReview(id); const act = async (path, method, body, done) => { try { await api(`signups/${id}/${path}`, { method, body }); if (done) toast(done); again(); } catch (e) { fail(e); } };
   const sel = (opts, cur) => h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: v === cur }, l))); const fld = (l, w, hint) => h('div', { class: 'field' }, h('label', {}, l), w, hint ? h('small', { class: 'muted' }, hint) : null);
   let form = null, read = () => ({});
