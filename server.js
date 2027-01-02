@@ -5428,7 +5428,7 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (e === 'operations' && out.truck) {
       const _tu = require('./truckunit').decide(String(out.truck), { user: u });
-      if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { require('./procsafe').note('swallowed_write', e1, { where: 'server.js:5213' }); } throw bad(_tu.why); }
+      if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', (out.code || '')   /* TRUCK-UNIT-BLOCKED-SCOPE: existing مش في سكوب apiInner */, { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { require('./procsafe').note('swallowed_write', e1, { where: 'server.js:5213' }); } throw bad(_tu.why); }
     }
     if (e === 'operations' && out.truck) {
       const _ogPre = require('./ownergate').checkTruck(String(out.truck));
