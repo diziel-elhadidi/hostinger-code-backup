@@ -35,13 +35,18 @@ const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh
 const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
+// DRIVER-STAGE-NAMES-MISMATCH (٢ يناير ٢٠٢٧، قرار main): اسم المرحلة مصدره stages.NAMES وحده.
+// المراحل الستة هنا **لحظات** (بدء/انتهاء) جوه مراحل الرحلة — اللي منها مرحلة حقيقية بياخد اسمها من NAMES،
+// واللحظتين اللي مش مراحل (بدء التحميل · بدء التفريغ) بيتقالوا «بدء» + اسم مرحلتهم، مفيش صيغة تالتة.
+const STAGE_OF = { arrive_load: 7, load_start: 8, load_end: 8, arrive_drop: 12, unload_start: 13, unload_end: 13 };
+const _NAMES = (() => { try { return require('./stages').NAMES; } catch (e) { return {}; } })();
 const STAGE_AR = {
-  arrive_load: 'الوصول للتحميل',
-  load_start: 'بدء التحميل',
-  load_end: 'انتهاء التحميل',
-  arrive_drop: 'الوصول للتسليم',
-  unload_start: 'بدء التفريغ',
-  unload_end: 'انتهاء التفريغ'
+  arrive_load: _NAMES[7] || 'وصول للتحميل',
+  load_start: 'بدء التحميل',   // لحظة مش مرحلة: مش اسم مرحلة، ومابيتقارنش بـNAMES
+  load_end: _NAMES[8] || 'تم التحميل',
+  arrive_drop: _NAMES[12] || 'وصول للتسليم',
+  unload_start: 'بدء التفريغ',   // لحظة مش مرحلة
+  unload_end: _NAMES[13] || 'تم التسليم'
 };
 
 // الـDDL داخل الموديول (إضافات فقط: CREATE IF NOT EXISTS + عمود تفعيل المسار على operations)، لا ملف جانب الموديول.
@@ -554,4 +559,4 @@ function legacyStatusStage(status) {
   return LEGACY_STATUS_STAGE[st] || null;
 }
 
-module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, legacyStatusStage, LEGACY_STATUS_STAGE, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, STAGE_OF, ensureSchema, handleStageEvent, legacyStatusStage, LEGACY_STATUS_STAGE, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };

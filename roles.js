@@ -81,7 +81,9 @@ const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
 
 // 2026-12-18 (بند ٣١٠): الأدوار الأربعة دي متعطّلة من شاشة المستخدمين.
 // «عرض فقط بدون حذف صف»: الحسابات القائمة ما تتلمسش، والجديد ما يتسندش.
-const DISABLED_ROLES = ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr'];
+// NEW-OPS-STAFF-SEES-ZERO-TRUCKS (٢ يناير ٢٠٢٧، قرار main): ops_mgr اتفعّل — `scope.js` بيحوّله لـoperations+lead
+//   وبكده مدير التشغيل بيشوف الأسطول. sales_mgr/acc_mgr/fleet_mgr لسه معطّلين زي ما هم (مفيش توسيع تلقائي).
+const DISABLED_ROLES = ['sales_mgr', 'acc_mgr', 'fleet_mgr'];
 const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 
 // H12 (مأخوذ من 6ea81b00 — كان على dev-37 ومحدش دمجه): الصلاحيات من الدور الأصلي (role_full) لمدير القسم،
