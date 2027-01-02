@@ -467,7 +467,10 @@ function checkRef(e, f, code, comp, u, opts) {
   //   وبعدها فحص الرؤية تحت هو اللي يقرر. الصف اللي مش في القاعدة فعلًا بيفضل «غير موجود».
   if (!r) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { require('./procsafe').note('swallowed_read', err, { where: 'server.js:427' }); r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { require('./procsafe').note('swallowed_read', err, { where: 'server.js:428' }); } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
-  const _see = SC.safeSee(f.ref, r, u, comp);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = مفيش رؤية (كان _see = true في catch)
+  let _see = SC.safeSee(f.ref, r, u, comp);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = مفيش رؤية (كان _see = true في catch)
+  // TRUCK-OPEN-BY-CODE-REF (٢ يناير ٢٠٢٧): نفس استثناء scope.seeRow — operations يربط العربية بكودها.
+  // من غيره: تحويل عرض لنقلة كان بيقول «الشاحنة … غير موجود» على عربية موجودة، واللي بيحوّل أدمن بس.
+  if (!_see) _see = SC.safeRef(f.ref, r, u, comp);
   // ٢٥ ديسمبر ٢٠٢٦ (UJ-DISP-LINK-01): ربط النزاع بالنقلة كان بيرفض نقلة موجودة (OP-2026-129001) لأن
   //   فحص الرؤية بيرجّع false على موظف نطاقه مقسّم، فكانت بترجع «غير موجود» على صف موجود.
   //   الاستثناء **ضيّق ومقصود**: كيان النزاعات (incidents) وحقل النقلة بس — الوجود في القاعدة كفاية،

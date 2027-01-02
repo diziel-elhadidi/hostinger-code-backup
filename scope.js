@@ -194,6 +194,16 @@ function seeRow(e, row, u) { if (!row) return false; if (!testAllowed(u) && K.TE
 // ٢٢ ديسمبر ٢٠٢٦: فحص الرؤية اللي بيفشل = مفيش رؤية. كان `catch { _see = true }` في server.js:388
 // يعني صف بره نطاق المستخدم يتقري لما الفحص يقع.
 function safeSee(e, row, u, c) { try { return see(e, row, u, c) === true; } catch (err) { return false; } }
+// TRUCK-OPEN-BY-CODE-REF (٢ يناير ٢٠٢٧، قرار main): نفس استثناء seeRow بالحرف — موظف operations
+// يفتح العربية **بكودها** للقراءة والربط. كان `checkRef` بينادي `safeSee` → `see()` بس، فكان بيرفض
+// ربط عربية موجودة ويقول «غير موجود» (تحويل عرض لنقلة كان أدمن بس). ده إصلاح تنفيذ لنية مكتوبة
+// في seeRow مش توسيع صلاحية: القايمة وقاعدة النوع زي ما هما، والكتابة لسه على بابها.
+function seeRef(e, row, u, c) {
+  if (see(e, row, u, c) === true) return true;
+  const v = ROLES.view(u);
+  return e === 'trucks' && !!v && v.role === 'operations' && !!(row && row.code);
+}
+function safeRef(e, row, u, c) { try { return seeRef(e, row, u, c) === true; } catch (err) { return false; } }
 const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(e, code, c), u, c); };
 
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
@@ -243,4 +253,4 @@ function hasPerm(_u, key) {
 }
 const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
 
-module.exports = { norm, safeSee, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { norm, safeSee, safeRef, see, seeRef, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
