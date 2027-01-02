@@ -3,15 +3,15 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2178,
-   "ui": 96272,
+   "err": 2181,
+   "ui": 96938,
    "enum": 1
   },
   "counts": {
-   "total": 21469,
-   "error": 2123,
-   "ui": 18311,
-   "enum": 181
+   "total": 22138,
+   "error": 2399,
+   "ui": 18683,
+   "enum": 183
   }
  },
  "entries": {
@@ -106885,6 +106885,3336 @@
   "ui.96271": {
    "ar": "قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» أو من صور مرحلة التحميل في الرحلة، وبعدها اضغط تم التحميل.",
    "en": "Before you record the loading: photograph the shipment while it is being loaded — one photo is enough. Use the \"Loading photo\" button or the loading-stage photos in the trip, then tap Loaded."
+  },
+  "ui.96272": {
+   "ar": "عدد الأقساط لازم يكون من:",
+   "en": "The number of installments must be between: ",
+   "src": "error"
+  },
+  "ui.96273": {
+   "ar": "حدد: محتاج أوراق من التفريغ؟ (نعم/لا).",
+   "en": "Specify: do you need papers from unloading? (yes/no).",
+   "src": "error"
+  },
+  "ui.96274": {
+   "ar": "العقود للعملاء بس",
+   "en": "Contracts are for clients only",
+   "src": "error"
+  },
+  "ui.96275": {
+   "ar": "اللينك لازم يبدأ بـ http أو https",
+   "en": "The link must start with http or https",
+   "src": "error"
+  },
+  "ui.96276": {
+   "ar": "تاريخ النهاية لازم يكون بعد تاريخ البداية",
+   "en": "The end date must be after the start date",
+   "src": "error"
+  },
+  "ui.96277": {
+   "ar": "السداد الآجل محتاج عدد أيام",
+   "en": "Credit payment needs a number of days",
+   "src": "error"
+  },
+  "ui.96278": {
+   "ar": "المكان لازم يكون له اسم",
+   "en": "The place must have a name",
+   "src": "error"
+  },
+  "ui.96279": {
+   "ar": "نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.",
+   "en": "The loading window must be HH:MM — both from and to.",
+   "src": "error"
+  },
+  "ui.96280": {
+   "ar": "نافذة التحميل: «إلى» لازم يكون بعد «من».",
+   "en": "Loading window: «to» must be after «from».",
+   "src": "error"
+  },
+  "ui.96281": {
+   "ar": "آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.",
+   "en": "The latest delivery date must be YYYY-MM-DD.",
+   "src": "error"
+  },
+  "ui.96282": {
+   "ar": "نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪",
+   "en": "The tolerance must be greater than zero and less than 10% — for example 0.003 = 0.3%",
+   "src": "error"
+  },
+  "ui.96283": {
+   "ar": "نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.",
+   "en": "The loading point and the delivery point must differ.",
+   "src": "error"
+  },
+  "ui.96284": {
+   "ar": "صور الشكوى لازم تكون ليستة",
+   "en": "Complaint photos must be a list",
+   "src": "error"
+  },
+  "ui.96285": {
+   "ar": "موافقة المالك من حساب المورد أو المالك بس",
+   "en": "Owner approval is only from a supplier or owner account",
+   "src": "error"
+  },
+  "ui.96286": {
+   "ar": "التواصل مع السائق من حساب العميل بس",
+   "en": "Contacting the driver is only from a client account",
+   "src": "error"
+  },
+  "ui.96287": {
+   "ar": "وضع السائق لأصحاب الشاحنات بس",
+   "en": "Driver mode is for truck owners only",
+   "src": "error"
+  },
+  "ui.96288": {
+   "ar": "وضع السائق لحسابات البوابة بس",
+   "en": "Driver mode is for portal accounts only",
+   "src": "error"
+  },
+  "ui.96289": {
+   "ar": "رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.",
+   "en": "Uploading driver documents needs the owner or fleet permission.",
+   "src": "error"
+  },
+  "ui.96290": {
+   "ar": "حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Deleting the account is for the account owner only. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96291": {
+   "ar": "فتح الطلبات من حساب العميل بس",
+   "en": "Opening requests is only from a client account",
+   "src": "error"
+  },
+  "ui.96292": {
+   "ar": "تصاريح الدخول من حساب العميل بس",
+   "en": "Entry permits are only from a client account",
+   "src": "error"
+  },
+  "ui.96293": {
+   "ar": "رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Uploading payment receipts needs the accounts permission. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96294": {
+   "ar": "تسجيل مصروفات العربيات محتاج صلاحية الأسطول.",
+   "en": "Recording truck expenses needs the fleet permission.",
+   "src": "error"
+  },
+  "ui.96295": {
+   "ar": "ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Linking trailers needs the fleet permission. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96296": {
+   "ar": "رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Uploading truck documents needs the fleet permission. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96297": {
+   "ar": "طلبات الربط لأصحاب الشاحنات بس",
+   "en": "Link requests are for truck owners only",
+   "src": "error"
+  },
+  "ui.96298": {
+   "ar": "ملف السواق لأصحاب العربيات بس",
+   "en": "The driver file is for truck owners only",
+   "src": "error"
+  },
+  "ui.96299": {
+   "ar": "مستندات السواق لأصحاب العربيات بس",
+   "en": "Driver documents are for truck owners only",
+   "src": "error"
+  },
+  "ui.96300": {
+   "ar": "الواتساب مع السواق من بوابة العميل بس",
+   "en": "WhatsApp with the driver is only from the client portal",
+   "src": "error"
+  },
+  "ui.96301": {
+   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات بس",
+   "en": "The places and addresses book is for clients and truck owners only",
+   "src": "error"
+  },
+  "ui.96302": {
+   "ar": "أماكني للعملاء وأصحاب العربيات بس",
+   "en": "My places is for clients and truck owners only",
+   "src": "error"
+  },
+  "ui.96303": {
+   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات بس",
+   "en": "Saved cargo types are for clients and truck owners only",
+   "src": "error"
+  },
+  "ui.96304": {
+   "ar": "الجدارة الائتمانية محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "The creditworthiness needs the «accounts and prices» permission. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96305": {
+   "ar": "كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "The account statement needs the «accounts and prices» permission. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "ui.96306": {
+   "ar": "لازم تغيّر كلمة المرور المؤقتة أولاً",
+   "en": "You must change the temporary password first",
+   "src": "error"
+  },
+  "ui.96307": {
+   "ar": "لازم توافق على النصوص القانونية الأول (",
+   "en": "You must accept the legal texts first (",
+   "src": "error"
+  },
+  "ui.96308": {
+   "ar": "لازم تفعّل التحقق بخطوتين أولاً",
+   "en": "You must enable two-step verification first",
+   "src": "error"
+  },
+  "ui.96309": {
+   "ar": ". كلّم التشغيل لو محتاج تغيير.",
+   "en": ". Contact operations if a change is needed.",
+   "src": "error"
+  },
+  "ui.96310": {
+   "ar": "طلب عقد التشغيل من حساب العميل بس",
+   "en": "Operating contract requests are only from a client account",
+   "src": "error"
+  },
+  "ui.96311": {
+   "ar": "طلبات عقود التشغيل لفريق ديزل بس",
+   "en": "Operating contract requests are for the Diziel team only",
+   "src": "error"
+  },
+  "ui.96312": {
+   "ar": "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس",
+   "en": "Reviewing and converting contract requests is for sales, admin and operations only",
+   "src": "error"
+  },
+  "ui.96313": {
+   "ar": "عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠",
+   "en": "Expected trips per month must be a number from 1 to 500",
+   "src": "error"
+  },
+  "ui.96314": {
+   "ar": "مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥",
+   "en": "Preferred notice period in days must be from 0 to 365",
+   "src": "error"
+  },
+  "ui.96315": {
+   "ar": "مدة الإخطار بالأيام لازم تكون من ٠ لـ٣٦٥",
+   "en": "The notice period in days must be from 0 to 365",
+   "src": "error"
+  },
+  "ui.96316": {
+   "ar": "شاشة العقود المفتوحة لفريق العمل بس",
+   "en": "The open contracts screen is for the staff team only",
+   "src": "error"
+  },
+  "ui.96317": {
+   "ar": "تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس",
+   "en": "Editing open contracts is for sales, admin, accounts and operations only",
+   "src": "error"
+  },
+  "ui.96318": {
+   "ar": "تاريخ البداية لازم يكون YYYY-MM-DD",
+   "en": "The start date must be YYYY-MM-DD",
+   "src": "error"
+  },
+  "ui.96319": {
+   "ar": "مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥",
+   "en": "The notice period in days must be a number between 0 and 365",
+   "src": "error"
+  },
+  "ui.96320": {
+   "ar": "الإغلاق بإخطار بس:",
+   "en": "Closing is by notice only: ",
+   "src": "error"
+  },
+  "ui.96321": {
+   "ar": "تاريخ سريان السعر لازم يكون YYYY-MM-DD",
+   "en": "The rate effective date must be YYYY-MM-DD",
+   "src": "error"
+  },
+  "ui.96322": {
+   "ar": "السعر لازم يكون رقم أكبر من صفر",
+   "en": "The price must be a number greater than zero",
+   "src": "error"
+  },
+  "ui.96323": {
+   "ar": "تأكيد الرقم لحسابات السواقين بس",
+   "en": "Number confirmation is for driver accounts only",
+   "src": "error"
+  },
+  "ui.96324": {
+   "ar": "مراجعة الدفعات للمالية والإدارة بس",
+   "en": "Payment review is for finance and management only",
+   "src": "error"
+  },
+  "ui.96325": {
+   "ar": "جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».",
+   "en": "A new device asked to sign in to your account — it needs approval from \"My devices\".",
+   "src": "error"
+  },
+  "ui.96326": {
+   "ar": "حساب العربية للمالك والوكيل بس",
+   "en": "The truck account is for the owner and the agent only",
+   "src": "error"
+  },
+  "ui.96327": {
+   "ar": "تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.",
+   "en": "Editing an amount after issue or collection needs a written reason — send the X-Edit-Reason header.",
+   "src": "error"
+  },
+  "ui.96328": {
+   "ar": "لوحة الرأس (القاطرة): لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "en": "The tractor plate must contain letters and numbers (e.g. ن ق ل 4521)",
+   "src": "error"
+  },
+  "ui.96329": {
+   "ar": "القرار لازم يكون approve أو reject",
+   "en": "The decision must be approve or reject",
+   "src": "error"
+  },
+  "ui.96330": {
+   "ar": "اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل",
+   "en": "Choose (Converted to client) after saving the lead",
+   "src": "ui"
+  },
+  "ui.96331": {
+   "ar": "تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء",
+   "en": "Converting a lead needs permission to register clients",
+   "src": "ui"
+  },
+  "ui.96332": {
+   "ar": "الأرشفة لمدير النظام والمديرين بس",
+   "en": "Archiving is for the system admin and managers only",
+   "src": "ui"
+  },
+  "ui.96333": {
+   "ar": "نقل ثقيل من أي محافظة في مصر إلى دول الجوار: نرتّب الطريق والمنفذ والمستندات، ونتابع الشحنة حتى التسليم.",
+   "en": "Heavy haulage from any governorate in Egypt to neighboring countries: we arrange the route, crossing and documents, and follow the shipment until delivery.",
+   "src": "ui"
+  },
+  "ui.96334": {
+   "ar": "دول الجوار: السعودية وليبيا والسودان",
+   "en": "neighboring countries: Saudi Arabia, Libya, Sudan",
+   "src": "ui"
+  },
+  "ui.96335": {
+   "ar": "اعرف أكتر",
+   "en": "Learn more",
+   "src": "ui"
+  },
+  "ui.96336": {
+   "ar": "اكتب المحافظة والمنطقة التي ستعمل فيها",
+   "en": "Enter the governorate and area you will cover",
+   "src": "ui"
+  },
+  "ui.96337": {
+   "ar": "الوكيل بيتربط بالموردين وملاك السيارات بس",
+   "en": "Agents can only be linked to suppliers and truck owners",
+   "src": "ui"
+  },
+  "ui.96338": {
+   "ar": "إلغاء الرابط الحالي وإنشاء رابط جديد؟ السائق لازم يفتح الجديد.",
+   "en": "Cancel the current link and create a new one? The driver must open the new one.",
+   "src": "ui"
+  },
+  "ui.96339": {
+   "ar": "اختر السائق (لازم يكون تابع لنفس مورد الشاحنة ورخصته سارية).",
+   "en": "Choose the driver (must belong to the truck's supplier with a valid licence).",
+   "src": "ui"
+  },
+  "ui.96340": {
+   "ar": "العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ",
+   "en": "The offer must be (Agreed) before opening an execution trip",
+   "src": "ui"
+  },
+  "ui.96341": {
+   "ar": "الكمية الناقصة لازم تكون أكبر من صفر (أو سيبها فاضية)",
+   "en": "The missing quantity must be greater than zero (or leave it empty)",
+   "src": "ui"
+  },
+  "ui.96342": {
+   "ar": "المالك 1 والمالك 2 لازم يكونوا مختلفين",
+   "en": "Owner 1 and owner 2 must be different",
+   "src": "ui"
+  },
+  "ui.96343": {
+   "ar": "المبلغ لازم يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)",
+   "en": "The amount must be greater than zero (to correct an entry: void it with a reason and record a new one)",
+   "src": "ui"
+  },
+  "ui.96344": {
+   "ar": "الموظف هيشوفها في صفحة \"المهام\" عنده. لازم حسابه يكون مربوط بموظف من صفحة المستخدمين.",
+   "en": "The employee will see it on his \"Tasks\" page. His account must be linked to an employee from the Users page.",
+   "src": "ui"
+  },
+  "ui.96345": {
+   "ar": "النقلة معتمدة للصرف وحساب المورد اتقفل. لو فيه تصحيح، الإدارة تلغي اعتماد التسوية أولاً.",
+   "en": "The trip is approved for payment and the supplier's account is locked. For a correction, management must cancel the settlement approval first.",
+   "src": "ui"
+  },
+  "ui.96346": {
+   "ar": "باقي {} مستند لازم يتعتمد قبل التفعيل.",
+   "en": "{} documents still need approval before activation.",
+   "src": "ui"
+  },
+  "ui.96347": {
+   "ar": "تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها. تغيير تصنيف العميل بعدين يسري على النقلات الجديدة بس.",
+   "en": "The client class and tax rate are fixed on the trip when it's created. Changing the client class later applies to new trips only.",
+   "src": "ui"
+  },
+  "ui.96348": {
+   "ar": "تم البت في الطلب بالفعل",
+   "en": "The request has already been decided",
+   "src": "ui"
+  },
+  "ui.96349": {
+   "ar": "تم البت في هذا البلاغ بالفعل",
+   "en": "This report has already been decided",
+   "src": "ui"
+  },
+  "ui.96350": {
+   "ar": "تم البت في هذا المصروف بالفعل",
+   "en": "This expense has already been decided",
+   "src": "ui"
+  },
+  "ui.96351": {
+   "ar": "شريحة الوزن {}: نهايتها لازم تكون أكبر من {} طن",
+   "en": "Weight slab {}: its end must be greater than {} t",
+   "src": "ui"
+  },
+  "ui.96352": {
+   "ar": "فيه {} رحلات مستنية موافقتك على السيارة.",
+   "en": "{} trips are waiting for your truck approval.",
+   "src": "ui"
+  },
+  "ui.96353": {
+   "ar": "فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.",
+   "en": "There are supplier payments recorded on the trip. Void their entries first from the Accounts page.",
+   "src": "ui"
+  },
+  "ui.96354": {
+   "ar": "فيه رحلة مستنية موافقتك على السيارة.",
+   "en": "A trip is waiting for your truck approval.",
+   "src": "ui"
+  },
+  "ui.96355": {
+   "ar": "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية",
+   "en": "The new password must be different from the current one",
+   "src": "ui"
+  },
+  "ui.96356": {
+   "ar": "لا يوجد مورد مسجّل، والسائق لازم يتبع مورد.",
+   "en": "No supplier registered, and the driver must belong to a supplier.",
+   "src": "ui"
+  },
+  "ui.96357": {
+   "ar": "لازم تكتب السبب",
+   "en": "A reason is required",
+   "src": "ui"
+  },
+  "ui.96358": {
+   "ar": "لازم كل المستندات المطلوبة تتعتمد أولاً. الباقي: {}",
+   "en": "All required documents must be approved first. Remaining: {}",
+   "src": "ui"
+  },
+  "ui.96359": {
+   "ar": "لما سعر السولار يتغيّر، غيّر السعر الحالي هنا بس والأسعار كلها تتعدّل.",
+   "en": "When the diesel price changes, change only the current price here and all prices adjust.",
+   "src": "ui"
+  },
+  "ui.96360": {
+   "ar": "لو ظهر \"آخر موقع منذ…\" يبقى السائق قفل الصفحة أو النت مقطوع: كلّمه يفتح الرابط تاني.",
+   "en": "If \"Last location … ago\" appears, the driver closed the page or lost internet: call him to open the link again.",
+   "src": "ui"
+  },
+  "ui.96361": {
+   "ar": "لو فيه خطأ: افتح القيد من \"الحسابات\" واضغط \"إلغاء القيد\" واكتب السبب.",
+   "en": "If there's a mistake: open the entry from \"Accounts\", press \"Void entry\" and write the reason.",
+   "src": "ui"
+  },
+  "ui.96362": {
+   "ar": "محتاج",
+   "en": "need",
+   "src": "ui"
+  },
+  "ui.96363": {
+   "ar": "معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com",
+   "en": "Invalid Google client ID. It must end with .apps.googleusercontent.com",
+   "src": "ui"
+  },
+  "ui.96364": {
+   "ar": "مكان التحميل ومكان التسليم لازم يكونوا مختلفين",
+   "en": "The loading place and delivery place must be different",
+   "src": "ui"
+  },
+  "ui.96365": {
+   "ar": "مكان التسليم لازم يكون غير مكان التحميل",
+   "en": "The delivery place must differ from the loading place",
+   "src": "ui"
+  },
+  "ui.96366": {
+   "ar": "مورد الشاحنة لا يتغير مباشرة. لازم طلب توافق عليه الإدارة.",
+   "en": "A truck's supplier doesn't change directly. It needs a request approved by management.",
+   "src": "ui"
+  },
+  "ui.96367": {
+   "ar": "نسب الملكية لازم مجموعها 100%",
+   "en": "Ownership shares must total 100%",
+   "src": "ui"
+  },
+  "ui.96368": {
+   "ar": "محتاج قرار",
+   "en": "Needs a decision",
+   "src": "ui"
+  },
+  "ui.96369": {
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ فيها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "en": "Response rate = quoted or declined ÷ requests that are past their deadline or decided. \"Above lowest\" is the average gap between his price and the lowest quote on the same request.",
+   "src": "ui"
+  },
+  "ui.96370": {
+   "ar": "فيه طلب عرض سعر مستني ردّك.",
+   "en": "A quote request is waiting for your reply.",
+   "src": "ui"
+  },
+  "ui.96371": {
+   "ar": "فيه {} طلبات عروض أسعار مستنية ردّك.",
+   "en": "{} quote requests are waiting for your reply.",
+   "src": "ui"
+  },
+  "ui.96372": {
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والنقلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "Client price = supplier price per truck + Diziel commission (a per-ton quote × the request weight). After acceptance the supplier can withdraw within {} minutes only, and a new trip takes its rates from the accepted quote.",
+   "src": "ui"
+  },
+  "ui.96373": {
+   "ar": "بتشوف سعر العميل بس (سعر المورد + عمولة ديزل). أسعار الموردين للإدارة والحسابات والأوبريشن.",
+   "en": "You see the client price only (supplier price + Diziel commission). Supplier prices are for management, accounts and operations.",
+   "src": "ui"
+  },
+  "ui.96374": {
+   "ar": "اضغط هنا واختار عرض تاني.",
+   "en": "Tap here to choose another offer.",
+   "src": "ui"
+  },
+  "ui.96375": {
+   "ar": "سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.",
+   "en": "The offer price changed. Check the new price and choose again.",
+   "src": "ui"
+  },
+  "ui.96376": {
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مورد يبعت سعره.",
+   "en": "If you enter it, the supplier accepts, rejects or proposes another price. If left empty, each supplier sends his own price.",
+   "src": "ui"
+  },
+  "ui.96377": {
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني.",
+   "en": "If you enter it, the supplier accepts, rejects or proposes another price.",
+   "src": "ui"
+  },
+  "ui.96378": {
+   "ar": "اقترح سعر تاني",
+   "en": "Propose another price",
+   "src": "ui"
+  },
+  "ui.96379": {
+   "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الموردين والملاك\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
+   "en": "The supplier and owners must be registered in \"Suppliers & owners\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
+   "src": "ui"
+  },
+  "ui.96380": {
+   "ar": "أكتر سبب بنخسر بيه (آخر 90 يوم)",
+   "en": "Top reason we lose (last 90 days)",
+   "src": "ui"
+  },
+  "ui.96381": {
+   "ar": "بتكسب {} عرض من {} بس، ونسبة الربح {}% عالية. جرّب تنزل السعر لـ {} جنيه.",
+   "en": "You win only {} of {} quotations and the profit of {}% is high. Try lowering the price to EGP {}.",
+   "src": "ui"
+  },
+  "ui.96382": {
+   "ar": "الكمية المتفق عليها لازم تكون أكبر من صفر",
+   "en": "The agreed quantity must be above zero",
+   "src": "ui"
+  },
+  "ui.96383": {
+   "ar": "اختر الشاحنة: كل شاحنة بتظهر بالقاطرة والمقطورة المربوطة بيها (لازم ترخيصها ساري ومش في عملية جارية تانية).",
+   "en": "Choose the truck: each one shows its tractor and linked trailer (its licence must be valid and it must not be on another running trip).",
+   "src": "ui"
+  },
+  "ui.96384": {
+   "ar": "المورد لازم يكون مسجّل في \"الموردين والملاك\" الأول (نوع \"مورد\")، والمالك لو غير المورد (نوع \"مالك فرد\").",
+   "en": "The supplier must be registered under \"Suppliers & owners\" first (type \"Supplier\"), and the owner too if he is not the supplier (type \"Individual owner\").",
+   "src": "ui"
+  },
+  "ui.96385": {
+   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختار النقلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات بتدخل كشف العميل ومستحق المورد.",
+   "en": "An invoice for one period of a long rental (invoice every month). Choose the trip, the period and the quantity: a full month = 1, part of a month = days ÷ 30. Once accounts approve it, it enters the client statement and the supplier payable.",
+   "src": "ui"
+  },
+  "ui.96386": {
+   "ar": "فيه فترة إيجار انتهت ولسه ما اتفوترتش. سجّل فاتورتها قبل القفل المالي.",
+   "en": "A rental period has ended and is not invoiced yet. Record its invoice before the financial close.",
+   "src": "ui"
+  },
+  "ui.96387": {
+   "ar": "الأسعار دائماً قبل الضريبة. الضريبة اختيارية على كل فاتورة، وبتدخل هنا بس بعد ما الحسابات تأكدها على الفاتورة النهائية. الرصيد هو المستحق سداده للمصلحة، ونفس الرقم في حساب (ضريبة القيمة المضافة) في دفتر اليومية.",
+   "en": "Prices are always before VAT. VAT is optional on every invoice and appears here only after accounts confirm it on the final invoice. The balance is what is due to the tax authority, and matches the (VAT) account in the journal.",
+   "src": "ui"
+  },
+  "ui.96388": {
+   "ar": "الضريبة بتتأكد بعد الفاتورة النهائية: الكمية الفعلية بعد التحميل لازم تتسجل وتتعتمد الأول.",
+   "en": "VAT is confirmed after the final invoice: the actual quantity after loading must be recorded and approved first.",
+   "src": "ui"
+  },
+  "ui.96389": {
+   "ar": "بتظهر النقلات المعتمدة للصرف بس.",
+   "en": "Only trips approved for payout are listed.",
+   "src": "ui"
+  },
+  "ui.96390": {
+   "ar": "المبلغ الخاضع للخصم لازم يكون أكبر من صفر",
+   "en": "The amount subject to withholding must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96391": {
+   "ar": "افتح \"الضرايب\" من قائمة الحسابات. فيها 3 تبويبات: القيمة المضافة، خصم وتحصيل من الموردين، وخصم العملاء من فواتيرنا.",
+   "en": "Open \"Taxes\" from the Accounts menu. It has 3 tabs: VAT, withholding from suppliers, and withheld by clients.",
+   "src": "ui"
+  },
+  "ui.96392": {
+   "ar": "السكريبت فيه مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.",
+   "en": "The script contains a secret key: do not send it to anyone or put it anywhere public.",
+   "src": "ui"
+  },
+  "ui.96393": {
+   "ar": "النسخة فيها كل بيانات الشركة: أمّن حساب جوجل بالتحقق بخطوتين. لو المفتاح اتسرّب، جدّده من هنا.",
+   "en": "The copy contains all company data: secure the Google account with two-step verification. If the key leaks, renew it here.",
+   "src": "ui"
+  },
+  "ui.96394": {
+   "ar": "سيبها فاضية للجنيه. الحركة المربوطة بنقلة لازم تكون بعملة حساب الطرف على النقلة.",
+   "en": "Leave empty for pounds. An entry linked to a trip must be in the currency of that party's account on the trip.",
+   "src": "ui"
+  },
+  "ui.96395": {
+   "ar": "النقلة اتفتحت بس العهدة ما اتسجلتش",
+   "en": "The trip was opened but the custody was not recorded",
+   "src": "ui"
+  },
+  "ui.96396": {
+   "ar": "العميل المحتمل {} اتحول للعميل {}، فالعرض لازم يكون على نفس العميل",
+   "en": "Lead {} was converted to client {}, so the quote must be on the same client",
+   "src": "ui"
+  },
+  "ui.96397": {
+   "ar": "محتاج WhatsApp Business API",
+   "en": "Needs the WhatsApp Business API",
+   "src": "ui"
+  },
+  "ui.96398": {
+   "ar": "اعمل إيميل للنظام من hPanel ← Emails (زي notify@diziel.app) واكتب بياناته هنا. الباسورد بيتحفظ على السيرفر بس ومش بيرجع للمتصفح.",
+   "en": "Create a mailbox for the system in hPanel → Emails (like notify@diziel.app) and enter it here. The password is stored on the server only and never sent back to the browser.",
+   "src": "ui"
+  },
+  "ui.96399": {
+   "ar": "مسح إعدادات الإيميل؟ الرسايل هتوصل إشعار بس.",
+   "en": "Clear the email settings? Messages will go as notifications only.",
+   "src": "ui"
+  },
+  "ui.96400": {
+   "ar": "ابعت الكود تاني",
+   "en": "Resend the code",
+   "src": "ui"
+  },
+  "ui.96401": {
+   "ar": "اختار تاريخ البداية قبل النهاية",
+   "en": "Choose a start date before the end date",
+   "src": "ui"
+  },
+  "ui.96402": {
+   "ar": "هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.",
+   "en": "This trip has a custody amount. Confirm you received it before you move.",
+   "src": "ui"
+  },
+  "ui.96403": {
+   "ar": "تسحب طلب الربط؟ الشاحنة هتبقى متاحة لسائق تاني.",
+   "en": "Withdraw the link request? The truck becomes available to another driver.",
+   "src": "ui"
+  },
+  "ui.96404": {
+   "ar": "حقول لازم تتكمّل:",
+   "en": "Fields to complete:",
+   "src": "ui"
+  },
+  "ui.96405": {
+   "ar": "نوع العميل لازم يكون شركة أو فرد أو مقاول",
+   "en": "Client type must be company, individual or contractor",
+   "src": "ui"
+  },
+  "ui.96406": {
+   "ar": "بلاغ عجز جديد محتاج قرار",
+   "en": "New shortage report needs a decision",
+   "src": "ui"
+  },
+  "ui.96407": {
+   "ar": "الورق الرسمي والعقود: الرفع فيها للأدمن والأوبريشن بس.",
+   "en": "Official papers and contracts: only admin and operations can upload.",
+   "src": "ui"
+  },
+  "ui.96408": {
+   "ar": "الحذف لمدير النظام بس.",
+   "en": "Only the system admin can delete.",
+   "src": "ui"
+  },
+  "ui.96409": {
+   "ar": "المفضلة بس",
+   "en": "Favorites only",
+   "src": "ui"
+  },
+  "ui.96410": {
+   "ar": "أكتر من 30 طن",
+   "en": "Over 30 t",
+   "src": "enum",
+   "category": "weight_ranges",
+   "code": "OVER_30"
+  },
+  "ui.96411": {
+   "ar": "موافقة سعر العميل لمدير الحسابات بس.",
+   "en": "Client price approval is for the account manager only.",
+   "src": "error"
+  },
+  "ui.96412": {
+   "ar": "جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».",
+   "en": "A new device asked to sign in to your account from the same network — it needs approval from «My devices».",
+   "src": "error"
+  },
+  "ui.96413": {
+   "ar": "الفواتير للمحاسب والإدارة والتشغيل بس",
+   "en": "Invoices are for the accountant, management and operations only",
+   "src": "error"
+  },
+  "ui.96414": {
+   "ar": "دفعات الإصلاح للمالك والوكيل بس",
+   "en": "Repair payments are for the owner and the agent only",
+   "src": "error"
+  },
+  "ui.96415": {
+   "ar": "الحالة لازم تكون واحدة من: متاحة · في صيانة · خارج الخدمة",
+   "en": "The status must be one of: available · under maintenance · out of service",
+   "src": "error"
+  },
+  "ui.96416": {
+   "ar": "اعتماد بيانات الرخصة للأدمن والتنفيذي بس.",
+   "en": "Approving licence data is for the admin and the executive only.",
+   "src": "error"
+  },
+  "ui.96417": {
+   "ar": "شاشة إدارة التحقق بخطوتين لحساب المالك بس",
+   "en": "The two-step verification screen is for the owner account only",
+   "src": "error"
+  },
+  "ui.96418": {
+   "ar": "POST بس",
+   "en": "POST only",
+   "src": "error"
+  },
+  "ui.96419": {
+   "ar": "محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.",
+   "en": "A token is required. Send Authorization: Bearer <token> or X-Doc-Token.",
+   "src": "error"
+  },
+  "ui.96420": {
+   "ar": "محتاج قرارك",
+   "en": "Needs your decision",
+   "src": "ui"
+  },
+  "ui.96421": {
+   "ar": "المرفوضين بس",
+   "en": "Rejected only",
+   "src": "ui"
+  },
+  "ui.96422": {
+   "ar": "لازم تسجل دخول الأول.",
+   "en": "You must sign in first.",
+   "src": "error"
+  },
+  "ui.96423": {
+   "ar": "اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»",
+   "en": "Choose the supplier category (company / individual) before activation — the party type is «supplier»",
+   "src": "error"
+  },
+  "ui.96424": {
+   "ar": "الرابط لازم يبدأ بـ https://",
+   "en": "The link must start with https://",
+   "src": "error"
+  },
+  "ui.96425": {
+   "ar": "بروفايل العطلة للإدارة بس",
+   "en": "The waiting-time profile is for management only",
+   "src": "error"
+  },
+  "ui.96426": {
+   "ar": "تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس",
+   "en": "Enabling stage events is for the admin and the executive manager only",
+   "src": "error"
+  },
+  "ui.96427": {
+   "ar": "نسبة المقدم لازم تكون من 1 لـ99.",
+   "en": "The deposit percentage must be between 1 and 99.",
+   "src": "error"
+  },
+  "ui.96428": {
+   "ar": "action لازم تكون claim أو accept أو reject",
+   "en": "action must be claim, accept or reject",
+   "src": "error"
+  },
+  "ui.96429": {
+   "ar": "stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.",
+   "en": "stops must be an ordered array of stops. Send it as a JSON array of objects.",
+   "src": "error"
+  },
+  "ui.96430": {
+   "ar": "stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{\"type\":\"load\",\"place\":\"المخزن\"}].",
+   "en": "stops must be an array of stops. Send it as a JSON array, e.g. [{\"type\":\"load\",\"place\":\"warehouse\"}].",
+   "src": "error"
+  },
+  "ui.96431": {
+   "ar": "أساس الغرامة لازم يكون over_legal أو over_grace",
+   "en": "The penalty basis must be over_legal or over_grace",
+   "src": "error"
+  },
+  "ui.96432": {
+   "ar": "أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين",
+   "en": "The matching basis must be: weight, units, or both",
+   "src": "error"
+  },
+  "ui.96433": {
+   "ar": "أكتر من مستند بنفس الاسم. اختار بالـ id.",
+   "en": "More than one document has this name. Select by id.",
+   "src": "error"
+  },
+  "ui.96434": {
+   "ar": "إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).",
+   "en": "A «photo» proof must be an image file or PDF (.png/.jpg/.webp/.gif/.pdf).",
+   "src": "error"
+  },
+  "ui.96435": {
+   "ar": "إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).",
+   "en": "A «video» proof must be (.mp4/.mov/.webm/.m4v).",
+   "src": "error"
+  },
+  "ui.96436": {
+   "ar": "إدارة قوالب البنود للإدارة والعمليات بس",
+   "en": "Managing item templates is for management and operations only",
+   "src": "error"
+  },
+  "ui.96437": {
+   "ar": "إدارة مدراء العربية للمالك بس",
+   "en": "Managing truck managers is for the owner only",
+   "src": "error"
+  },
+  "ui.96438": {
+   "ar": "إدخال بنود الخطة للمحاسب والأدمن بس",
+   "en": "Entering plan items is for the accountant and the admin only",
+   "src": "error"
+  },
+  "ui.96439": {
+   "ar": "إرسال الموقع من حساب السواق بس",
+   "en": "Location sharing is from the driver account only",
+   "src": "error"
+  },
+  "ui.96440": {
+   "ar": "إصدار البوليصة للتشغيل والإدارة بس",
+   "en": "Issuing the waybill is for operations and management only",
+   "src": "error"
+  },
+  "ui.96441": {
+   "ar": "إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "en": "Issuing the permit here is for sales, management, accounting and operations only",
+   "src": "error"
+  },
+  "ui.96442": {
+   "ar": "إصدار الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "en": "Issuing the invoice is for the accountant, management and operations only",
+   "src": "error"
+  },
+  "ui.96443": {
+   "ar": "إصدار نسخة جديدة للتشغيل والإدارة بس",
+   "en": "Issuing a new version is for operations and management only",
+   "src": "error"
+  },
+  "ui.96444": {
+   "ar": "إعدادات الخطة للمحاسب والأدمن بس",
+   "en": "Plan settings are for the accountant and the admin only",
+   "src": "error"
+  },
+  "ui.96445": {
+   "ar": "إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "en": "Cancelling the permit here is for sales, management, accounting and operations only",
+   "src": "error"
+  },
+  "ui.96446": {
+   "ar": "إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل بس: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
+   "en": "Creating or assigning the owner account has been removed from the system permanently (owner decision 2026-12-05). Recovery is via the shell only: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
+   "src": "error"
+  },
+  "ui.96447": {
+   "ar": "اختار شركة (طرف) موجودة — المفتاح يشوف بياناتها بس.",
+   "en": "Choose an existing company (party) — the key sees its data only.",
+   "src": "error"
+  },
+  "ui.96448": {
+   "ar": "اعتماد نموذج الشروط للإدارة بس",
+   "en": "Terms template approval is for management only",
+   "src": "error"
+  },
+  "ui.96449": {
+   "ar": "الأتمتة للإدارة بس",
+   "en": "Automation is for management only",
+   "src": "error"
+  },
+  "ui.96450": {
+   "ar": "الأرقام: صفر أو أكتر",
+   "en": "Numbers: zero or more",
+   "src": "error"
+  },
+  "ui.96451": {
+   "ar": "الإجمالي لازم يساوي اللتر × السعر (",
+   "en": "The total must equal litres × price (",
+   "src": "error"
+  },
+  "ui.96452": {
+   "ar": "الإسناد من حساب المورد أو المالك بس",
+   "en": "Assignment is from the supplier or owner account only",
+   "src": "error"
+  },
+  "ui.96453": {
+   "ar": "الإغلاق بإخطار بس: ابعت POST /api/open-contracts/",
+   "en": "Closing is by notification only: send POST /api/open-contracts/",
+   "src": "error"
+  },
+  "ui.96454": {
+   "ar": "الإلغاء قبل الموافقة بس.",
+   "en": "Cancellation is before approval only.",
+   "src": "error"
+  },
+  "ui.96455": {
+   "ar": "البوليصة للتشغيل والحسابات والإدارة بس",
+   "en": "The waybill is for operations, accounting and management only",
+   "src": "error"
+  },
+  "ui.96456": {
+   "ar": "التأكيد من حساب العميل صاحب النقلة بس",
+   "en": "Confirmation is from the client account that owns the trip only",
+   "src": "error"
+  },
+  "ui.96457": {
+   "ar": "التاريخ لازم يكون بصيغة YYYY-MM-DD",
+   "en": "The date must be in the format YYYY-MM-DD",
+   "src": "error"
+  },
+  "ui.96458": {
+   "ar": "التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.",
+   "en": "Two-step verification is mandatory on your account. If you insist on disabling it, you must confirm that you have read the warning and understood the risk.",
+   "src": "error"
+  },
+  "ui.96459": {
+   "ar": "التحويل بين خزنتين بنفس العملة لازم المبلغ الخارج يساوي الداخل.",
+   "en": "A transfer between two safes in the same currency requires the outgoing amount to equal the incoming amount.",
+   "src": "error"
+  },
+  "ui.96460": {
+   "ar": "التحويل للعمليات للعرض المقبول بس",
+   "en": "Transfer to operations is for the accepted quote only",
+   "src": "error"
+  },
+  "ui.96461": {
+   "ar": "التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة",
+   "en": "The recurrence must be monthly, quarterly or one-off",
+   "src": "error"
+  },
+  "ui.96462": {
+   "ar": "الحالة لازم تكون واحدة من:",
+   "en": "The status must be one of:",
+   "src": "error"
+  },
+  "ui.96463": {
+   "ar": "الحالة لازم تكون:",
+   "en": "The status must be:",
+   "src": "error"
+  },
+  "ui.96464": {
+   "ar": "الحد اليومي لازم يكون من 1 لـ500",
+   "en": "The daily limit must be between 1 and 500",
+   "src": "error"
+  },
+  "ui.96465": {
+   "ar": "الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200",
+   "en": "Load (tons): must be greater than zero and not more than 200",
+   "src": "error"
+  },
+  "ui.96466": {
+   "ar": "الخطة فيها بنود: انقلها أو احذفها الأول",
+   "en": "The plan has items: move or delete them first",
+   "src": "error"
+  },
+  "ui.96467": {
+   "ar": "الدفعات للمحاسبة والإدارة بس",
+   "en": "Payments are for accounting and management only",
+   "src": "error"
+  },
+  "ui.96468": {
+   "ar": "الرابط لازم يبدأ بـ http أو /",
+   "en": "The link must start with http or /",
+   "src": "error"
+  },
+  "ui.96469": {
+   "ar": "الرابط لازم يكون من",
+   "en": "The link must be from",
+   "src": "error"
+  },
+  "ui.96470": {
+   "ar": "الراتب الأساسي: اكتب رقم (صفر أو أكتر)",
+   "en": "Base salary: enter a number (zero or more)",
+   "src": "error"
+  },
+  "ui.96471": {
+   "ar": "الرد لازم يكون موافقة أو رفض أو ملاحظة",
+   "en": "The response must be approve, reject or a note",
+   "src": "error"
+  },
+  "ui.96472": {
+   "ar": "الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)",
+   "en": "National ID: must be 14 valid digits (starting with 2 or 3 and a valid date of birth)",
+   "src": "error"
+  },
+  "ui.96473": {
+   "ar": "السجل إضافة من مسارات الربط بس",
+   "en": "The record is added from linking routes only",
+   "src": "error"
+  },
+  "ui.96474": {
+   "ar": "السجل للفريق بس",
+   "en": "The record is for the team only",
+   "src": "error"
+  },
+  "ui.96475": {
+   "ar": "السحب للمالك بس",
+   "en": "Withdrawal is for the owner only",
+   "src": "error"
+  },
+  "ui.96476": {
+   "ar": "السيناريو لازم يكون واقعي أو متفائل",
+   "en": "The scenario must be realistic or optimistic",
+   "src": "error"
+  },
+  "ui.96477": {
+   "ar": "العقد مقفول بإخطار — التعديل محتاج قرار المالك.",
+   "en": "The contract is closed by notification — a change needs the owner's decision.",
+   "src": "error"
+  },
+  "ui.96478": {
+   "ar": "القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (",
+   "en": "Acceptance must cover all mandatory texts at once (",
+   "src": "error"
+  },
+  "ui.96479": {
+   "ar": "القبول لعرض فيه سعر ولسه ما اتقبلش",
+   "en": "Acceptance is for a quote that has a price and has not been accepted yet",
+   "src": "error"
+  },
+  "ui.96480": {
+   "ar": "المجلد فيه",
+   "en": "The folder contains",
+   "src": "error"
+  },
+  "ui.96481": {
+   "ar": "المحتوى المنشور أو الملغي: الأرقام والملاحظات بس.",
+   "en": "Published or cancelled content: numbers and notes only.",
+   "src": "error"
+  },
+  "ui.96482": {
+   "ar": "المراجعات للستاف بس",
+   "en": "Reviews are for staff only",
+   "src": "error"
+  },
+  "ui.96483": {
+   "ar": "المستند فيه",
+   "en": "The document contains",
+   "src": "error"
+  },
+  "ui.96484": {
+   "ar": "المعاينة المضغوطة للصور بس.",
+   "en": "Compressed preview is for images only.",
+   "src": "error"
+  },
+  "ui.96485": {
+   "ar": "المعاينة لازم تكون صورة JPEG أو PNG.",
+   "en": "The preview must be a JPEG or PNG image.",
+   "src": "error"
+  },
+  "ui.96486": {
+   "ar": "المقاسات الجاهزة للصور بس.",
+   "en": "Ready sizes are for images only.",
+   "src": "error"
+  },
+  "ui.96487": {
+   "ar": "المكانين لازم يكون لهم إحداثيات على الخريطة",
+   "en": "Both places need coordinates on the map",
+   "src": "error"
+  },
+  "ui.96488": {
+   "ar": "المنح للمالك بس",
+   "en": "Grants are for the owner only",
+   "src": "error"
+  },
+  "ui.96489": {
+   "ar": "النسخ الاحتياطي لحساب المالك بس:",
+   "en": "Backup is for the owner account only:",
+   "src": "error"
+  },
+  "ui.96490": {
+   "ar": "النص فيه ادعاءات ما نقدرش نثبتها (",
+   "en": "The text contains claims we cannot substantiate (",
+   "src": "error"
+  },
+  "ui.96491": {
+   "ar": "النص لازم يكون نص",
+   "en": "The text must be text",
+   "src": "error"
+  },
+  "ui.96492": {
+   "ar": "النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.",
+   "en": "The trip is finished — the permit is closed. Request the document again with a reason and new approval.",
+   "src": "error"
+  },
+  "ui.96493": {
+   "ar": "النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.",
+   "en": "The trip is finished, so no new waiting marks. If you need to record past time, ask operations to reopen the trip.",
+   "src": "error"
+  },
+  "ui.96494": {
+   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
+   "en": "The trip is financially locked: prices and quantities cannot be changed. Accounting opens it first if a correction is needed, or the system admin edits it with a written reason.",
+   "src": "error"
+  },
+  "ui.96495": {
+   "ar": "الوزن الفارغ لازم يكون أقل من القائم",
+   "en": "The empty weight must be less than the laden weight",
+   "src": "error"
+  },
+  "ui.96496": {
+   "ar": "الوزن لازم يكون رقم من 0 لـ 5",
+   "en": "The weight must be a number from 0 to 5",
+   "src": "error"
+  },
+  "ui.96497": {
+   "ar": "بيانات حسابات الشركة للحسابات والإدارة بس",
+   "en": "Company account data is for accounting and management only",
+   "src": "error"
+  },
+  "ui.96498": {
+   "ar": "تأكيد التحويلات للحسابات بس",
+   "en": "Confirming transfers is for accounting only",
+   "src": "error"
+  },
+  "ui.96499": {
+   "ar": "تأكيد المالك للحسابات المالية بس",
+   "en": "Owner confirmation is for financial accounts only",
+   "src": "error"
+  },
+  "ui.96500": {
+   "ar": "تاريخ الرخصة لازم يكون بالشكل YYYY-MM-DD",
+   "en": "The licence date must be in the format YYYY-MM-DD",
+   "src": "error"
+  },
+  "ui.96501": {
+   "ar": "تاريخ صلاحية العرض لازم يكون النهاردة أو بعده",
+   "en": "The quote validity date must be today or later",
+   "src": "error"
+  },
+  "ui.96502": {
+   "ar": "تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس",
+   "en": "Bypassing stage closure is for operations, the operations manager, accounting and management only",
+   "src": "error"
+  },
+  "ui.96503": {
+   "ar": "تحديث الشكاوي للستاف بس",
+   "en": "Updating complaints is for staff only",
+   "src": "error"
+  },
+  "ui.96504": {
+   "ar": "تحديد سقف الائتمان للمحاسب والإدارة بس",
+   "en": "Setting the creditworthiness is for the accountant and management only",
+   "src": "error"
+  },
+  "ui.96505": {
+   "ar": "تحويلات العملاء للحسابات والعمليات بس",
+   "en": "Client transfers are for accounting and operations only",
+   "src": "error"
+  },
+  "ui.96506": {
+   "ar": "تسجيل التصحيح للحسابات والإدارة بس",
+   "en": "Recording the correction is for accounting and management only",
+   "src": "error"
+  },
+  "ui.96507": {
+   "ar": "تسجيل التوقيع للتشغيل والإدارة بس",
+   "en": "Recording the signature is for operations and management only",
+   "src": "error"
+  },
+  "ui.96508": {
+   "ar": "تسجيل الكميات للسواق أو المكتب بس",
+   "en": "Recording quantities is for the driver or the office only",
+   "src": "error"
+  },
+  "ui.96509": {
+   "ar": "تسجيل سعر إقفال للإدارة بس",
+   "en": "Recording a closing price is for management only",
+   "src": "error"
+  },
+  "ui.96510": {
+   "ar": "تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.",
+   "en": "Recording a wallet top-up requires the fuel wallet permission.",
+   "src": "error"
+  },
+  "ui.96511": {
+   "ar": "تسعير العقود للعمليات والإدارة بس",
+   "en": "Pricing contracts is for operations and management only",
+   "src": "error"
+  },
+  "ui.96512": {
+   "ar": "تصدير سجل التدقيق لمدير النظام بس",
+   "en": "Exporting the audit log is for the system admin only",
+   "src": "error"
+  },
+  "ui.96513": {
+   "ar": "تصنيف المورد لازم يكون «عام» أو «فرد»",
+   "en": "The supplier category must be «company» or «individual»",
+   "src": "error"
+  },
+  "ui.96514": {
+   "ar": "تعديل الأوزان للسواق أو المكتب بس",
+   "en": "Editing weights is for the driver or the office only",
+   "src": "error"
+  },
+  "ui.96515": {
+   "ar": "تعديل شروط النقل للمالك والتنفيذي بس",
+   "en": "Editing transport terms is for the owner and the executive only",
+   "src": "error"
+  },
+  "ui.96516": {
+   "ar": "تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.",
+   "en": "The document could not be sealed. Try again, and if it repeats, notify management.",
+   "src": "error"
+  },
+  "ui.96517": {
+   "ar": "تعريف الحقول لازم يبقى قايمة",
+   "en": "The field definitions must be a list",
+   "src": "error"
+  },
+  "ui.96518": {
+   "ar": "تعيين المسؤولين لمسؤول القسم أو للمدير بس",
+   "en": "Assigning officers is for the department officer or the manager only",
+   "src": "error"
+  },
+  "ui.96519": {
+   "ar": "تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس",
+   "en": "Assigning the primary department officer is for the manager or the executive manager only",
+   "src": "error"
+  },
+  "ui.96520": {
+   "ar": "تغيير أساس المطابقة للإدارة أو التشغيل بس",
+   "en": "Changing the matching basis is for management or operations only",
+   "src": "error"
+  },
+  "ui.96521": {
+   "ar": "حالة الفاتورة الإلكترونية للإدارة بس",
+   "en": "The e-invoice status is for management only",
+   "src": "error"
+  },
+  "ui.96522": {
+   "ar": "حالة بوابة البوليصة للتشغيل والإدارة بس",
+   "en": "The waybill portal status is for operations and management only",
+   "src": "error"
+  },
+  "ui.96523": {
+   "ar": "حذف بند نهائيًا للأدمن بس — المحاسب بيوقف البند",
+   "en": "Deleting an item permanently is for the admin only — the accountant stops the item",
+   "src": "error"
+  },
+  "ui.96524": {
+   "ar": "حساب البوابة يرفع صور على طلباته بس",
+   "en": "A portal account uploads photos on its own requests only",
+   "src": "error"
+  },
+  "ui.96525": {
+   "ar": "خريطة مفاتيح الوكلاء للمالك بس",
+   "en": "The agent keys map is for the owner only",
+   "src": "error"
+  },
+  "ui.96526": {
+   "ar": "رابط الـwebhook لازم يكون HTTPS.",
+   "en": "The webhook URL must be HTTPS.",
+   "src": "error"
+  },
+  "ui.96527": {
+   "ar": "رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح",
+   "en": "A «Delivered» trip must carry a valid delivery date",
+   "src": "error"
+  },
+  "ui.96528": {
+   "ar": "رفض التحويلات للحسابات بس",
+   "en": "Rejecting transfers is for accounting only",
+   "src": "error"
+  },
+  "ui.96529": {
+   "ar": "رفض العقود للعمليات والإدارة بس",
+   "en": "Rejecting contracts is for operations and management only",
+   "src": "error"
+  },
+  "ui.96530": {
+   "ar": "رقم أكبر من عشر أضعاف العرض، محتاج مراجعة:",
+   "en": "A figure more than ten times the quote needs review:",
+   "src": "error"
+  },
+  "ui.96531": {
+   "ar": "رقم التسجيل الضريبي: لازم يكون 9 أرقام",
+   "en": "The tax registration number must be 9 digits",
+   "src": "error"
+  },
+  "ui.96532": {
+   "ar": "رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.",
+   "en": "The container number (container_no) must be 4 to 20 Latin letters or digits, such as MSKU1234567. Enter it and submit again.",
+   "src": "error"
+  },
+  "ui.96533": {
+   "ar": "رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول",
+   "en": "The emergency number must be digits only (8 to 15 digits), and may start with +",
+   "src": "error"
+  },
+  "ui.96534": {
+   "ar": "رقم المستند: حروف وأرقام و - / . _ بس.",
+   "en": "The document number may contain letters, digits and - / . _ only.",
+   "src": "error"
+  },
+  "ui.96535": {
+   "ar": "رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام",
+   "en": "The seller's ETA registration number must be 9 digits",
+   "src": "error"
+  },
+  "ui.96536": {
+   "ar": "سبب المشكلة لازم يكون من القايمة:",
+   "en": "The problem reason must be from the list:",
+   "src": "error"
+  },
+  "ui.96537": {
+   "ar": "سجل حسابات التيست موجود على بيئة التيست بس",
+   "en": "The test accounts log exists on the test environment only",
+   "src": "error"
+  },
+  "ui.96538": {
+   "ar": "سطر الأوامر للمالك والإدارة التنفيذية بس",
+   "en": "The command line is for the owner and executive management only",
+   "src": "error"
+  },
+  "ui.96539": {
+   "ar": "سقوف الائتمان للمحاسب والإدارة بس",
+   "en": "Credit ceilings are for the accountant and management only",
+   "src": "error"
+  },
+  "ui.96540": {
+   "ar": "شاشة بيانات ناقصة لفريق العمل بس",
+   "en": "The missing data screen is for the work team only",
+   "src": "error"
+  },
+  "ui.96541": {
+   "ar": "شاشة تسعير العقود للعمليات والمبيعات والإدارة بس",
+   "en": "The contract pricing screen is for operations, sales and management only",
+   "src": "error"
+  },
+  "ui.96542": {
+   "ar": "شاشة تصاريح الدخول لفريق العمل بس",
+   "en": "The access permits screen is for the work team only",
+   "src": "error"
+  },
+  "ui.96543": {
+   "ar": "شاشة فحص الاتساق للفريق بس",
+   "en": "The consistency check screen is for the team only",
+   "src": "error"
+  },
+  "ui.96544": {
+   "ar": "شاشة وقود الأسطول للموظفين بس",
+   "en": "The fleet fuel screen is for staff only",
+   "src": "error"
+  },
+  "ui.96545": {
+   "ar": "شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)",
+   "en": "The start month must be in year-month format (2026-12)",
+   "src": "error"
+  },
+  "ui.96546": {
+   "ar": "شهر النهاية لازم يكون بصيغة سنة-شهر",
+   "en": "The end month must be in year-month format",
+   "src": "error"
+  },
+  "ui.96547": {
+   "ar": "صفحة الوكلاء لمدير النظام والتنفيذي بس",
+   "en": "The agents page is for the system admin and the executive only",
+   "src": "error"
+  },
+  "ui.96548": {
+   "ar": "صور البضاعة: JPG أو PNG أو WEBP بس",
+   "en": "Goods photos: JPG, PNG or WEBP only",
+   "src": "error"
+  },
+  "ui.96549": {
+   "ar": "صورة التحميل بتترفع قبل تأكيد التحميل بس",
+   "en": "The loading photo can only be uploaded before confirming loading",
+   "src": "error"
+  },
+  "ui.96550": {
+   "ar": "طباعة الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "en": "Printing the invoice is for the accountant, management and operations only",
+   "src": "error"
+  },
+  "ui.96551": {
+   "ar": "طلب التأكيد من تطبيق السائق بس",
+   "en": "Confirmation can be requested from the driver app only",
+   "src": "error"
+  },
+  "ui.96552": {
+   "ar": "طلب تحقق الوزن من حساب العميل صاحب النقلة بس",
+   "en": "Weight verification can be requested from the account of the client who owns the trip only",
+   "src": "error"
+  },
+  "ui.96553": {
+   "ar": "طلبات العروض للعملاء بس",
+   "en": "Quote requests are for clients only",
+   "src": "error"
+  },
+  "ui.96554": {
+   "ar": "عجز التحصيل للعملاء والستاف بس",
+   "en": "The collection shortfall is for clients and staff only",
+   "src": "error"
+  },
+  "ui.96555": {
+   "ar": "عدد المحاور: لازم يكون بين 1 و 20",
+   "en": "Axle count: must be between 1 and 20",
+   "src": "error"
+  },
+  "ui.96556": {
+   "ar": "غرفة الوكلاء للقراءة بس",
+   "en": "The agents room is read-only",
+   "src": "error"
+  },
+  "ui.96557": {
+   "ar": "فتح أو قفل القناة لمدير النظام بس",
+   "en": "Opening or closing the channel is for the system admin only",
+   "src": "error"
+  },
+  "ui.96558": {
+   "ar": "فحص بوابة البوليصة للتشغيل والإدارة بس",
+   "en": "The waybill portal check is for operations and management only",
+   "src": "error"
+  },
+  "ui.96559": {
+   "ar": "فيه تعيين بانتظار تأكيد الوكيل بالفعل.",
+   "en": "An assignment awaiting the agent's confirmation already exists.",
+   "src": "error"
+  },
+  "ui.96560": {
+   "ar": "فيه سائق مسجّل بنفس الموبايل",
+   "en": "A driver is already registered with the same mobile number",
+   "src": "error"
+  },
+  "ui.96561": {
+   "ar": "فيه صورة فاضية. شيلها وابعت تاني.",
+   "en": "One of the images is empty. Remove it and submit again.",
+   "src": "error"
+  },
+  "ui.96562": {
+   "ar": "فيه مرفق فاضي. شيله وابعت تاني.",
+   "en": "One of the attachments is empty. Remove it and submit again.",
+   "src": "error"
+  },
+  "ui.96563": {
+   "ar": "فيها بيانات حساسة؟ اختار «نعم» أو «لا».",
+   "en": "Does it contain sensitive data? Choose «Yes» or «No».",
+   "src": "error"
+  },
+  "ui.96564": {
+   "ar": "قايمة البوالص للتشغيل والإدارة بس",
+   "en": "The waybills list is for operations and management only",
+   "src": "error"
+  },
+  "ui.96565": {
+   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للعربية (",
+   "en": "The meter reading must be higher than the truck's last reading (",
+   "src": "error"
+  },
+  "ui.96566": {
+   "ar": "قرار بنود العقد للعمليات والإدارة بس",
+   "en": "Contract clause decisions are for operations and management only",
+   "src": "error"
+  },
+  "ui.96567": {
+   "ar": "قفل الفترات للإدارة ومدير الحسابات بس",
+   "en": "Closing periods is for management and the accounts manager only",
+   "src": "error"
+  },
+  "ui.96568": {
+   "ar": "قفل الفترات للمالية والإدارة بس",
+   "en": "Closing periods is for finance and management only",
+   "src": "error"
+  },
+  "ui.96569": {
+   "ar": "قلت إن فيه مقطورة — اكتب لوحة المقطورة",
+   "en": "You indicated there is a trailer — enter the trailer plate",
+   "src": "error"
+  },
+  "ui.96570": {
+   "ar": "قيمة الهامش لازم تكون رقم موجب",
+   "en": "The margin value must be a positive number",
+   "src": "error"
+  },
+  "ui.96571": {
+   "ar": "كود العملة لازم 3 حروف (مثال USD)",
+   "en": "The currency code must be 3 letters (for example USD)",
+   "src": "error"
+  },
+  "ui.96572": {
+   "ar": "لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).",
+   "en": "Do not approve an expense you requested yourself — another finance officer approves it (the system admin or the accounts manager).",
+   "src": "error"
+  },
+  "ui.96573": {
+   "ar": "لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.",
+   "en": "Do not decide on a report you filed yourself. Another accountant or the system admin decides.",
+   "src": "error"
+  },
+  "ui.96574": {
+   "ar": "لازم تختار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
+   "en": "You must choose the reference decision from the decisions log before any change to the plan",
+   "src": "error"
+  },
+  "ui.96575": {
+   "ar": "لازم تسجل دخول الأول",
+   "en": "You must sign in first",
+   "src": "error"
+  },
+  "ui.96576": {
+   "ar": "لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.",
+   "en": "You must record your location before confirming receipt of the shipment (POD). Enable location in the app and try again.",
+   "src": "error"
+  },
+  "ui.96577": {
+   "ar": "لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
+   "en": "You must accept the trip from the «My trips» screen first before recording any stage.",
+   "src": "error"
+  },
+  "ui.96578": {
+   "ar": "لازم تكتب سبب الإلغاء",
+   "en": "You must enter the cancellation reason",
+   "src": "error"
+  },
+  "ui.96579": {
+   "ar": "لازم تكتب سبب الرفض",
+   "en": "You must enter the rejection reason",
+   "src": "error"
+  },
+  "ui.96580": {
+   "ar": "لازم توافق على الإقرار الأول.",
+   "en": "You must accept the acknowledgement first.",
+   "src": "error"
+  },
+  "ui.96581": {
+   "ar": "لازم رابط https",
+   "en": "An https link is required",
+   "src": "error"
+  },
+  "ui.96582": {
+   "ar": "لينك الشاشة لازم يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "error"
+  },
+  "ui.96583": {
+   "ar": "مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)",
+   "en": "The payment schedule must total 100% (booking + loading + unloading)",
+   "src": "error"
+  },
+  "ui.96584": {
+   "ar": "محتاج JSON للصفحة",
+   "en": "The page needs JSON",
+   "src": "error"
+  },
+  "ui.96585": {
+   "ar": "محتاج from و to",
+   "en": "from and to are required",
+   "src": "error"
+  },
+  "ui.96586": {
+   "ar": "محتاج كود الأول",
+   "en": "A code is needed first",
+   "src": "error"
+  },
+  "ui.96587": {
+   "ar": "محتوى الخطة لازم يكون JSON كائن",
+   "en": "The plan content must be a JSON object",
+   "src": "error"
+  },
+  "ui.96588": {
+   "ar": "مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر",
+   "en": "The notification period in days must be zero or a greater number",
+   "src": "error"
+  },
+  "ui.96589": {
+   "ar": "مدة السداد: لازم تكون بين 0 و 365 يوم",
+   "en": "The payment term must be between 0 and 365 days",
+   "src": "error"
+  },
+  "ui.96590": {
+   "ar": "مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.",
+   "en": "The operations manager can take one step only on the request: convert it to a work order after approval.",
+   "src": "error"
+  },
+  "ui.96591": {
+   "ar": "مراجعة الاقتراحات للستاف بس",
+   "en": "Reviewing suggestions is for staff only",
+   "src": "error"
+  },
+  "ui.96592": {
+   "ar": "مرجع الـAPI والجداول للأدمن والمالك بس",
+   "en": "The API reference and tables are for the admin and the owner only",
+   "src": "error"
+  },
+  "ui.96593": {
+   "ar": "مركز العملات للإدارة والمالية بس",
+   "en": "The currencies centre is for management and finance only",
+   "src": "error"
+  },
+  "ui.96594": {
+   "ar": "مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.",
+   "en": "I did not hear clear speech. Try recording again somewhere quieter.",
+   "src": "error"
+  },
+  "ui.96595": {
+   "ar": "مصاريف الإنهاء لازم تكون رقم موجب",
+   "en": "Termination fees must be a positive number",
+   "src": "error"
+  },
+  "ui.96596": {
+   "ar": "معامل المعادلة لازم يكون أكبر من صفر",
+   "en": "The formula coefficient must be greater than zero",
+   "src": "error"
+  },
+  "ui.96597": {
+   "ar": "معاينة الصفحة للملفات الممسوحة (PDF) بس.",
+   "en": "The page preview is for scanned files (PDF) only.",
+   "src": "error"
+  },
+  "ui.96598": {
+   "ar": "موعد التذكير لازم يكون في المستقبل",
+   "en": "The reminder time must be in the future",
+   "src": "error"
+  },
+  "ui.96599": {
+   "ar": "نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)",
+   "en": "The tolerance for matching loading and unloading quantities must be a fraction greater than zero and less than 0.1 (0.003 = 0.3% = 90 kg on 30 tonnes)",
+   "src": "error"
+  },
+  "ui.96600": {
+   "ar": "نسبة السماح لازم تكون أكبر من صفر وأقل من",
+   "en": "The tolerance must be greater than zero and less than",
+   "src": "error"
+  },
+  "ui.96601": {
+   "ar": "نسخة المقاس لازم تكون صورة JPEG أو PNG.",
+   "en": "The size copy must be a JPEG or PNG image.",
+   "src": "error"
+  },
+  "ui.96602": {
+   "ar": "نظرة عامة على كل الخطط للإدارة بس",
+   "en": "An overview of all plans is for management only",
+   "src": "error"
+  },
+  "ui.96603": {
+   "ar": "نوع البند لازم يكون إيراد أو التزام",
+   "en": "The item type must be revenue or liability",
+   "src": "error"
+  },
+  "ui.96604": {
+   "ar": "نوع الملف غير مسموح: JPEG أو PNG أو WebP بس",
+   "en": "File type not allowed: JPEG, PNG or WebP only",
+   "src": "error"
+  },
+  "ui.96605": {
+   "ar": "وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "en": "The loading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
+   "src": "error"
+  },
+  "ui.96606": {
+   "ar": "وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "en": "The unloading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
+   "src": "error"
+  },
+  "ui.96607": {
+   "ar": "وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
+   "en": "The container weight (container_weight) in kilograms must be between 1 and 45000 — enter the weight in kilos, such as 28000.",
+   "src": "error"
+  },
+  "ui.96608": {
+   "ar": "وضع ETA لازم يكون off أو sandbox أو live",
+   "en": "ETA mode must be off, sandbox or live",
+   "src": "error"
+  },
+  "ui.96609": {
+   "ar": "وقت الانصراف لازم يكون بعد وقت الحضور",
+   "en": "The check-out time must be after the check-in time",
+   "src": "error"
+  },
+  "ui.96610": {
+   "ar": "افتح النت وجرّب تاني.",
+   "en": "Turn on the internet and try again.",
+   "src": "ui"
+  },
+  "ui.96611": {
+   "ar": "موافقتك في الحالات التي يطلب فيها القانون موافقة صريحة، مثل بعض عمليات نقل البيانات خارج مصر والرسائل التسويقية.",
+   "en": "Your consent in the cases where the law requires explicit consent, such as certain transfers of data outside Egypt and marketing messages.",
+   "src": "ui"
+  },
+  "ui.96612": {
+   "ar": "توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ فيها ببعض السجلات لأن القانون يلزمنا بها.",
+   "en": "This page explains how to request deletion of your account in Diesel's apps and website, what happens to your data after deletion, and the period for which we keep certain records because the law requires us to.",
+   "src": "ui"
+  },
+  "ui.96613": {
+   "ar": "توضح هذه السياسة كيف تجمع شركة الشبكة العنكبوتية للنقل البري («ديزل») بياناتك الشخصية، وكيف تستخدمها وتحتفظ بها وتشاركها، عند استخدامك تطبيقاتنا أو موقعنا أو لوحات التشغيل الخاصة بنا. كتبناها بلغة واضحة، وذكرنا فيها ما نفعله فعلاً وما لا نفعله.",
+   "en": "This policy explains how the Spider Network for Land Transport Company («Diesel») collects your personal data, and how it uses, keeps and shares it, when you use our apps, our website or our dashboards. We have written it in clear language, and we have stated in it what we actually do and what we do not do.",
+   "src": "ui"
+  },
+  "ui.96614": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.",
+   "en": "No data yet — the screen is running and nothing has been recorded on it so far. As soon as the first record is saved it will appear here immediately.",
+   "src": "ui"
+  },
+  "ui.96615": {
+   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
+   "en": "Say where the photo comes from: camera or gallery. Licences and insurance require the camera — open the camera from the app and photograph the licence itself.",
+   "src": "ui"
+  },
+  "ui.96616": {
+   "ar": "لا يوجد ملاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.",
+   "en": "No owners linked to your agency's trucks yet. When an owner approves your agency they will appear here with their trucks and drivers.",
+   "src": "ui"
+  },
+  "ui.96617": {
+   "ar": "محتاج تسجيل دخول",
+   "en": "Sign-in required",
+   "src": "ui"
+  },
+  "ui.96618": {
+   "ar": "لينك الشاشة لازم يبدأ بـ",
+   "en": "The screen link must start with",
+   "src": "ui"
+  },
+  "ui.96619": {
+   "ar": "أكتر من",
+   "en": "More than",
+   "src": "ui"
+  },
+  "ui.96620": {
+   "ar": "مرونة التعامل مع أكتر من طرف",
+   "en": "Flexibility in dealing with more than one party",
+   "src": "ui"
+  },
+  "ui.96621": {
+   "ar": "فيه متابعة للحسابات الخاصة بكل رحلة؟",
+   "en": "Are each trip's accounts followed up?",
+   "src": "ui"
+  },
+  "ui.96622": {
+   "ar": "لو عندي أكتر من شحنة في نفس الوقت؟",
+   "en": "What if I have more than one shipment at the same time?",
+   "src": "ui"
+  },
+  "ui.96623": {
+   "ar": "اعرف أكتر عن ديزل",
+   "en": "Learn more about Diesel",
+   "src": "ui"
+  },
+  "ui.96624": {
+   "ar": "ابعته تاني",
+   "en": "Send it again",
+   "src": "ui"
+  },
+  "ui.96625": {
+   "ar": "نصايح قبل التحميل",
+   "en": "Tips before loading",
+   "src": "ui"
+  },
+  "ui.96626": {
+   "ar": "أسعار استرشادية. لو الحمولة أكتر من",
+   "en": "Indicative prices. If the load is more than",
+   "src": "ui"
+  },
+  "ui.96627": {
+   "ar": "دول تانية",
+   "en": "other countries",
+   "src": "ui"
+  },
+  "ui.96628": {
+   "ar": "السائق بيرفع صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وبتتسجل على الرحلة. أي عجز أو تلف لازم يتكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "The driver uploads a photo of the proof of delivery (the signed receipt) from his app, and it is recorded against the trip. Any shortage or damage must be written on the consignment note at collection before signing.",
+   "src": "ui"
+  },
+  "ui.96629": {
+   "ar": "حساب وكيل فيه سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
+   "en": "An agent account with your drivers, their trips, your commission and what has been paid to you as it happens.",
+   "src": "ui"
+  },
+  "ui.96630": {
+   "ar": "لازم يكون عندي سجل تجاري وبطاقة ضريبية؟",
+   "en": "Do I need a commercial register and tax card?",
+   "src": "ui"
+  },
+  "ui.96631": {
+   "ar": "فيه وكلاء في كل المحافظات؟",
+   "en": "Are there agents in every governorate?",
+   "src": "ui"
+  },
+  "ui.96632": {
+   "ar": "الأجولة لازم تفضل ناشفة: الستارة أو المشمع بيحموها من المطر والرطوبة.",
+   "en": "The sacks must stay dry: the curtain or tarpaulin protects them from rain and damp.",
+   "src": "ui"
+  },
+  "ui.96633": {
+   "ar": "الأسمنت السائب محتاج صهريج بودرة مخصوص، ومكان التسليم لازم يكون فيه صومعة أو خزان يستقبله.",
+   "en": "Loose cement needs a dedicated powder tanker, and the delivery point must have a silo or tank to receive it.",
+   "src": "ui"
+  },
+  "ui.96634": {
+   "ar": "المعبأ أسهل في الاستلام والتوزيع ومناسب لأي موقع، والسائب أوفر للكميات الكبيرة بشرط إن مكان التسليم فيه صومعة تستقبله.",
+   "en": "Bagged is easier to receive and distribute and suits any site, while loose is more economical for large quantities provided the delivery point has a silo to receive it.",
+   "src": "ui"
+  },
+  "ui.96635": {
+   "ar": "مكان التفريغ لازم يكون مناسب لرفع صندوق القلاب.",
+   "en": "The discharge point must be suitable for raising the tipper body.",
+   "src": "ui"
+  },
+  "ui.96636": {
+   "ar": "عرض بس",
+   "en": "View only",
+   "src": "ui"
+  },
+  "ui.96637": {
+   "ar": "تظهر مرة واحدة بس",
+   "en": "shown once only",
+   "src": "ui"
+  },
+  "ui.96638": {
+   "ar": "لحسابك. لو فعّلته بيأمّن حسابك أكتر",
+   "en": "for your account. Enabling it makes your account more secure",
+   "src": "ui"
+  },
+  "ui.96639": {
+   "ar": "مدير النظام بس يقدر يعمل إعادة ضبط.",
+   "en": "Only the system administrator can reset it.",
+   "src": "ui"
+  },
+  "ui.96640": {
+   "ar": "جرّب تاني",
+   "en": "Try again",
+   "src": "ui"
+  },
+  "ui.96641": {
+   "ar": "من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.",
+   "en": "6 to 32 English letters/digits. It is stored encrypted and never shown again on any screen.",
+   "src": "ui"
+  },
+  "ui.96642": {
+   "ar": "بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.",
+   "en": "After clearing, demo accounts sign in with the password only.",
+   "src": "ui"
+  },
+  "ui.96643": {
+   "ar": "هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.",
+   "en": "Verification will be turned off for the account and it returns to the grace period. The reason is mandatory and is recorded.",
+   "src": "ui"
+  },
+  "ui.96644": {
+   "ar": "ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.",
+   "en": "you close the screen. If it is lost, a reset is required.",
+   "src": "ui"
+  },
+  "ui.96645": {
+   "ar": "قبل ما تتحرك:",
+   "en": "Before you move:",
+   "src": "ui"
+  },
+  "ui.96646": {
+   "ar": "فيه إثبات",
+   "en": "Has proof",
+   "src": "ui"
+  },
+  "ui.96647": {
+   "ar": "تجاوز مسجّل — مدير النظام بس، والسبب بيتسجل في سجل التدقيق:",
+   "en": "Recorded override — system administrator only, and the reason is recorded in the audit log:",
+   "src": "ui"
+  },
+  "ui.96648": {
+   "ar": "اسحب بند لقسم/جزء تاني لنقله • «وضع الربط» لتحديد الاعتماديات • اضغط على خط لحذفه • الأخضر منفذ، الأزرق جاري، الأصفر جديد، الأحمر معطّل، الرمادي مؤجل",
+   "en": "Drag an item to another section/part to move it • \"Link mode\" to set dependencies • Click a line to delete it • Green is executed, blue in progress, yellow new, red disabled, grey postponed",
+   "src": "ui"
+  },
+  "ui.96649": {
+   "ar": "⚠ فيه",
+   "en": "⚠ There are",
+   "src": "ui"
+  },
+  "ui.96650": {
+   "ar": "رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات بس.",
+   "en": "The home figure is called expected net profit and is calculated over all invoiced trips; the figure here is recognised and covers only trips delivered with proof.",
+   "src": "ui"
+  },
+  "ui.96651": {
+   "ar": "أي تعديل في الخطة لازم يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.",
+   "en": "Any change to the plan must be based on an existing and valid decision in the decisions log, and is recorded in the item's log.",
+   "src": "ui"
+  },
+  "ui.96652": {
+   "ar": "الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض بس لحسابك.",
+   "en": "Unfreezing and linking are done by the owner or a delegated trips manager — view only for your account.",
+   "src": "ui"
+  },
+  "ui.96653": {
+   "ar": "اسم الخبير (لازم مع «معروض على خبير» و«انتهاء أولي»)",
+   "en": "The expert's name (required with \"presented to an expert\" and \"initial completion\")",
+   "src": "ui"
+  },
+  "ui.96654": {
+   "ar": "» محتاج منحة من المالك (30 يوم).",
+   "en": "\" needs a grant from the owner (30 days).",
+   "src": "ui"
+  },
+  "ui.96655": {
+   "ar": "بتظهر الرحلات المعتمدة للصرف بس.",
+   "en": "Only trips approved for payment are shown.",
+   "src": "ui"
+  },
+  "ui.96656": {
+   "ar": "تعذر تحميل الخريطة. جرّب تاني.",
+   "en": "Could not load the map. Try again.",
+   "src": "ui"
+  },
+  "ui.96657": {
+   "ar": "{} محتاج قرارك",
+   "en": "{} needs your decision",
+   "src": "ui"
+  },
+  "ui.96658": {
+   "ar": "تم البت في عرض السعر ده ولا يُعدَّل",
+   "en": "This quote has been decided and can no longer be changed",
+   "src": "ui"
+  },
+  "ui.96659": {
+   "ar": "اتلغى: لازم كلمة المرور",
+   "en": "Cancelled: the password is required",
+   "src": "ui"
+  },
+  "ui.96660": {
+   "ar": "مطلوب مرة واحدة بس — هنبعت عليه كود تأكيد.",
+   "en": "Required once only — we will send a confirmation code to it.",
+   "src": "ui"
+  },
+  "ui.96661": {
+   "ar": "⏰ المتأخر بس",
+   "en": "⏰ Overdue only",
+   "src": "ui"
+  },
+  "ui.96662": {
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "The customer price = the supplier's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the supplier can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
+   "src": "ui"
+  },
+  "ui.96663": {
+   "ar": "لازم تحدد قبل ما الطلب يروح للتسعير.",
+   "en": "You must set this before the request goes for pricing.",
+   "src": "ui"
+  },
+  "ui.96664": {
+   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير.",
+   "en": "You must set it before the request goes for pricing.",
+   "src": "ui"
+  },
+  "ui.96665": {
+   "ar": "تاريخ التحميل لازم يكون يوم/شهر/سنة صحيحاً، مثال: 25/12/2026",
+   "en": "The loading date must be a valid day/month/year, e.g. 25/12/2026",
+   "src": "ui"
+  },
+  "ui.96666": {
+   "ar": "— معاينة بس",
+   "en": "— preview only",
+   "src": "ui"
+  },
+  "ui.96667": {
+   "ar": "· ⚠ الصف فيه تعارض في الصورة (المطبوع",
+   "en": "· ⚠ the row has a conflict in the image (printed",
+   "src": "ui"
+  },
+  "ui.96668": {
+   "ar": "النسخة فيها كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل إليه واختر المكان الذي ستُحفظ فيه.",
+   "en": "The backup holds all the company data. Choose the project folder on your device, then open it and choose where it will be saved.",
+   "src": "ui"
+  },
+  "ui.96669": {
+   "ar": "دفتر واحد فيه أماكنك وعناوينك، وأنواع البضاعة المحفوظة.",
+   "en": "One book with your places and addresses, and the saved cargo types.",
+   "src": "ui"
+  },
+  "ui.96670": {
+   "ar": "تنزيل ملف فيه بيانات حسابك وطلباتك وأسماء مستنداتك",
+   "en": "Download a file with your account data, requests and document names",
+   "src": "ui"
+  },
+  "ui.96671": {
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤوليته.",
+   "en": "The cargo description, weight, quantity, destination and consignee details are the client's responsibility, and any error in them is theirs.",
+   "src": "ui"
+  },
+  "ui.96672": {
+   "ar": "الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع",
+   "en": "The number is temporary — the row has a conflict in the source (printed",
+   "src": "ui"
+  },
+  "ui.96673": {
+   "ar": "الـIP مقنّع: الكامل لحساب المالك بس.",
+   "en": "The IP is masked: the full one is for the owner account only.",
+   "src": "ui"
+  },
+  "ui.96674": {
+   "ar": "فيها تكرار أو تسلسل واضح (1234 أو aaaa)",
+   "en": "It has an obvious repetition or sequence (1234 or aaaa)",
+   "src": "ui"
+  },
+  "ui.96675": {
+   "ar": "تم القبول وانسحبنا",
+   "en": "Accepted and withdrawn",
+   "src": "ui"
+  },
+  "ui.96676": {
+   "ar": "دفتر واحد فيه أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
+   "en": "One book with your places and addresses together. What has a point on the map is chosen in the transport order from \"Choose from my places\", and the address alone is recorded for contracts and invoices.",
+   "src": "ui"
+  },
+  "ui.96677": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل يظهر هنا فوراً.",
+   "en": "No data yet — the screen works and has no records so far. As soon as the first record is saved it appears here immediately.",
+   "src": "ui"
+  },
+  "ui.96678": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل مسجل فيها حتى الآن. بمجرد تسجيل أول سجل سيُضاف ويظهر هنا فوراً. لا أرقام وهمية ولا بيانات مزروعة.",
+   "en": "No data yet — the screen works and no record is registered in it so far. As soon as the first record is saved it is added and appears here immediately. No fake figures and no seeded data.",
+   "src": "ui"
+  },
+  "ui.96679": {
+   "ar": "لم يُنفَّذ بعد فحص للصفحات.",
+   "en": "Not executed after a check of the pages.",
+   "src": "ui"
+  },
+  "ui.96680": {
+   "ar": "لم يُنفّذ بعد",
+   "en": "Not executed yet",
+   "src": "ui"
+  },
+  "ui.96681": {
+   "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الأطراف\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
+   "en": "The supplier and owners must be registered in \"Parties\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
+   "src": "ui"
+  },
+  "ui.96682": {
+   "ar": "هذا الإيميل مستخدم على حساب آخر. اكتب إيميل تاني.",
+   "en": "This email is used on another account. Enter a different email.",
+   "src": "ui"
+  },
+  "ui.96683": {
+   "ar": "القبول لعرض فيه سعر ولم يُقبل بعد",
+   "en": "Acceptance is for a quote that has a price and has not been accepted yet",
+   "src": "ui"
+  },
+  "ui.96684": {
+   "ar": "لا يمكن فتح نقلة على عرض حالته «جديد» — العرض لازم يكون «تم الاتفاق» الأول.",
+   "en": "You cannot open a trip on an offer whose status is \"New\" — the offer must be \"Agreed\" first.",
+   "src": "error"
+  },
+  "ui.96685": {
+   "ar": "رحلات التسوية فيها لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.",
+   "en": "Trips under settlement are not yet approved, so they are not due. Tap for details.",
+   "src": "ui"
+  },
+  "ui.96686": {
+   "ar": "(محتاج تأكيد)",
+   "en": "(needs confirmation)",
+   "src": "ui"
+  },
+  "ui.96687": {
+   "ar": "(فيه رحلة جارية — القرار عند الإدارة)",
+   "en": "(an active trip exists — the decision is with management)",
+   "src": "ui"
+  },
+  "ui.96688": {
+   "ar": "تم القبول وسحبنا",
+   "en": "Accepted and we withdrew",
+   "src": "ui"
+  },
+  "ui.96689": {
+   "ar": "فيه",
+   "en": "in it",
+   "src": "ui"
+  },
+  "ui.96690": {
+   "ar": "+{} تاني",
+   "en": "+{} more",
+   "src": "ui"
+  },
+  "ui.96691": {
+   "ar": "موعد التحميل لازم يكون YYYY-MM-DD",
+   "en": "The loading date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.96692": {
+   "ar": "لوحة الأحمال للملاك بس",
+   "en": "The load board is for owners only",
+   "src": "ui"
+  },
+  "ui.96693": {
+   "ar": "أخذ الحمل للملاك بس",
+   "en": "Taking loads is for owners only",
+   "src": "ui"
+  },
+  "ui.96694": {
+   "ar": "أخذ الحمل من حساب المالك بس",
+   "en": "Loads can be taken from the owner account only",
+   "src": "ui"
+  },
+  "ui.96695": {
+   "ar": "مسار «الأحمال بتاعتي» لبوابة المالك بس",
+   "en": "The \"my loads\" route is for the owner portal only",
+   "src": "ui"
+  },
+  "ui.96696": {
+   "ar": "المصدر لازم يكون https",
+   "en": "The source must be https",
+   "src": "ui"
+  },
+  "ui.96697": {
+   "ar": "تعديل المهل للإدارة بس",
+   "en": "Changing SLA hours is for management only",
+   "src": "ui"
+  },
+  "ui.96698": {
+   "ar": "عدد الساعات لازم يكون بين ١ و٧٢٠",
+   "en": "Hours must be between 1 and 720",
+   "src": "ui"
+  },
+  "ui.96699": {
+   "ar": "رقم السجل التجاري لازم ٦–١٥ رقم",
+   "en": "The commercial register number must be 6-15 digits",
+   "src": "ui"
+  },
+  "ui.96700": {
+   "ar": "الرقم الضريبي لازم ٩ أرقام",
+   "en": "The tax number must be 9 digits",
+   "src": "ui"
+  },
+  "ui.96701": {
+   "ar": "رفض طرف من التحقق للإدارة والتنفيذي بس",
+   "en": "Rejecting a party from verification is for management and executive only",
+   "src": "ui"
+  },
+  "ui.96702": {
+   "ar": "شغّل التحقق الأول قبل الرفض",
+   "en": "Run the verification before rejecting",
+   "src": "ui"
+  },
+  "ui.96703": {
+   "ar": "الإجمالي لازم يكون أكبر من صفر",
+   "en": "The total must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96704": {
+   "ar": "شاشة التدريب للسواق: وحداته واختباره بس",
+   "en": "The driver training screen shows only their modules and test",
+   "src": "ui"
+  },
+  "ui.96705": {
+   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
+   "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
+   "src": "ui"
+  },
+  "ui.96706": {
+   "ar": "الآيبان (اختياري لو فيه رقم حساب)",
+   "en": "IBAN (optional if an account number is given)",
+   "src": "ui"
+  },
+  "ui.96707": {
+   "ar": "الصرف لمستحقات مالك السيارة ممنوع قبل ما يكون له حساب صرف معتمد هنا. أي إضافة أو إيقاف بيتسجل بمين وامتى، والقراءة للمالية والإدارة العليا بس.",
+   "en": "Paying a truck owner is blocked until an approved payout account exists here. Every addition or deactivation records who did it and when, and only finance and senior management can read it.",
+   "src": "ui"
+  },
+  "ui.96708": {
+   "ar": "حسابات مالك السيارة للمالية والإدارة العليا بس.",
+   "en": "Truck owner accounts are for finance and senior management only.",
+   "src": "ui"
+  },
+  "ui.96709": {
+   "ar": "مواقع مباشرة بس",
+   "en": "Live locations only",
+   "src": "ui"
+  },
+  "ui.96710": {
+   "ar": "الأسبوع لازم يكون بالشكل YYYY-Www",
+   "en": "The week must look like YYYY-Www",
+   "src": "ui"
+  },
+  "ui.96711": {
+   "ar": "الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو فيه استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.",
+   "en": "Dear {client}, second reminder: EGP {amount} for {doc} has been due since {due} ({days} days). If there is a query or a document issue, please contact us to agree a payment date. Diziel.",
+   "src": "ui"
+  },
+  "ui.96712": {
+   "ar": "سعر الباقة لازم يكون رقم صفر أو أكتر",
+   "en": "The package price must be zero or more",
+   "src": "ui"
+  },
+  "ui.96713": {
+   "ar": "عدد الشاحنات لازم يكون رقم صحيح ١ أو أكتر",
+   "en": "Trucks must be a whole number, 1 or more",
+   "src": "ui"
+  },
+  "ui.96714": {
+   "ar": "لازم تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن",
+   "en": "Confirm the bank account details by phone before recording the top-up",
+   "src": "ui"
+  },
+  "ui.96715": {
+   "ar": "طلب التحويلة اتسجل — محتاج تسعير واعتماد",
+   "en": "Transfer request logged — it needs pricing and approval",
+   "src": "ui"
+  },
+  "ui.96716": {
+   "ar": "لحد ما يبدأ، الخطوات معروضة للمراجعة بس.",
+   "en": "Until it starts, the steps are shown for review only.",
+   "src": "ui"
+  },
+  "ui.96717": {
+   "ar": "مقفولة — سلوك زي النهاردة",
+   "en": "Off — same behaviour as today",
+   "src": "ui"
+  },
+  "ui.96718": {
+   "ar": "تحذير وتسجيل بس",
+   "en": "Warn and log only",
+   "src": "ui"
+  },
+  "ui.96719": {
+   "ar": "المخزون ملكك — الرصيد بيتحسب من الحركات بس، ومفيش رصيد بيتكتب بإيد.",
+   "en": "The stock is yours — the balance is computed from movements only, and no balance is entered by hand.",
+   "src": "ui"
+  },
+  "ui.96720": {
+   "ar": "الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف بس.",
+   "en": "The balance starts at zero — it moves only through receipts and issues.",
+   "src": "ui"
+  },
+  "ui.96721": {
+   "ar": "المتأخر بس",
+   "en": "Overdue only",
+   "src": "ui"
+  },
+  "ui.96722": {
+   "ar": "الصلاحية: مسؤول الخصوصية أو المالك بس — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).",
+   "en": "Access: the data protection officer or the owner only — even the system administrator is barred from this screen (the server returns 403).",
+   "src": "ui"
+  },
+  "ui.96723": {
+   "ar": "الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح محتاج كود من التطبيق.",
+   "en": "The vault is locked with an authenticator app (TOTP). Enrol once; after that every opening needs a code from the app.",
+   "src": "ui"
+  },
+  "ui.96724": {
+   "ar": "تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026",
+   "en": "The loading date must be a valid day/month/year, for example 25/12/2026",
+   "src": "ui"
+  },
+  "ui.96725": {
+   "ar": "فيها فرق",
+   "en": "Has a difference",
+   "src": "ui"
+  },
+  "ui.96726": {
+   "ar": "الأحمر بس",
+   "en": "Red only",
+   "src": "ui"
+  },
+  "ui.96727": {
+   "ar": "محتاج تسجيل دخول.",
+   "en": "Sign-in required.",
+   "src": "ui"
+  },
+  "ui.96728": {
+   "ar": "— خارج السماح، لازم موافقة التشغيل بسبب",
+   "en": "— outside the allowance; operations approval with a reason is required",
+   "src": "ui"
+  },
+  "ui.96729": {
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من",
+   "en": "For each weighing: laden, empty and a weighbridge photo; the net is calculated automatically. A trailer can be weighed at more than one",
+   "src": "ui"
+  },
+  "ui.96730": {
+   "ar": "بيتخزن بس لما النوع المختار «أخرى»، وبيتمسح لو النوع اتغيّر.",
+   "en": "Stored only when the chosen type is \"other\", and cleared if the type changes.",
+   "src": "ui"
+  },
+  "ui.96731": {
+   "ar": "مطلوب ومفيش قيمة افتراضية — لازم تختاره بنفسك.",
+   "en": "Required with no default — you must choose it yourself.",
+   "src": "ui"
+  },
+  "ui.96732": {
+   "ar": "تتحدد بعد تحرك الشاحنة بس. سيبها فاضية لحد ما القيمة تتحدد.",
+   "en": "Set only after the truck departs. Leave it empty until the value is settled.",
+   "src": "ui"
+  },
+  "ui.96733": {
+   "ar": "الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.",
+   "en": "The agent pays cash or after unloading — credit is for approved clients only.",
+   "src": "ui"
+  },
+  "ui.96734": {
+   "ar": "طلب محتاج أوراق تفريغ",
+   "en": "Request needs unloading paperwork",
+   "src": "ui"
+  },
+  "ui.96735": {
+   "ar": "مسجلة لمورد تاني",
+   "en": "is registered to another supplier",
+   "src": "ui"
+  },
+  "ui.96736": {
+   "ar": "المبلغ قبل الضريبة لازم أكبر من صفر",
+   "en": "Amount before tax must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96737": {
+   "ar": "المبلغ لازم أكبر من صفر",
+   "en": "Amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96738": {
+   "ar": "لازم توافق على شروط الخدمة الأول",
+   "en": "You must agree to the terms of service first",
+   "src": "ui"
+  },
+  "ui.96739": {
+   "ar": "تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. فيه نسخة احتياطية وتصدير قبل المسح. متأكد؟",
+   "en": "Resetting operational data deletes trips and operational requests. A backup and export are taken before the reset. Are you sure?",
+   "src": "ui"
+  },
+  "ui.96740": {
+   "ar": "قبل ما تنشئ طلب نقل، لازم توافق على شروط الخدمة",
+   "en": "Before creating a transport request, you must agree to the terms of service",
+   "src": "ui"
+  },
+  "ui.96741": {
+   "ar": "لازم تسجّل الدخول الأول.",
+   "en": "You must sign in first.",
+   "src": "ui"
+  },
+  "ui.96742": {
+   "ar": "حسابك بيشوف الأرشيف بس — الحفظ والتعديل للإدارة العليا.",
+   "en": "Your account can view the archive only — saving and editing are for senior management.",
+   "src": "ui"
+  },
+  "ui.96743": {
+   "ar": "قيد عند كل سداد بس",
+   "en": "An entry at each payment only",
+   "src": "ui"
+  },
+  "ui.96744": {
+   "ar": "🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه تاني.",
+   "en": "🔒 The document was locked temporarily — returning to the window opens it again.",
+   "src": "ui"
+  },
+  "ui.96745": {
+   "ar": "). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.",
+   "en": "). If you need to speak to operations, use the customer service centre.",
+   "src": "ui"
+  },
+  "ui.96746": {
+   "ar": "المكالمة بتفتح بعد قبول الطلب بس",
+   "en": "Calling opens only after the request is accepted",
+   "src": "ui"
+  },
+  "ui.96747": {
+   "ar": "تاريخ الإصدار لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "en": "The issue date must be a valid date (year-month-day)",
+   "src": "ui"
+  },
+  "ui.96748": {
+   "ar": "تاريخ الانتهاء لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "en": "The expiry date must be a valid date (year-month-day)",
+   "src": "ui"
+  },
+  "ui.96749": {
+   "ar": "الرد على التفويض من حق المفوَّض نفسه بس",
+   "en": "Only the delegate themselves may answer the delegation",
+   "src": "ui"
+  },
+  "ui.96750": {
+   "ar": "التفويض من حق العميل صاحب النقلة بس",
+   "en": "Only the trip's client may delegate",
+   "src": "ui"
+  },
+  "ui.96751": {
+   "ar": "تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية",
+   "en": "A client delegation must be to operations or finance management",
+   "src": "ui"
+  },
+  "ui.96752": {
+   "ar": "تفويض السواق لازم يكون لسواق تاني مسجّل",
+   "en": "A driver delegation must be to another registered driver",
+   "src": "ui"
+  },
+  "ui.96753": {
+   "ar": "مبلغ الإيصال لازم يكون أكبر من صفر",
+   "en": "The receipt amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96754": {
+   "ar": "العارض المحمي للرخص والمستندات المحكومة بس",
+   "en": "The protected viewer for licences and governed documents only",
+   "src": "ui"
+  },
+  "ui.96755": {
+   "ar": "نوع التواصل لازم يكون واحد من:",
+   "en": "The contact type must be one of:",
+   "src": "ui"
+  },
+  "ui.96756": {
+   "ar": "الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31",
+   "en": "The next appointment must be a date in the form 2026-12-31",
+   "src": "ui"
+  },
+  "ui.96757": {
+   "ar": "قيمة المطالبة لازم تكون أكبر من صفر",
+   "en": "The claim value must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96758": {
+   "ar": ") — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
+   "en": ") — the instalment entry mode is read from settings. The installmode and instalment-entries branches must be merged in the same release.",
+   "src": "ui"
+  },
+  "ui.96759": {
+   "ar": "التصنيف لازم يكون A أو B أو C",
+   "en": "The tier must be A, B or C",
+   "src": "ui"
+  },
+  "ui.96760": {
+   "ar": "مدير الحساب لازم يكون موظف مسجل (كود الموظف)",
+   "en": "The account manager must be a registered employee (employee code)",
+   "src": "ui"
+  },
+  "ui.96761": {
+   "ar": "البديل لازم يكون موظف مسجل (كود الموظف)",
+   "en": "The substitute must be a registered employee (employee code)",
+   "src": "ui"
+  },
+  "ui.96762": {
+   "ar": "البديل لازم يكون غير المدير نفسه",
+   "en": "The substitute must not be the manager themselves",
+   "src": "ui"
+  },
+  "ui.96763": {
+   "ar": "معتمد الشروط لازم يكون: admin أو executive أو fin_mgr",
+   "en": "The terms approver must be: admin, executive or fin_mgr",
+   "src": "ui"
+  },
+  "ui.96764": {
+   "ar": "إشعارات واتساب: endpoint لازم يكون https.",
+   "en": "WhatsApp notifications: the endpoint must be https.",
+   "src": "ui"
+  },
+  "ui.96765": {
+   "ar": "حساب البوابة محتاج إيميل صحيح — كود الدخول بيتبعت عليه. اطلب من المتقدم يضيف إيميله الأول.",
+   "en": "The portal account needs a valid email — the login code is sent to it. Ask the applicant to add their email first.",
+   "src": "ui"
+  },
+  "ui.96766": {
+   "ar": "نوع الشحن لازم واحد من:",
+   "en": "The shipment type must be one of:",
+   "src": "ui"
+  },
+  "ui.96767": {
+   "ar": "حالة المستند لازم واحدة من:",
+   "en": "The document status must be one of:",
+   "src": "ui"
+  },
+  "ui.96768": {
+   "ar": "الإلغاء لإيصال معتمد بس — الرفض للمعلّق",
+   "en": "Cancellation is for an approved receipt only — rejection is for a pending one",
+   "src": "ui"
+  },
+  "ui.96769": {
+   "ar": "البيع الآجل محتاج إقرار موقّع على الحد الحالي —",
+   "en": "Credit sale needs a signed acknowledgement on the current limit —",
+   "src": "ui"
+  },
+  "ui.96770": {
+   "ar": "لازم توافق على شروط الخدمة قبل إنشاء طلب نقل.",
+   "en": "You must accept the terms of service before creating a transport request.",
+   "src": "ui"
+  },
+  "ui.96771": {
+   "ar": "نسبة مزود الخدمة لازم تكون أكبر من صفر وأقل من ١٠٠",
+   "en": "The service provider percentage must be greater than zero and less than 100",
+   "src": "ui"
+  },
+  "ui.96772": {
+   "ar": "مبلغ مزود الخدمة لازم يكون أكبر من صفر",
+   "en": "The service provider amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96773": {
+   "ar": "عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو محتاج.",
+   "en": "The fingerprint counter went backwards — your key may have been cloned. Sign in with your password, review your devices, and register a new fingerprint if needed.",
+   "src": "ui"
+  },
+  "ui.96774": {
+   "ar": "كود تاني + كلمة سر جديدة",
+   "en": "A second code + a new password"
+  },
+  "ui.96775": {
+   "ar": "كود استرجاع تاني",
+   "en": "a second recovery code"
+  },
+  "ui.96776": {
+   "ar": "تاريخ التحميل لازم يكون تاريخ صحيح",
+   "en": "The loading date must be a valid date"
+  },
+  "ui.96777": {
+   "ar": "سبب المنح لازم يكون مكتوب (",
+   "en": "The reason for granting must be written ("
+  },
+  "ui.96778": {
+   "ar": "سبب السحب لازم يكون مكتوب (",
+   "en": "The reason for withdrawal must be written ("
+  },
+  "ui.96779": {
+   "ar": "رسم البوليصة الورقية لازم يكون رقم صفر أو أكتر",
+   "en": "The paper policy fee must be zero or more"
+  },
+  "ui.96780": {
+   "ar": "— لازم رقم بين",
+   "en": "— it must be a number between"
+  },
+  "ui.96781": {
+   "ar": "سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «",
+   "en": "The tax switch must be \"Yes\" or \"No\" — the value \""
+  },
+  "ui.96782": {
+   "ar": "— الترحيل نهائي، والرجوع بقيد عكسي بس.",
+   "en": "— posting is final; reverting is only by a reversing entry.",
+   "src": "ui"
+  },
+  "ui.96783": {
+   "ar": "المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.",
+   "en": "Documents marked «required» must be uploaded and approved by the company before your first trip. The rest are optional and do not stop your trips.",
+   "src": "ui"
+  },
+  "ui.96784": {
+   "ar": "الإقرار لازم يتسجل من شاشة النص (نسخة النص + بصمتها).",
+   "en": "The acknowledgement must be recorded from the text screen (the text version and its hash).",
+   "src": "ui"
+  },
+  "ui.96785": {
+   "ar": "نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.",
+   "en": "The acknowledgement text version changed. Open the screen again and read the current text.",
+   "src": "ui"
+  },
+  "ui.96786": {
+   "ar": "· مستنية موافقة شخص تاني",
+   "en": "· waiting for another person's approval",
+   "src": "ui"
+  },
+  "ui.96787": {
+   "ar": "الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.",
+   "en": "The account is registered under your name as the first approval, and it is not activated until a second person approves — both are recorded in the activity log.",
+   "src": "ui"
+  },
+  "ui.96788": {
+   "ar": "هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.",
+   "en": "These clauses are standard and approved by management; they all print in the contract and cannot be removed or edited here. If you need an extra clause, write it below.",
+   "src": "ui"
+  },
+  "ui.96789": {
+   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
+   "en": ". The data is used only to reply to your request.",
+   "src": "ui"
+  },
+  "ui.96790": {
+   "ar": "اكتب الحمولة بالطن — لازم رقم أكبر من صفر",
+   "en": "Type the load in tons — it must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.96791": {
+   "ar": "رسم البوليصة لازم يكون رقم صفر أو أكتر",
+   "en": "The bill of lading fee must be zero or more",
+   "src": "ui"
+  },
+  "ui.96792": {
+   "ar": "النطاق لازم يكون trip أو client",
+   "en": "The scope must be trip or client",
+   "src": "ui"
+  },
+  "ui.96793": {
+   "ar": "القيمة لازم تكون رقم صفر أو أكتر",
+   "en": "The value must be zero or more",
+   "src": "ui"
+  },
+  "ui.96794": {
+   "ar": "السقف لازم يكون رقم",
+   "en": "The cap must be a number",
+   "src": "ui"
+  },
+  "ui.96795": {
+   "ar": "السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
+   "en": "The cap must be greater than zero — if the type is banned, remove it from the list",
+   "src": "ui"
+  },
+  "ui.96796": {
+   "ar": "تكلفة الأصل لازم تكون أكبر من صفر",
+   "en": "The asset cost must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96797": {
+   "ar": "القيمة المتبقية لازم تكون من صفر لأقل من التكلفة",
+   "en": "The residual value must be from zero to less than the cost",
+   "src": "ui"
+  },
+  "ui.96798": {
+   "ar": "عدد شهور الإهلاك لازم يكون بين ١ و٦٠٠",
+   "en": "The number of depreciation months must be between 1 and 600",
+   "src": "ui"
+  },
+  "ui.96799": {
+   "ar": "فيه منحة سارية للمستخدم",
+   "en": "There is a valid grant for the user",
+   "src": "ui"
+  },
+  "ui.96800": {
+   "ar": "» محتاج سبب مكتوب",
+   "en": "» needs a written reason",
+   "src": "ui"
+  },
+  "ui.96801": {
+   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي بس). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
+   "en": "«Individual» = a natural person (national ID only). «Company» = commercial register and tax card. It sets the documents required before any transport request (reqquote).",
+   "src": "ui"
+  },
+  "ui.96802": {
+   "ar": "تاريخ الانتهاء لازم يكون بعد النهارده",
+   "en": "The expiry date must be after today",
+   "src": "ui"
+  },
+  "ui.96803": {
+   "ar": "كل صف لازم يكون له كود شريك",
+   "en": "Every row must have a partner code",
+   "src": "ui"
+  },
+  "ui.96804": {
+   "ar": "لازم تكون بين ٠ و١٠٠",
+   "en": "must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.96805": {
+   "ar": "٪ — التوزيع محتاج ١٠٠٪",
+   "en": "% — the distribution needs 100%",
+   "src": "ui"
+  },
+  "ui.96806": {
+   "ar": "المبلغ الموزّع لازم يكون أكبر من صفر",
+   "en": "The distributed amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.96807": {
+   "ar": "أساس العمولة لازم يكون واحد من:",
+   "en": "The commission basis must be one of:",
+   "src": "ui"
+  },
+  "ui.96808": {
+   "ar": "الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).",
+   "en": "The tax number must be 9 digits (or empty to clear).",
+   "src": "ui"
+  },
+  "ui.96809": {
+   "ar": "التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)",
+   "en": "The distribution needs a calculated trip (the trip code is missing)",
+   "src": "ui"
+  },
+  "ui.96810": {
+   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "Activating VAT is for the owner or the finance manager only — the role «",
+   "src": "ui"
+  },
+  "ui.96811": {
+   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "Turning off VAT is for the owner or the finance manager only — the role «",
+   "src": "ui"
+  },
+  "ui.96812": {
+   "ar": "إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه.",
+   "en": "Electronic in the app is the default; paper is available only when the client asks for it.",
+   "src": "ui"
+  },
+  "ui.96813": {
+   "ar": "الرفع متاح للعميل والمالك والسواق بس.",
+   "en": "Uploads are available to the client, the owner and the driver only.",
+   "src": "ui"
+  },
+  "ui.96814": {
+   "ar": "اعتماد المستندات للتشغيل بس.",
+   "en": "Approving documents is for operations only.",
+   "src": "ui"
+  },
+  "ui.96815": {
+   "ar": "طابور المستندات للتشغيل بس.",
+   "en": "The documents queue is for operations only.",
+   "src": "ui"
+  },
+  "ui.96816": {
+   "ar": "الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة تاني واقرأ الأرقام الحالية.",
+   "en": "The figures changed after we showed them to you — open the card again and read the current figures.",
+   "src": "ui"
+  },
+  "ui.96817": {
+   "ar": "«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).",
+   "en": "«Uninsured» needs an explicit liability acknowledgement from you (ack).",
+   "src": "ui"
+  },
+  "ui.96818": {
+   "ar": "لازم تأكد إنك أقررت بما سبق",
+   "en": "You must confirm that you acknowledged the above",
+   "src": "ui"
+  },
+  "ui.96819": {
+   "ar": "نص الإقرار اتغيّر — افتح الشاشة تاني واقرأ النص الحالي",
+   "en": "The acknowledgement text changed — reopen the screen and read the current text",
+   "src": "ui"
+  },
+  "ui.96820": {
+   "ar": "الإقرار ماتسجّلش — افتح الشاشة تاني",
+   "en": "The acknowledgement was not recorded — reopen the screen",
+   "src": "ui"
+  },
+  "ui.96821": {
+   "ar": "الخطة اتسجلت مسودة — محتاجة اعتماد ديزل قبل التشغيل",
+   "en": "The plan was saved as a draft — it needs Diesel approval before it can run",
+   "src": "ui"
+  },
+  "ui.96822": {
+   "ar": "العميل اختار عرض — محتاج اعتماد السعر",
+   "en": "The client picked a quote — price approval needed",
+   "src": "ui"
+  },
+  "ui.96823": {
+   "ar": ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
+   "en": ". The client must acknowledge payment and the driver must acknowledge receipt first.",
+   "src": "ui"
+  },
+  "ui.96824": {
+   "ar": "action لازم تكون open/cancel/extend/cover.",
+   "en": "action must be open, cancel, extend or cover.",
+   "src": "ui"
+  },
+  "ui.96825": {
+   "ar": "مقدرناش نعمل الدعوة — جرّب تاني",
+   "en": "Could not create the invite — try again",
+   "src": "ui"
+  },
+  "ui.96826": {
+   "ar": "تعذر تسجيل المطالبة — جرّب تاني",
+   "en": "Could not record the claim — try again",
+   "src": "ui"
+  },
+  "ui.96827": {
+   "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
+   "en": "A cheque number only goes with a cheque — change the payment method or clear it",
+   "src": "ui"
+  },
+  "ui.96828": {
+   "ar": "فيه {n} صف تجريبي مخفي —",
+   "en": "There are {n} hidden test rows —",
+   "src": "ui"
+  },
+  "ui.96829": {
+   "ar": "فيه {n} دفعة معلّقة تحتاج مراجعة",
+   "en": "{n} pending payment needs review",
+   "src": "ui"
+  },
+  "ui.96830": {
+   "ar": "فيه {n} دفعات معلّقة تحتاج مراجعة",
+   "en": "{n} pending payments need review",
+   "src": "ui"
+  },
+  "ui.96831": {
+   "ar": "محتاج اعتماد من مدير الحساب",
+   "en": "Needs the account manager to approve it",
+   "src": "ui"
+  },
+  "ui.96832": {
+   "ar": "رابط الفيديو لازم يبدأ بـ https:// أو /",
+   "en": "The video link must start with https:// or /",
+   "src": "ui"
+  },
+  "ui.96833": {
+   "ar": "تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة لازم تكون مرفوعة قبل الاعتماد.",
+   "en": "You add the truck and trailer details and their licences, and the documents required for the vehicle type must be uploaded before approval.",
+   "src": "ui"
+  },
+  "ui.96834": {
+   "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
+   "en": "You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
+   "src": "ui"
+  },
+  "ui.96835": {
+   "ar": "السعر الاسترشادي لازم يكون رقم أكبر من صفر",
+   "en": "The indicative price must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.96836": {
+   "ar": "لازم توافق على شروط الدفع الأول",
+   "en": "You need to accept the payment terms first",
+   "src": "ui"
+  },
+  "ui.96837": {
+   "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
+   "en": "You need to accept the payment terms before sending a request.",
+   "src": "ui"
+  },
+  "ui.96838": {
+   "ar": "تاريخ الانتهاء لازم يكون بعد تاريخ الإصدار.",
+   "en": "The expiry date must come after the issue date."
+  },
+  "ui.96839": {
+   "ar": "». عدّله بدل ما تضيفه تاني.",
+   "en": "”. Edit it instead of adding it again.",
+   "src": "ui"
+  },
+  "ui.96840": {
+   "ar": "اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير",
+   "en": "Client price accepted — the new price needs approval",
+   "src": "ui"
+  },
+  "ui.96841": {
+   "ar": "اتبعت عرض سعر تاني",
+   "en": "A new price offer was sent",
+   "src": "ui"
+  },
+  "ui.96842": {
+   "ar": "اعرض سعر تاني",
+   "en": "Offer another price",
+   "src": "ui"
+  },
+  "ui.96843": {
+   "ar": "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر بس.",
+   "en": "The three Diziel apps — client, partner, and staff — are on Google Play. Install from the store only.",
+   "src": "ui"
+  },
+  "ui.96844": {
+   "ar": "التطبيقات بتتثبت من Google Play بس.",
+   "en": "Apps install from Google Play only.",
+   "src": "ui"
+  },
+  "ui.96845": {
+   "ar": "محتاج موافقة",
+   "en": "Needs approval",
+   "src": "enum",
+   "category": "pay_term_verdicts",
+   "code": "NEEDS_APPROVAL"
+  },
+  "ui.96846": {
+   "ar": "رابط الإثبات لازم http أو https",
+   "en": "The proof link must be http or https"
+  },
+  "ui.96847": {
+   "ar": "قيمة الاستلام لازم تكون رقم صفر أو أكبر",
+   "en": "The received amount must be zero or greater"
+  },
+  "ui.96848": {
+   "ar": "السقف لازم يكون رقم صفر أو أكبر",
+   "en": "The cap must be zero or greater"
+  },
+  "ui.96849": {
+   "ar": "تاريخ الانتهاء لازم يكون YYYY-MM-DD",
+   "en": "The expiry date must be YYYY-MM-DD"
+  },
+  "ui.96850": {
+   "ar": "الإجمالي المصحح لازم يكون رقم أكبر من صفر",
+   "en": "The corrected total must be greater than zero"
+  },
+  "ui.96851": {
+   "ar": "المبلغ لازم يكون رقم أكبر من صفر",
+   "en": "The amount must be greater than zero"
+  },
+  "ui.96852": {
+   "ar": "الدور لازم يكون supplier أو merchant",
+   "en": "The role must be supplier or merchant"
+  },
+  "ui.96853": {
+   "ar": "غرفة المالك للمالك والإدارة بس.",
+   "en": "The owner room is for the owner and admin only."
+  },
+  "ui.96854": {
+   "ar": "لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
+   "en": "If the receiver asks for a different place after the shipment has moved, send the request. The company will price and approve it before the destination changes, and the difference shows on the trip account."
+  },
+  "ui.96855": {
+   "ar": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
+   "en": "A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes.",
+   "src": "ui"
+  },
+  "ui.96856": {
+   "ar": "الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.",
+   "en": "Refunds need accounting approval and are deducted from the available balance only.",
+   "src": "ui"
+  },
+  "ui.96857": {
+   "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
+   "en": "Refund request recorded — needs accounting approval",
+   "src": "ui"
+  },
+  "ui.96858": {
+   "ar": "السواق قبل الرحلة",
+   "en": "The driver accepted the trip",
+   "src": "ui"
+  },
+  "ui.96859": {
+   "ar": "بند 460: محتاج تحقق الإدارة",
+   "en": "Item 460: needs management verification"
+  },
+  "ui.96860": {
+   "ar": "· النسخ: ",
+   "en": " · Backups: ",
+   "src": "ui"
+  },
+  "ui.96861": {
+   "ar": "· فشلت: ",
+   "en": " · Failed: ",
+   "src": "ui"
+  },
+  "ui.96862": {
+   "ar": "· متحققة: ",
+   "en": " · Verified: ",
+   "src": "ui"
+  },
+  "ui.96863": {
+   "ar": "جدول مختلف العدد عن الحالي",
+   "en": "tables differ in count from current",
+   "src": "ui"
+  },
+  "ui.96864": {
+   "ar": "جدول.",
+   "en": "tables.",
+   "src": "ui"
+  },
+  "ui.96865": {
+   "ar": "جيجا",
+   "en": "GB",
+   "src": "ui"
+  },
+  "ui.96866": {
+   "ar": "جيجا · حد الإنذار ",
+   "en": "GB · alert limit ",
+   "src": "ui"
+  },
+  "ui.96867": {
+   "ar": "آخر نسخة: ",
+   "en": "Latest backup: ",
+   "src": "ui"
+  },
+  "ui.96868": {
+   "ar": "أرشيف كامل",
+   "en": "Full archive",
+   "src": "ui"
+  },
+  "ui.96869": {
+   "ar": "أمان قبل استرجاع",
+   "en": "Pre-restore safety",
+   "src": "ui"
+  },
+  "ui.96870": {
+   "ar": "تم استرجاع ",
+   "en": "Restored ",
+   "src": "ui"
+  },
+  "ui.96871": {
+   "ar": "استرجاع محمي — ",
+   "en": "Protected restore — ",
+   "src": "ui"
+  },
+  "ui.96872": {
+   "ar": "اسم النسخة غير مطابق",
+   "en": "Backup name does not match",
+   "src": "ui"
+  },
+  "ui.96873": {
+   "ar": "أنشئ نسخة الآن",
+   "en": "Back up now",
+   "src": "ui"
+  },
+  "ui.96874": {
+   "ar": "اكتب سبب الاسترجاع (١٠ أحرف على الأقل)",
+   "en": "Write the restore reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.96875": {
+   "ar": "اكتب سبب الاسترجاع — يُسجَّل في سجل التدقيق",
+   "en": "Write the restore reason — it is recorded in the audit log",
+   "src": "ui"
+  },
+  "ui.96876": {
+   "ar": "اكتب كلمة «استرجاع» للتأكيد",
+   "en": "Type the word «restore» to confirm",
+   "src": "ui"
+  },
+  "ui.96877": {
+   "ar": "اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). تُفتح للمعاينة فقط — لا كتابة قبل تأكيدك.",
+   "en": "Enter this backup's password (the one set when it was created). It is opened for preview only — nothing is written before you confirm.",
+   "src": "ui"
+  },
+  "ui.96878": {
+   "ar": "اكتب كود تأكيد العملية (الكود التاني):",
+   "en": "Enter the operation confirmation code (the second code):",
+   "src": "ui"
+  },
+  "ui.96879": {
+   "ar": "الاسترجاع يكتب على قاعدة بيانات التيست. قبل أي كتابة يأخذ النظام نسخة أمان متحققة — وبدونها يُلغى الاسترجاع.",
+   "en": "Restore writes to the test database. Before any write the system takes a verified safety backup — without it the restore is cancelled.",
+   "src": "ui"
+  },
+  "ui.96880": {
+   "ar": "الاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة",
+   "en": "Restore is test-only — production needs an explicit approval task",
+   "src": "ui"
+  },
+  "ui.96881": {
+   "ar": "الاسترجاع من الشاشة على بيئة التيست فقط",
+   "en": "Restore from this screen is test-environment only",
+   "src": "ui"
+  },
+  "ui.96882": {
+   "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً",
+   "en": "First confirmation: type the backup name exactly",
+   "src": "ui"
+  },
+  "ui.96883": {
+   "ar": "التأكيد الثاني: اكتب كلمة «استرجاع»",
+   "en": "Second confirmation: type the word «restore»",
+   "src": "ui"
+  },
+  "ui.96884": {
+   "ar": "الحذف ليس من الشاشة: قرار محمد عبر ops/cleanup.sh. والاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة.",
+   "en": "Deletion is not done from this screen: it is Mohamed's decision through ops/cleanup.sh. Restore is test-only — production needs an explicit approval task.",
+   "src": "ui"
+  },
+  "ui.96885": {
+   "ar": "السيرفر + درايف",
+   "en": "Server + Drive",
+   "src": "ui"
+  },
+  "ui.96886": {
+   "ar": "النسخ الاحتياطي — مكان واحد",
+   "en": "Backups — one place",
+   "src": "ui"
+  },
+  "ui.96887": {
+   "ar": "النسخة: ",
+   "en": "Backup: ",
+   "src": "ui"
+  },
+  "ui.96888": {
+   "ar": "جارٍ تحميل حالة النسخ…",
+   "en": "Loading backup status…",
+   "src": "ui"
+  },
+  "ui.96889": {
+   "ar": "تعذر قراءة الحالة: ",
+   "en": "Could not read the status: ",
+   "src": "ui"
+  },
+  "ui.96890": {
+   "ar": "تم التنزيل — احفظها في مكان آمن",
+   "en": "Downloaded — keep it somewhere safe",
+   "src": "ui"
+  },
+  "ui.96891": {
+   "ar": "جارٍ إنشاء النسخة والتحقق منها…",
+   "en": "Taking the backup and verifying it…",
+   "src": "ui"
+  },
+  "ui.96892": {
+   "ar": "حالة التحقق",
+   "en": "Verification",
+   "src": "ui"
+  },
+  "ui.96893": {
+   "ar": "حالة التحقق: ",
+   "en": "Verification: ",
+   "src": "ui"
+  },
+  "ui.96894": {
+   "ar": "حجم مجلد السيرفر: ",
+   "en": "Server home size: ",
+   "src": "ui"
+  },
+  "ui.96895": {
+   "ar": "درايف",
+   "en": "Drive",
+   "src": "ui"
+  },
+  "ui.96896": {
+   "ar": "سبب الاسترجاع (إجباري)",
+   "en": "Restore reason (required)",
+   "src": "ui"
+  },
+  "ui.96897": {
+   "ar": "فشل التنزيل",
+   "en": "Download failed",
+   "src": "ui"
+  },
+  "ui.96898": {
+   "ar": "فشلت",
+   "en": "Failed",
+   "src": "ui"
+  },
+  "ui.96899": {
+   "ar": "كلمة سر النسخة (١٦ حرف على الأقل)",
+   "en": "Backup password (at least 16 characters)",
+   "src": "ui"
+  },
+  "ui.96900": {
+   "ar": "ليلي",
+   "en": "Nightly",
+   "src": "ui"
+  },
+  "ui.96901": {
+   "ar": "متحققة",
+   "en": "Verified",
+   "src": "ui"
+  },
+  "ui.96902": {
+   "ar": "مساحة القرص",
+   "en": "Disk space",
+   "src": "ui"
+  },
+  "ui.96903": {
+   "ar": "لا يوجد فحص مسجل",
+   "en": "No recorded check",
+   "src": "ui"
+  },
+  "ui.96904": {
+   "ar": "لا يوجد فحص من السيرفر",
+   "en": "No server-side check",
+   "src": "ui"
+  },
+  "ui.96905": {
+   "ar": "لا توجد نسخ محفوظة بعد. اضغط «أنشئ نسخة الآن».",
+   "en": "No saved backups yet. Press «Back up now».",
+   "src": "ui"
+  },
+  "ui.96906": {
+   "ar": "نسخة الأمان قبل الاسترجاع (متحققة): ",
+   "en": "Safety backup before the restore (verified): ",
+   "src": "ui"
+  },
+  "ui.96907": {
+   "ar": "نسخة ليلية · نسخ يدوية · نسخ أمان · أرشيف · نسخ نشر · درايف — في قايمة واحدة بحالة تحققها ومكانها.",
+   "en": "Nightly, manual, safety, archive, deploy and Drive backups — in one list with verification state and location.",
+   "src": "ui"
+  },
+  "ui.96908": {
+   "ar": "نسخة نشر",
+   "en": "Deploy snapshot",
+   "src": "ui"
+  },
+  "ui.96909": {
+   "ar": "وصلك كود تأكيد على إيميلك (١٠ دقايق). اكتبه هنا:",
+   "en": "A confirmation code was sent to your email (valid 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.96910": {
+   "ar": "وصلك كود من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:",
+   "en": "A 6-digit code was sent to your account email (valid 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.96911": {
+   "ar": "وصلك كودان على إيميلك: كود تنزيل وكود تأكيد العملية. اكتب كود التنزيل هنا:",
+   "en": "Two codes were sent to your email: a download code and an operation confirmation code. Enter the download code here:",
+   "src": "ui"
+  },
+  "ui.96912": {
+   "ar": "⚠ مساحة القرص على وشك النفاد — نظّف قبل أن يمتلئ القرص",
+   "en": "⚠ Space is nearly full — clean up before the disk fills",
+   "src": "ui"
+  },
+  "ui.96913": {
+   "ar": "✔ تم إنشاء النسخة: ",
+   "en": "✔ Backup created: ",
+   "src": "ui"
+  },
+  "ui.96914": {
+   "ar": "الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) تحتاج مهمة موافقة صريحة من محمد — لا استرجاع من الشاشة على برود.",
+   "en": "Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
+   "src": "error"
+  },
+  "ui.96915": {
+   "ar": "اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — يُسجَّل السبب في التدقيق",
+   "en": "Write the restore reason (at least 10 characters) — it is recorded in the audit log",
+   "src": "error"
+  },
+  "ui.96916": {
+   "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً كما هو مكتوب",
+   "en": "First confirmation: type the backup name exactly as written",
+   "src": "error"
+  },
+  "ui.96917": {
+   "ar": "كلمة سر النسخة مطلوبة",
+   "en": "The backup password is required",
+   "src": "error"
+  },
+  "ui.96918": {
+   "ar": "نسخة الأمان التي قبل الاسترجاع فشلت في التحقق — أُلغي الاسترجاع قبل أي كتابة",
+   "en": "The pre-restore safety backup failed verification — the restore was cancelled before any write",
+   "src": "error"
+  },
+  "ui.96919": {
+   "ar": "فشل غير معروف",
+   "en": "Unknown failure",
+   "src": "error"
+  },
+  "ui.96920": {
+   "ar": "أرشيف كامل — يُتحقق منه قبل التشفير وقت الإنشاء",
+   "en": "Full archive — verified before encryption at creation time",
+   "src": "error"
+  },
+  "ui.96921": {
+   "ar": "نسخة كود قبل النشر — ليست نسخة قاعدة بيانات",
+   "en": "Code snapshot before deploy — not a database backup",
+   "src": "error"
+  },
+  "ui.96922": {
+   "ar": "حفظها السكريبت على درايف وأكّد الحفظ",
+   "en": "The script saved it to Drive and confirmed",
+   "src": "error"
+  },
+  "ui.96923": {
+   "ar": "رُفعت وتحققت بصمتها خارج السيرفر — لا يوجد فحص استرجاع مسجل",
+   "en": "Uploaded and hash-verified off the server — no recorded restore check",
+   "src": "error"
+  },
+  "ui.96924": {
+   "ar": "النسخة الليلية تُرجع نتيجة فحص السلامة",
+   "en": "The nightly run returns the integrity check result",
+   "src": "error"
+  },
+  "ui.96925": {
+   "ar": "نسخة أمان قبل استرجاع من الشاشة",
+   "en": "Safety backup before a restore from the screen",
+   "src": "error"
+  },
+  "ui.96926": {
+   "ar": "فشل الاسترجاع",
+   "en": "Restore failed",
+   "src": "error"
+  },
+  "ui.96927": {
+   "ar": "سبب:",
+   "en": "Reason: ",
+   "src": "error"
+  },
+  "ui.96928": {
+   "ar": "فحص سلامة:",
+   "en": "Integrity check: ",
+   "src": "error"
+  },
+  "ui.96929": {
+   "ar": "تعذر فتح القاعدة:",
+   "en": "Could not open the database: ",
+   "src": "error"
+  },
+  "ui.96930": {
+   "ar": "دوران نسخ الأمان — الاحتفاظ بآخر",
+   "en": "Safety backup rotation — keeping the last ",
+   "src": "error"
+  },
+  "ui.96931": {
+   "ar": "تيست فقط",
+   "en": "Test only",
+   "src": "ui"
+  },
+  "ui.96932": {
+   "ar": "{p}% مستخدم · {u} من {t} · {f} فاضي",
+   "en": "{p}% used · {u} of {t} · {f} free",
+   "src": "ui"
+  },
+  "ui.96933": {
+   "ar": "كلمة مرور حسابك (لتنزيل أو معاينة نسخة محفوظة)",
+   "en": "Your account password (to download or preview a saved backup)",
+   "src": "ui"
+  },
+  "ui.96934": {
+   "ar": "مستخدم {p}%",
+   "en": "{p}% used",
+   "src": "ui"
+  },
+  "ui.96935": {
+   "ar": "فاضي {p}%",
+   "en": "{p}% free",
+   "src": "ui"
+  },
+  "ui.96936": {
+   "ar": "{u} من {t} على القرص · فاضي {f}",
+   "en": "{u} of {t} · {f} free",
+   "src": "ui"
+  },
+  "ui.96937": {
+   "ar": "مجلد السيرفر {h} جيجا · حد الإنذار {l} جيجا (تقرير القرص اليومي)",
+   "en": " · server home {h} GB (alert limit {l})",
+   "src": "ui"
+  },
+  "err.2178": {
+   "ar": "الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.",
+   "en": "Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
+   "src": "error"
+  },
+  "err.2179": {
+   "ar": "اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — السبب بيتسجل في التدقيق",
+   "en": "Write the restore reason (at least 10 characters) — it is recorded in the audit log",
+   "src": "error"
+  },
+  "err.2180": {
+   "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب",
+   "en": "First confirmation: type the backup name exactly as written",
+   "src": "error"
   }
  }
 }
