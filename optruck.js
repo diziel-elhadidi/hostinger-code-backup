@@ -71,6 +71,8 @@ function changeTruck(code, truckCode, u, input) {
   if (d) {
     const busy = x.db.prepare("SELECT o.code FROM operations o WHERE o.truck=? AND o.code<>? AND COALESCE(o.status,'')<>'ملغاة' AND COALESCE(NULLIF(o.start_date,''), o.delivery_date)=?" + x.noTest('operations', 'o')).get(t, code, d);
     if (busy) throw new Error('العربية ' + t + ' عليها نقلة تانية في نفس اليوم (' + busy.code + ')');
+    // UJ-OPS-06: نفس بوابة التعارض الفعلي (نقلة شغالة دلوقتي) — دالة واحدة في truckgate للعربية والسواق
+    require('./truckgate').assertFreeNow('truck', t, { op: code, start_date: String(op.start_date || '').slice(0, 10) });
   }
   const started = String(op.status || '') !== 'جاري التنفيذ';
   const reason = String((input && input.reason) || '').trim().slice(0, 300);

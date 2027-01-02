@@ -1824,6 +1824,12 @@ function _assignOp(xa, u, o, ba) {
   if (!AP.isApproved(dr)) throw bad('السواق غير معتمد من الإدارة');
   try { require('./assigngate').assertAssign(dcode); } catch (_ag) { if (_ag && _ag.status === 400) throw bad(_ag.message); throw _ag; }   // 2026-12-17 (أمر محمد): بوابة الإسناد نفسها — هذا المسار يكتب على النقلة دون أن يمر على server.js
   // OWNER-APPROVE-ASSIGN-500 (٢٠٢٦-١٢-٣٠): كان بينادي send() جوه _assignOp وsend مش في نطاقها ⇒ ReferenceError ⇒ ٥٠٠ لكل إسناد من المالك.
+  // UJ-OPS-06 (٢ يناير ٢٠٢٧، قرار main): التعارض الفعلي — العربية أو السواق اللي على نقلة شغالة دلوقتي
+  //   ما يتسندوش على نقلة تاريخها النهاردة أو أقدم. البوابة واحدة في truckgate (نفس اللي optruck بيناديها)،
+  //   والرسالة بتسمّي النقلة التانية بكودها وحالتها. التخطيط المستقبلي مفتوح.
+  { const _sd = String(o.start_date || '').slice(0, 10); const _td = (xa && xa.c && xa.c.today) || '';
+    try { require('./truckgate').assertFreeNow('truck', tk.code, { op: o.code, start_date: _sd, today: _td }); } catch (_cf) { throw bad(_cf.message); }
+    try { require('./truckgate').assertFreeNow('driver', dcode, { op: o.code, start_date: _sd, today: _td }); } catch (_cf2) { throw bad(_cf2.message); } }
   //   الدالة بترجّع القيمة والراوت هو اللي بيبعت (زي باقي الفروع).
   if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return { ok: true, unchanged: true, truck: tk.code, driver: dcode };
   const oldA = { truck: o.truck || null, driver: o.driver || null };

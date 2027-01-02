@@ -68,4 +68,49 @@ function report() {
   return { suspended: susp.length, with_active_trip: susp.filter((r) => busy.has(norm(r.code))).length, codes: susp.map((r) => r.code) };
 }
 
-module.exports = { SUSPENDED, MSG, statusOf, check, assert, assertAssign, logBlock, report };
+
+// ---------------------------------------------------------------------------
+// UJ-OPS-06 (٢ يناير ٢٠٢٧): التعارض الفعلي وقت الإسناد — بوابة واحدة للعربية والسواق.
+// القاعدة اللي محمد وافق عليها: العربية أو السواق اللي على نقلة **شغالة دلوقتي**
+// («جاري التنفيذ / تم التحميل / في الطريق») ما يتسندوش على نقلة **تاريخها النهاردة أو أقدم**.
+// التخطيط المستقبلي مفتوح: عربية خلّصت مسموح تاخد نقلة النهاردة، وسواق على نقلة بكرة مسموح
+// ياخد نقلة النهاردة. الرسالة بتسمّي النقلة التانية بكودها وحالتها — مش «مشغول».
+// ---------------------------------------------------------------------------
+const ACTIVE_NOW = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+
+function _todayCairo() {
+  try { return require('./dzday').today(); } catch (e) { return new Date().toISOString().slice(0, 10); }
+}
+
+// بيرجّع { code, status } للنقلة المتعارضة، أو null. kind: 'truck' | 'driver'
+function conflictNow(kind, code, opts) {
+  const o = opts || {};
+  const c = norm(code);
+  if (!c) return null;
+  const opCode = String(o.op || '').trim();
+  const today = String(o.today || _todayCairo()).slice(0, 10);
+  const start = String(o.start_date || '').slice(0, 10);
+  // التعارض الفعلي = النقلة الجديدة بتبدأ النهاردة أو أقدم. الجديدة في المستقبل ⇒ مفيش تعارض.
+  if (start && start > today) return null;
+  const col = kind === 'driver' ? 'driver' : 'truck';
+  try {
+    const r = D.db.prepare("SELECT code, status FROM operations WHERE " + col + "=? AND code<>? AND COALESCE(status,'') IN ('" + ACTIVE_NOW.join("','") + "') AND COALESCE(NULLIF(substr(start_date,1,10),''),'0000-00-00')<=? ORDER BY id DESC LIMIT 1").get(c, opCode, today);
+    return r ? { code: String(r.code), status: String(r.status || '') } : null;
+  } catch (e) { return null; }
+}
+
+// البوابة: بترمي برسالة بتسمّي النقلة التانية. مفيش تجاوز جديد.
+function assertFreeNow(kind, code, opts) {
+  const hit = conflictNow(kind, code, opts);
+  if (!hit) return true;
+  const who = kind === 'driver' ? 'السواق ' + norm(code) : 'العربية ' + norm(code);
+  const e = new Error(who + ' على النقلة ' + hit.code + ' اللي «' + hit.status + '» — ماتسندش عليه نقلة تانية النهاردة. اقفل التانية أو اختار غيرها.');
+  e.status = 400; e.code = 'ASSIGN_CONFLICT'; e.conflict = hit;
+  throw e;
+}
+
+module.exports.conflictNow = conflictNow;
+module.exports.assertFreeNow = assertFreeNow;
+module.exports.ACTIVE_NOW = ACTIVE_NOW;
+
+module.exports = { SUSPENDED, MSG, statusOf, check, assert, assertAssign, logBlock, report, conflictNow, assertFreeNow, ACTIVE_NOW };
