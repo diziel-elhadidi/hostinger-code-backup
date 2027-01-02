@@ -13,7 +13,7 @@ const A = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
 // ---- ١) الربط ----
-N.ok(/function inviteContactDialog\(\)/.test(A), 'نافذة دعوة جهة الاتصال موجودة في بوابة الويب');
+N.ok(/function inviteContactDialog\(prefill\)/.test(A), 'نافذة دعوة جهة الاتصال موجودة في بوابة الويب (وبتقبل تمهيد رقم/اسم)');   // INVITE-TYPE: التوقيع بقى بـprefill عشان دعوة جهة الاتصال تفتح النافذة بنفس الرقم
 N.ok(/window\.dzContactInvites/.test(A) && /CI\.send\(/.test(A), 'الزرار بينادي dzContactInvites.send (نفس الوحدة مش نسخة)');
 N.ok(/CI\.linkOf\(inv, location\.origin\)/.test(A) && /CI\.shareText\(inv, L, location\.origin\)/.test(A), 'اللينك ونص المشاركة من الوحدة نفسها');
 N.ok(/inviteContactDialog\(\)/.test(A) && /portalReferral/.test(A), 'الزرار مركّب على شاشة الإحالة');

@@ -1,7 +1,9 @@
 /* contactinvites.js — FEAT-CONTACT-INVITES (بند الشيت): دعوة جهة اتصال من داخل التطبيق.
    الشغل:
      • اختيار رقم من جهات الاتصال (Contact Picker API لو المتصفح/التطبيق بيدعمها، وإلا إدخال يدوي).
-     • POST /api/invite-links { phone, name } ⇒ كود دعوة + لينك /join?c=<code>.
+     • POST /api/invite-links { phone, name, kind } ⇒ كود دعوة + لينك /join?c=<code>.
+     • INVITE-TYPE (٢ يناير ٢٠٢٧): الدعوة بقت بنوع حساب — النوع بيتحفظ مع الكود، والتسجيل بياخده من الكود
+       مش من الفورم، فالمدعو مايقدرش يغيّره. الافتراضي «عميل» لو محدش اختار.
      • نص رسالة جاهزة للنسخ/المشاركة بلغة المستخدم (عربي/إنجليزي).
    حدود: مفيش أي مبلغ ولا فلوس هنا — دعوة بس. */
 (function (root, factory) {
@@ -18,11 +20,14 @@
       manual: 'أو اكتب الرقم',
       phone: 'رقم الموبايل',
       name: 'الاسم (اختياري)',
+      kind: 'نوع الحساب',
+      kind_hint: 'المدعو هيتسجل بالنوع ده، ومش هيقدر يغيّره وقت التسجيل.',
       send: 'اعمل دعوة',
       copy: 'انسخ اللينك',
       share: 'شارك',
       done: 'الدعوة جاهزة',
       msg: 'انضم لديزل من اللينك ده:',
+      msgKind: 'انضم لديزل كـ«{v}» من اللينك ده:',
       bad_phone: 'رقم غير صالح',
       failed: 'مقدرناش نعمل الدعوة — حاول مرة أخرى'
     },
@@ -32,15 +37,29 @@
       manual: 'Or type the number',
       phone: 'Mobile number',
       name: 'Name (optional)',
+      kind: 'Account type',
+      kind_hint: 'They register with this type and cannot change it at signup.',
       send: 'Create invite',
       copy: 'Copy link',
       share: 'Share',
       done: 'Invite ready',
       msg: 'Join Diziel with this link:',
+      msgKind: 'Join Diziel as a {v}:',
       bad_phone: 'Invalid number',
       failed: 'Could not create the invite — try again'
     }
   };
+
+  // INVITE-TYPE: نفس أنواع الحساب اللي السيرفر بيقبلها (invites.js KINDS_AR) — مفيش نوع من عند الواجهة.
+  var KINDS = ['client', 'driver', 'supplier', 'agent'];
+  // نفس أسماء السيرفر (invites.js KINDS_AR) — اسم واحد للنوع في كل الشاشات
+  var KIND_AR = { client: 'عميل', driver: 'سائق', supplier: 'مورد', agent: 'وكيل' };
+  var KIND_EN = { client: 'Client', driver: 'Driver', supplier: 'Supplier', agent: 'Agent' };
+  function kindOf(v) { return KIND_AR[v] ? String(v) : 'client'; }
+  function kindLabel(kind, lang) {
+    var L = /^en/i.test(String(lang || '')) ? 'en' : 'ar';
+    return (L === 'en' ? KIND_EN : KIND_AR)[kindOf(kind)];
+  }
 
   function t(lang, k) { var L = /^en/i.test(String(lang || '')) ? 'en' : 'ar'; return (T[L] && T[L][k]) || k; }
 
@@ -70,7 +89,7 @@
       .catch(function () { return null; });
   }
 
-  function bodyFor(c) { var r = fromContact(c); return { phone: r.phone, name: r.name || undefined }; }
+  function bodyFor(c) { var r = fromContact(c); return { phone: r.phone, name: r.name || undefined, kind: kindOf(c && c.kind) }; }
 
   function linkOf(invite, origin) {
     var code = (invite && (invite.code || invite.c)) || '';
@@ -79,7 +98,8 @@
   }
 
   function shareText(invite, lang, origin) {
-    return t(lang, 'msg') + ' ' + linkOf(invite, origin);
+    var k = (invite && (invite.kind || (invite.invite && invite.invite.kind))) || 'client';
+    return t(lang, 'msgKind').replace('{v}', kindLabel(k, lang)) + ' ' + linkOf(invite, origin);
   }
 
   // send: بيعمل الدعوة فعلًا. fetchImpl بيتحط من الاختبار
@@ -111,5 +131,6 @@
   }
 
   return { t: t, phoneOf: phoneOf, phoneOk: phoneOk, fromContact: fromContact, canPick: canPick,
-    pickContact: pickContact, bodyFor: bodyFor, linkOf: linkOf, shareText: shareText, send: send, STRINGS: T };
+    pickContact: pickContact, bodyFor: bodyFor, linkOf: linkOf, shareText: shareText, send: send,
+    kindOf: kindOf, kindLabel: kindLabel, KINDS: KINDS, KIND_AR: KIND_AR, KIND_EN: KIND_EN, STRINGS: T };
 });

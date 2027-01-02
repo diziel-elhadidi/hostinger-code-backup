@@ -126,11 +126,17 @@ function contactInvite(input, u) {
 function listContact(u) {
   ensure();
   const owner = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
-  const sql = "SELECT l.*, c.created_by AS invited_by FROM invite_links l LEFT JOIN invite_campaigns c ON c.id=l.campaign_id WHERE l.recipient IS NOT NULL AND l.recipient<>''";
+  const sql = "SELECT l.*, c.created_by AS invited_by, c.name AS campaign_name FROM invite_links l LEFT JOIN invite_campaigns c ON c.id=l.campaign_id WHERE l.recipient IS NOT NULL AND l.recipient<>''";
   const rows = owner
     ? D.db.prepare(sql + ' ORDER BY l.created_at DESC LIMIT 200').all()
     : D.db.prepare(sql + ' AND c.created_by=? ORDER BY l.created_at DESC LIMIT 200').all(String((u && (u.username || u.name)) || ''));
-  return rows.map((r) => ({ code: r.code, phone: r.recipient || '', kind: r.kind, url: '/join?c=' + r.code, created_at: r.created_at || null, signup_at: r.signup_at || null, invited_by: r.invited_by || '', expired: isExpired(r) }));
+  // INVITE-TYPE: الحالة بالعربي + اسم الحملة، عشان الداعي يشوف «مين دخل من أنهي دعوة» من غير حساب في الواجهة.
+  return rows.map((r) => ({
+    code: r.code, phone: r.recipient || '', kind: r.kind, kind_ar: KINDS_AR[r.kind] || r.kind, url: '/join?c=' + r.code,
+    created_at: r.created_at || null, signup_at: r.signup_at || null, invited_by: r.invited_by || '',
+    campaign: r.campaign_name || 'دعوة جهة اتصال', expired: isExpired(r),
+    state: r.signup_at ? 'مسجّل' : (isExpired(r) ? 'منتهية' : 'سارية'),
+  }));
 }
 
 function markSignup(code, { sid, uid, phone }) {
