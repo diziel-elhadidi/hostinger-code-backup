@@ -7402,6 +7402,7 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(loadGateCard(s));
   if (isAdmin) main.appendChild(lateRulesCard(s));
   if (isAdmin) main.appendChild(weatherCard(s));   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  if (isAdmin) main.appendChild(moneyModesPanel());
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
@@ -7725,6 +7726,50 @@ function modelRatesPanel() {
   };
   box.append(err, save);
   load();
+  return box;
+}
+// MONEY-MODES (٢ يناير ٢٠٢٧ — طلب محمد عبر main): «التأمين يقبل مبلغ أو نسبة، وكذلك الوكيل».
+// الراوتات كانت موجودة للتأمين من الأول ومفيش شاشة؛ الوكيل بقى له وضعين كمان. البانل ده بيعرض الاتنين.
+// للمالك/الأدمن بس (isAdmin)، والافتراضي percent — يعني السلوك القديم ما بيتغيّرش لو محدش لمس حاجة.
+function moneyModesPanel() {
+  const st = (S.meta && S.meta.settings) || {};
+  const box = h('div', { class: 'panel' },
+    h('h4', {}, 'التأمين وعمولة الوكيل — نسبة أو مبلغ'),
+    h('div', { class: 'muted' }, 'النسبة على الأساس B، والمبلغ بالجنيه لكل نقلة. الافتراضي نسبة. للمالك/الأدمن فقط، وكل تغيير بيتسجل بالقديم والجديد.'));
+  const err = h('div', { class: 'err' });
+  const mkRow = (label, modeKey, amtKey, pctKey) => {
+    const sel = h('select', { 'aria-label': label }, h('option', { value: 'percent' }, 'نسبة'), h('option', { value: 'amount' }, 'مبلغ ثابت'));
+    sel.value = String(st[modeKey] || (modeKey === 'insurance_mode' ? 'percent' : 'percent')) === 'amount' || String(st[modeKey] || '') === 'fixed' ? (modeKey === 'insurance_mode' ? 'fixed' : 'amount') : (modeKey === 'insurance_mode' ? 'percent' : 'percent');
+    const val = h('input', { type: 'number', step: '0.01', min: '0', dir: 'ltr', style: 'width:140px' });
+    const draw = () => {
+      const m = String(sel.value);
+      const isAmt = (modeKey === 'insurance_mode' ? m === 'fixed' : m === 'amount');
+      const src = isAmt ? +st[amtKey] : +st[pctKey];
+      val.value = Number.isFinite(src) ? (isAmt ? String(src) : String(+(src * 100).toFixed(2))) : '';
+      val.placeholder = isAmt ? 'جنيه' : '٪';
+    };
+    sel.onchange = draw; draw();
+    box.append(h('label', { class: 'fld' }, h('span', {}, label), sel, val));
+    return { sel, val, modeKey, amtKey, pctKey };
+  };
+  const ins = mkRow('التأمين', 'insurance_mode', 'insurance_fixed_amount', 'insurance_reserve_pct');
+  const ag = mkRow('عمولة الوكيل', 'agent_mode', 'agent_fixed_amount', 'agent_commission_pct');
+  const save = h('button', { class: 'btn' }, 'حفظ');
+  save.onclick = async () => {
+    err.textContent = '';
+    const body = {};
+    for (const r of [ins, ag]) {
+      const isAmt = (r.modeKey === 'insurance_mode' ? String(r.sel.value) === 'fixed' : String(r.sel.value) === 'amount');
+      body[r.modeKey] = isAmt ? (r.modeKey === 'insurance_mode' ? 'fixed' : 'amount') : 'percent';
+      const raw = String(r.val.value == null ? '' : r.val.value).trim();
+      if (raw === '') continue;
+      const n = +raw;
+      if (!Number.isFinite(n) || n < 0) { err.textContent = 'قيمة غير صالحة'; return; }
+      if (isAmt) body[r.amtKey] = n; else body[r.pctKey] = n / 100;
+    }
+    try { await api('settings', { method: 'PUT', body }); toast('اتحفظ'); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+  };
+  box.append(err, save);
   return box;
 }
 function backupPanel() {
