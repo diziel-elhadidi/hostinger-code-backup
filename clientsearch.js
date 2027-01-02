@@ -109,7 +109,7 @@ async function staffRoute(ctx) {
   const { res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'search-requests') return false;
   if (!u) throw forbid('سجّل الدخول');
-  if (['operations', 'ops_mgr', 'admin', 'executive', 'sales'].indexOf(String(u.role || '')) < 0) throw forbid('طلبات البحث للتشغيل والإدارة');
+  if (!require('./roles').roleIn(u, ['operations', 'ops_mgr', 'admin', 'executive', 'sales'])) throw forbid('طلبات البحث للتشغيل والإدارة');
   if (method === 'GET' && !p[1]) return send(res, 200, listAll()), true;
   if (method === 'POST' && p[1] && p[2] === 'handle') { const b = (await readBody(ctx.req, 8000)) || {}; return send(res, 200, handle(p[1], b, u)), true; }
   if (method === 'GET' && p[1]) { ensure(); const r = D.db.prepare('SELECT * FROM client_search_requests WHERE code=?').get(txt(p[1], 40)); if (!r) throw nf('طلب البحث غير موجود'); return send(res, 200, { ok: true, request: view(r) }), true; }

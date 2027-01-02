@@ -67,17 +67,16 @@ const ROOT = path.join(__dirname, '..');
 const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && f !== 'roles.js');
 const bad = [];
 for (const f of files) {
-  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  if (!s.includes('ops_mgr')) continue;
-  const lines = s.split('\n');
-  lines.forEach((line, i) => {
+  const s2 = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (!s2.includes('ops_mgr')) continue;
+  s2.split('\n').forEach((line, i) => {
     if (!/ops_mgr/.test(line)) return;
-    // الصيغة القديمة: مصفوفة فيها ops_mgr بيتنادى عليها .includes(...role...)
-    if (/\[[^\]]*ops_mgr[^\]]*\]\s*\.includes\(\s*(?:String\(\s*)?[A-Za-z_$][\w.$]*\.?role/.test(line)) bad.push(f + ':' + (i + 1));
-    if (/\.role\s*===?\s*['"]ops_mgr['"]/.test(line)) bad.push(f + ':' + (i + 1));
+    if (/roleIn\(/.test(line)) return;                                  // المسار المعتمد
+    // أي مقارنة خام للدور — بأي صيغة (includes · indexOf · === · !==) — مرفوضة
+    if (/\.includes\(|\.indexOf\(|===\s*'ops_mgr'|!==\s*'ops_mgr'|==\s*'ops_mgr'/.test(line)) bad.push(f + ':' + (i + 1));
   });
 }
-ok(bad.length === 0, 'ب) مفيش مقارنة خام لـops_mgr فاضلة في الشجرة', bad.slice(0, 8));
+ok(bad.length === 0, 'ب) مفيش أي مقارنة خام فاضلة لـops_mgr في الشجرة كلها (includes · indexOf · ===)', bad.slice(0, 8));
 
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
 process.exit(fail ? 1 : 0);

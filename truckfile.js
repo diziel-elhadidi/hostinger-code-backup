@@ -55,7 +55,7 @@ function all(opts) {
 async function route({ req, res, p, method, u, send, forbid, bad, nf }) {
   if (p[0] !== 'truck-file') return false;
   const role = String((u && u.role) || '');
-  if (!['admin', 'executive', 'data', 'fleet_mgr', 'operations', 'ops_mgr'].includes(role)) throw forbid('فحص ملف العربية للأسطول والتشغيل والإدارة.');
+  if (!require('./roles').roleIn(u, ['admin', 'executive', 'data', 'fleet_mgr', 'operations', 'ops_mgr'])) throw forbid('فحص ملف العربية للأسطول والتشغيل والإدارة.');
   if (method === 'GET' && !p[1]) {
     const q = String((new URL(req.url, 'https://x')).searchParams.get('only') || '');
     send(res, 200, all({ only_incomplete: q === 'incomplete' }));

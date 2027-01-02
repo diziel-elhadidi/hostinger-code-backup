@@ -235,7 +235,7 @@ async function route(ctx) {
   }
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
     if (!u) throw forbid('سجّل الدخول');
-    if (['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعمليات والإدارة');
+    if (!require('./roles').roleIn(u, ['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'])) throw forbid('شاشة الرادار للعمليات والإدارة');
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _ref = !!(q.get('lat') && q.get('lng'));
     const list = await emptyTrucksRoad({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km') });

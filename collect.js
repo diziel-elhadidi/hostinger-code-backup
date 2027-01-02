@@ -389,7 +389,7 @@ const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', '
 function isReader(u) {
   if (!u) return false;
   if (READ_ROLES.includes(u.role)) return true;
-  try { return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr'].includes(require('./roles').fullRole(u)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:382' }); return false; }
+  try { return require('./roles').roleIn(u, ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr']); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:382' }); return false; }
 }
 function isMoney(u) { try { return !!u && (u.role === 'admin' || u.role === 'executive' || require('./scope').moneyBoss(u)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:384' }); return !!u && (u.role === 'admin' || u.role === 'executive'); } }
 

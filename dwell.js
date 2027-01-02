@@ -322,7 +322,7 @@ async function route(ctx) {
   // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد قبل الخصم
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell' && method === 'GET') {
     const role0 = String(u.role || '');
-    if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(role0)) throw forbid('العطلة وخصمها من التشغيل أو المحاسبة.');
+    if (!require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'])) throw forbid('العطلة وخصمها من التشغيل أو المحاسبة.');
     const o0 = opRow(p[1]); if (!o0) throw nf('النقلة غير موجودة.');
     return send(res, 200, view(o0)), true;
   }
@@ -339,7 +339,7 @@ async function route(ctx) {
   // الستاف: /api/ops/<op>/dwell-discount
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell-discount' && method === 'POST') {
     const role = String(u.role || '');
-    if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(role)) throw forbid('الخصم على العطلة من التشغيل أو المحاسبة. كلّمهم يعملوه.');
+    if (!require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'])) throw forbid('الخصم على العطلة من التشغيل أو المحاسبة. كلّمهم يعملوه.');
     const b = (await readBody(req, 4000)) || {};
     try { return send(res, 200, applyDiscount({ op: p[1], egp: b.discount_egp, pct: b.discount_pct, reason: b.discount_reason, user: u, ip })), true; }
     catch (e) { if (e.status === 404) throw nf(e.message); throw bad(e.message); }

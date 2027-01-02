@@ -186,7 +186,7 @@ function confirm(id, kind, o) {
   if (!OPEN.includes(r.status)) throw Object.assign(new Error('الطلب مش مفتوح (' + r.status + ')'), { status: 409 });
   const t = tripOf(r.op);
   const role = String(u.role || '');
-  if (kind === 'ops') { if (!['admin', 'executive', 'ops_mgr', 'operations'].includes(role)) throw Object.assign(new Error('تأكيد تشغيل الشركة للتشغيل أو الإدارة'), { status: 403 }); }
+  if (kind === 'ops') { if (!require('./roles').roleIn(u, ['admin', 'executive', 'ops_mgr', 'operations'])) throw Object.assign(new Error('تأكيد تشغيل الشركة للتشغيل أو الإدارة'), { status: 403 }); }
   else if (kind === 'owner') { if (!ownerIds(t).includes(String(u.id))) throw Object.assign(new Error('تأكيد العربية من حساب المالك أو الوكيل المرتبط بالعربية'), { status: 403 }); }
   else if (kind === 'client') { if (!clientIds(t).includes(String(u.id))) throw Object.assign(new Error('تأكيد العميل من حساب العميل صاحب الشحنة'), { status: 403 }); }
   const stamp = (u.username || String(u.id || '')) + '@' + D.now();

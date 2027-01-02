@@ -251,7 +251,7 @@ function summary(month) {
 }
 
 const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
-function isReader(u) { if (!u) return false; if (READ_ROLES.includes(u.role)) return true; try { return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner'].includes(require('./roles').fullRole(u)); } catch (e) { return false; } }
+function isReader(u) { if (!u) return false; if (READ_ROLES.includes(u.role)) return true; try { return require('./roles').roleIn(u, ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner']); } catch (e) { return false; } }
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, bad } = ctx;
   if (p[0] !== 'csdesk') return false;

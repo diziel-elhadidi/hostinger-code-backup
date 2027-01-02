@@ -122,7 +122,7 @@ const WRITE_ROLES = ['admin', 'executive', 'operations'];
 function canWrite(u) {
   if (!u) return false;
   if (WRITE_ROLES.includes(u.role)) return true;
-  try { return ['ops_mgr', 'partner_owner'].includes(require('./roles').fullRole(u)); } catch (e) { return false; }
+  try { return require('./roles').roleIn(u, ['ops_mgr', 'partner_owner']); } catch (e) { return false; }
 }
 const canRead = (u) => !!u;
 

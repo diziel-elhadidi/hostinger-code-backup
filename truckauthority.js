@@ -244,7 +244,7 @@ function gateFor(u, truck) {
       return { ok: false, reason: 'التعاقد على العربية لصاحب الحساب أو اللي المالك فوّضه بإدارتها — كلّم صاحب الحساب.' };
     }
   } catch (e) {}
-  if (['admin', 'executive', 'operations', 'ops_mgr'].includes(role)) return { ok: true, why: 'staff' };
+  if (require('./roles').roleIn(u, ['admin', 'executive', 'operations', 'ops_mgr'])) return { ok: true, why: 'staff' };
   const ag = currentAgent(tr);
   if (!ag || String(u.party || '') !== String(ag)) return { ok: true, skipped: 'not_agent' };
   const g = guard(tr);

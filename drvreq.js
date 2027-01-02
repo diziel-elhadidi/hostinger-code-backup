@@ -193,7 +193,7 @@ async function route(ctx) {
   if (p[0] !== 'driver-req') return false;
   if (!u) throw forbid('سجّل الدخول');
   const role = String(u.role || '');
-  const staff = ['admin', 'executive', 'data', 'operations', 'ops_mgr'].includes(role);
+  const staff = require('./roles').roleIn(u, ['admin', 'executive', 'data', 'operations', 'ops_mgr']);
   const isDriver = role === 'driver' || role === 'portal';
   const code = String(u.driver_code || u.party_code || u.code || '');
   if (method === 'GET' && !p[1]) return send(ctx.res, 200, summary(isDriver ? { driver: code } : null)), true;

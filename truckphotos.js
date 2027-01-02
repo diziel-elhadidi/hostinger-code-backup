@@ -158,7 +158,7 @@ async function route(ctx) {
   if (p[0] !== 'truck-photos') return false;
   if (!u) throw forbid('سجّل الدخول');
   const role = String(u.role || '');
-  const staff = ['admin', 'executive', 'data', 'operations', 'ops_mgr'].includes(role);
+  const staff = require('./roles').roleIn(u, ['admin', 'executive', 'data', 'operations', 'ops_mgr']);
   const q = (url && url.searchParams) || new URLSearchParams();
   const sub = subjectOf(q.get('subject'));
   if (method === 'GET' && !p[1]) {

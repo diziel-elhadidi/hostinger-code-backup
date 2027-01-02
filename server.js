@@ -1150,7 +1150,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-15 (قرار محمد: «احنا مش هنحرك عربيات حد»): العمليات ممنوعة من إسناد عربية عليها مالك.
     // المفتاح مقفول افتراضيًا لأن فتحه بيقفل الإسناد على كل عربية ليها مالك لحد ما الملاك يسندوا بنفسهم.
     const _OAO = (() => { try { return String(process.env.OWNER_ASSIGN_ONLY || '') === '1' || String((D.getSettings() || {}).owner_assign_only || '') === '1'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1036' }); return String(process.env.OWNER_ASSIGN_ONLY || '') === '1'; } })();
-    if (moved && _OAO && ['operations', 'ops_mgr'].indexOf(String(u.role || '')) >= 0) {
+    if (moved && _OAO && require('./roles').roleIn(u, ['operations', 'ops_mgr'])) {
       const _OA = require('./opsaccept');
       const _own = (t) => !!t && _OA.sidesOf(t).length > 0;
       // 2026-12-30 (قرار محمد 313575789): المكتب والمالك الاتنين يسندوا — المكتب بيساعد مش بيستولي.

@@ -259,7 +259,7 @@ function pricingBlocker(code, o) {
     //   ولو مفيش موظف مبيعات أصلًا، التوزيع على حد مش موجود مستحيل ⇒ العرض مايتسعّرش. القاعدة:
     //   **مفيش موظف مبيعات ⇒ الأدمن/مدير التشغيل يسعّر من غير توزيع** (وبيتسجل). فيه موظفين ⇒ التوزيع الأول.
     const none = (() => { try { return salesPool().length === 0; } catch (e) { return false; } })();
-    const byRole = ['admin', 'ops_mgr'].indexOf(roleOf(o && o.u)) >= 0 || ['admin', 'ops_mgr'].indexOf(roleFullOf(o && o.u)) >= 0;
+    const byRole = require('./roles').roleIn(o && o.u, ['admin', 'ops_mgr']);
     if (!(none && byRole)) return 'الطلب لسه مش موزّع على مبيعات — وزّعه الأول من طابور توزيع المبيعات.';
   }
   const d = docsInfo(code);

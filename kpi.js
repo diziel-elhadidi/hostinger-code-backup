@@ -463,7 +463,7 @@ const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', '
 function isReader(u) {
   if (!u) return false;
   if (READ_ROLES.includes(u.role)) return true;
-  try { const r = require('./roles').fullRole(u); return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner'].includes(r); } catch (e) { return false; }
+  try { return require('./roles').roleIn(u, ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner']); } catch (e) { return false; }
 }
 const isBoss = (u) => !!u && (u.role === 'admin' || u.role === 'executive');
 
